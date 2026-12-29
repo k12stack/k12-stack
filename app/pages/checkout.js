@@ -37,6 +37,7 @@ export async function checkoutPage() {
       (r.items.length >= 500 ? '<p class="small muted">The first 500. Search for a student, a tag or a title to see others.</p>' : ''))}</div>` +
     `<div id="colosses">${card('Lost and damaged', table(r.losses, [{ h: 'Item', html: x => `<b>${esc(x.name)}</b><div class="small muted">${esc(x.code)}</div>` }, { h: 'What', html: x => pill(x.kind, x.kind === 'Lost' ? 'bad' : 'warn') }, { h: 'Student', v: x => x.student_name }, { h: 'Recorded', v: x => day(x.recorded_on) },
       { h: 'Proposed amount', num: true, html: x => x.amount == null ? '<span class="muted">No price chosen</span>' : `${money(x.amount, true)}<div class="small muted">${esc(x.label || '')}</div>` },
+      { h: 'Repair', html: x => x.ticket ? esc(x.ticket) : x.may_repair ? `<button class="ghost sm" data-repair="${esc(x.id)}" aria-label="Open a repair ticket for ${esc(x.code)}">Open a repair ticket</button>` : '' },
       { h: '', html: x => `<button class="ghost sm" data-back="${esc(x.id)}" data-kind="${esc(x.kind)}" aria-label="Take back the record for ${esc(x.code)}">${x.kind === 'Lost' ? 'It was found' : 'Take back'}</button>` }], { empty: 'Nothing recorded.' }) +
       '<p class="small muted">The amount comes from the district’s own price list. Nothing is charged here, and families are not shown it.</p>')}</div>` +
     `<div id="cocounts">${card('Counts', table(r.counts, [{ h: 'What', html: x => `<b>${esc(x.kind)}</b>` }, { h: 'Started', html: x => `${esc(day(x.started_on))}<div class="small muted">${esc(x.started_by || '')}</div>` }, { h: 'Scanned', num: true, v: x => x.scanned },
@@ -49,6 +50,7 @@ export async function checkoutPage() {
     async f => { const x = await call('start_item_count', { p_campus: r.campus, p_kind: f.k }); if (x) { closeDialog(); countPage(x.id); } }, 'Scan everything that is there. The count says what is missing or belongs somewhere else, and someone who didn’t count closes it.'));
   bind('[data-count]', 'click', (e, b) => countPage(b.dataset.count));
   bind('[data-student]', 'click', (e, b) => studentDialog(b.dataset.student, again));
+  bind('[data-repair]', 'click', (e, b) => send('open_repair_ticket', { p_loss: b.dataset.repair }, r => `${r.id} is open with Technology. It names the device, not the student.`, again));
   bind('[data-back]', 'click', (e, b) => formDialog(b.dataset.kind === 'Lost' ? 'It was found' : 'Take this record back', [], 'Save', () => send('take_back_item_loss', { p_id: b.dataset.back }, 'Saved', again), b.dataset.kind === 'Lost' ? 'The item goes back on the list as in service at its campus.' : 'The damage record comes off this list.'));
 }
 

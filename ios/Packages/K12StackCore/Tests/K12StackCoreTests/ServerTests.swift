@@ -100,6 +100,7 @@ final class ServerTests: XCTestCase {
             "ai_my_key_status", "ai_my_key_save", "ai_my_key_remove",
             "work_order_photo_path", "add_work_order_photo", "work_order_photos",
             "it_ticket_photo_path", "add_it_ticket_photo", "it_ticket_photos",
+            "hand_out_loaner", "take_back_loaner", "open_repair_ticket", "save_ticket_rule", "remove_ticket_rule",
             "arrival_notices", "set_arrival_notices", "work_order_arrived",
             "certify_pay_app", "approve_pay_app", "return_pay_app", "nudge_step",
             "document_upload_path", "pay_app_form", "submit_pay_app_upload",

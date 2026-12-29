@@ -93,6 +93,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case it_ticket_photo_path
     case add_it_ticket_photo
     case it_ticket_photos
+    // A loaner on a repair ticket, and a ticket from a damage record (0825)
+    case hand_out_loaner
+    case take_back_loaner
+    case open_repair_ticket
+    // Rules for who a new tech ticket goes to (0827)
+    case save_ticket_rule
+    case remove_ticket_rule
     // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
     case arrival_notices
     case set_arrival_notices

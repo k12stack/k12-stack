@@ -113,6 +113,9 @@ public enum StudentCheckout {
         public var on: String?
         public var amount: Double?
         public var label: String?
+        /// The repair ticket it opened (0825), and whether one may be opened.
+        public var ticket: String?
+        public var mayRepair = false
         public var line: String { "\(kind) · \(studentName) · \(StudentCheckout.day(on))" }
         public var amountWords: String {
             guard let amount else { return "No price chosen" }
@@ -174,7 +177,8 @@ public enum StudentCheckout {
             losses = StudentCheckout.rows(json["losses"]).compactMap { l in
                 guard let id = StudentCheckout.id(l["id"]) else { return nil }
                 return Loss(id: id, kind: StudentCheckout.text(l["kind"]) ?? "", name: StudentCheckout.text(l["name"]) ?? "Item", code: StudentCheckout.text(l["code"]) ?? "",
-                            studentName: StudentCheckout.text(l["student_name"]) ?? "", on: StudentCheckout.text(l["recorded_on"]), amount: HRScreens.number(l["amount"]), label: StudentCheckout.text(l["label"]))
+                            studentName: StudentCheckout.text(l["student_name"]) ?? "", on: StudentCheckout.text(l["recorded_on"]), amount: HRScreens.number(l["amount"]), label: StudentCheckout.text(l["label"]),
+                            ticket: StudentCheckout.text(l["ticket"]), mayRepair: l["may_repair"]?.bool ?? false)
             }
             counts = StudentCheckout.rows(json["counts"]).compactMap { c in
                 guard let id = StudentCheckout.id(c["id"]) else { return nil }
@@ -428,6 +432,12 @@ public enum StudentCheckout {
         Form(l.kind == "Lost" ? "It was found" : "Take this record back", intro: "\(l.name), \(l.code)", submit: "Save",
              confirm: l.kind == "Lost" ? "The item goes back on the list as in service at its campus." : "The damage record comes off this list.",
              steps: one(.take_back_item_loss, ["p_id": .string(l.id)]))
+    }
+
+    /// A repair ticket from a damage record (0825). It names the device, never the student.
+    public static func repairForm(_ l: Loss) -> Form {
+        Form("Open a repair ticket", intro: "\(l.name), \(l.code). The ticket names the device, not the student.", submit: "Open it",
+             steps: one(.open_repair_ticket, ["p_loss": .string(l.id)]))
     }
 
     // MARK: - The count

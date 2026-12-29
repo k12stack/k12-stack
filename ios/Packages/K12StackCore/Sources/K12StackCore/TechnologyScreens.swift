@@ -506,6 +506,8 @@ public enum TechnologyScreens {
         public var retiredOn: String
         public var retiredWhy: String
         public var checkedOut: Bool
+        /// Where it is while it is lent on a repair ticket (0825).
+        public var loaner: String
         public var openTickets: Int
         public var locations: [Option]
 
@@ -531,6 +533,7 @@ public enum TechnologyScreens {
             retiredOn = t("retired_on")
             retiredWhy = t("retired_why")
             checkedOut = TechnologyScreens.flag(json["checked_out"])
+            loaner = t("loaner")
             openTickets = TechnologyScreens.int(json["open_tickets"])
             locations = (json["locations"]?.array ?? []).compactMap { row in
                 guard let key = TechnologyScreens.text(row["key"]) else { return nil }
@@ -540,7 +543,10 @@ public enum TechnologyScreens {
 
         public var isRetired: Bool { status == "Retired" || status == "Disposed" }
         public var place: String { [site, assigned].filter { !$0.isEmpty }.joined(separator: " · ") }
-        public var statusWords: String { checkedOut ? status + ", checked out to a student" : status }
+        public var statusWords: String {
+            if !loaner.isEmpty { return status + ". " + loaner }
+            return checkedOut ? status + ", checked out to a student" : status
+        }
     }
 
     /// A device in a list the server searched.

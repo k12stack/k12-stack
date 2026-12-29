@@ -109,7 +109,7 @@ function showDevice(d, r) {
     <div><span>Category</span>${esc(d.category || 'Device')}</div><div><span>Where</span>${esc(campus(d.site || d.location))}${d.assigned ? ' · ' + esc(d.assigned) : ''}</div>
     <div><span>Model</span>${esc(d.model || '—')}</div><div><span>Serial</span>${esc(d.serial || '—')}</div>
     <div><span>Purchased</span>${d.purchased ? day(d.purchased) : 'No date yet'}</div><div><span>Expected life</span>${d.life_years} years${r ? `, due FY${r.due_fy}` : ''}</div>
-    <div><span>Warranty</span>${d.warranty_ends ? day(d.warranty_ends) : 'None'}</div><div><span>Status</span>${esc(d.status)}${d.checked_out ? ', checked out to a student' : ''}</div>
+    <div><span>Warranty</span>${d.warranty_ends ? day(d.warranty_ends) : 'None'}</div><div><span>Status</span>${esc(d.status)}${d.loaner ? `. ${esc(d.loaner)}` : d.checked_out ? ', checked out to a student' : ''}</div>
     ${r ? `<div><span>Repairs so far</span>${money(r.repairs)}</div>` : ''}<div><span>Replacement</span>${money(d.replacement_cost ?? d.cost)}</div>
     ${r ? `<div><span>Priority</span><b>${Math.round(r.score)}</b> of 100</div><div><span>Condition</span>${pill(r.flag, FLAG_TONE[r.flag] || '')}</div>` : ''}
     ${d.open_tickets == null ? '' : `<div><span>Open tickets</span>${num(d.open_tickets)}</div>`}</div>

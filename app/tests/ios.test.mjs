@@ -81,6 +81,10 @@ const MAY_CALL = [
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
   // and on a tech ticket (0824), by the same path into the same bucket
   'it_ticket_photo_path', 'add_it_ticket_photo', 'it_ticket_photos',
+  // A loaner on a repair ticket, and a ticket from a damage record (0825)
+  'hand_out_loaner', 'take_back_loaner', 'open_repair_ticket',
+  // Rules for who a new tech ticket goes to (0827)
+  'save_ticket_rule', 'remove_ticket_rule',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
   // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and

@@ -73,6 +73,9 @@ struct ITTicketView: View {
                         LabeledContent("Asked by", value: ticket.requester)
                     }
                     LabeledContent("Assigned to", value: ticket.mine ? "You" : (ticket.assignee ?? "Nobody yet"))
+                    if let rule = card.ruleWords {
+                        Text(rule).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
 
                 if let next = card.next {
@@ -95,6 +98,16 @@ struct ITTicketView: View {
                     }
                 }
 
+                if let words = card.loanerWords {
+                    Section("Loaner") {
+                        NavigationLink {
+                            GovernanceScreenView(stack: "technology", screen: "Loaners", title: "Loaner for \(ticket.id)", ref: ticket.id)
+                        } label: {
+                            Label(words, systemImage: "arrow.left.arrow.right")
+                                .foregroundStyle(card.loanerLate ? Color.red : Color.primary)
+                        }
+                    }
+                }
                 WorkOrderPhotosSection(id: ticket.id)
                 if !card.replies.isEmpty || card.mayReply {
                     TicketRepliesSection(replies: card.replies)

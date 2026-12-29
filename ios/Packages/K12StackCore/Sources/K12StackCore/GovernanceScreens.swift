@@ -149,6 +149,10 @@ public enum GovernanceScreens {
         // and the calendar: a time and a person for a job (0823)
         .plan_work_order, .update_work_order,
         .create_work_order, .change_asset, .retire_asset, .return_asset,
+        // Loaners (0825)
+        .hand_out_loaner, .take_back_loaner, .open_repair_ticket,
+        // Who a new ticket goes to (0827)
+        .save_ticket_rule, .remove_ticket_rule,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -196,7 +200,7 @@ public enum GovernanceScreens {
                "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
         "work_orders": ["Calendar", "Assets and PM", "Procedures", "Checklists"],
-        "technology": ["Procedures"],
+        "technology": ["Loaners", "Ticket rules", "Procedures"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

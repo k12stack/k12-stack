@@ -18,14 +18,15 @@ const STATUSES = ['New', 'Assigned', 'In progress', 'Waiting on parts', 'Waiting
 const CLOSED = ['Resolved', 'Closed'];
 // How close an open ticket is to its due time (Thomas, Dec 22): red past due, yellow due within 24 hours, green with
 // time to do it, on the row's left edge with the word. A resolved one, or one with no due time, is plain.
-const tDue = t => CLOSED.includes(t.status) ? null : dueStatus(t.due_at);
+const paused = t => t.status === 'Waiting on requester' && !t.about && t.due_at && (t.sla ? t.sla === 'Paused' : new Date(t.due_at) > new Date(t.waiting_since));   // the clock is stopped (0826)
+const tDue = t => CLOSED.includes(t.status) || paused(t) ? null : dueStatus(t.due_at);
 const tDueRow = t => tDue(t) ? `class="${dueClass(tDue(t))}"` : '';
 const prio = p => pill(p, p === 'Critical' ? 'bad' : p === 'High' ? 'warn' : '');
 const campus = n => String(n || '').replace(' (demo)', '');
 let ticketTab = 'Open', ticketCampus = '', ticketWords = '', lastNearby = null, opened = null;
 
-// What the clock says. It runs until the ticket is fixed, not until someone answers (0786).
-const DUE = { Breached: ['Past due', 'bad'], 'At risk': ['Due soon', 'warn'], 'On track': ['On track', 'ok'], Met: ['Fixed on time', 'ok'], Missed: ['Fixed late', 'bad'] };
+// What the clock says. It runs in support hours until the ticket is fixed, and stops while it waits on the person who sent it (0826).
+const DUE = { Breached: ['Past due', 'bad'], 'At risk': ['Due soon', 'warn'], 'On track': ['On track', 'ok'], Met: ['Fixed on time', 'ok'], Missed: ['Fixed late', 'bad'], Paused: ['Paused until they answer', ''] };
 const dueSays = s => DUE[s] ? pill(...DUE[s]) : '';
 
 // ---------- shared loading ----------
@@ -74,8 +75,23 @@ async function newTicket(C) {
     ...(staff.length ? [{ name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff }] : []), photoField],
   'Open ticket', async f => withPhoto(await act('create_it_ticket', { p_title: f.t, p_detail: f.d || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
     p_device_key: f.dev?.trim() || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. When it is due comes from its priority.`), f.photo),
-  'Anyone can open a ticket for themselves. When it is due comes from the priority (a district setting). Type a name or work email that is one person on staff, and they see the ticket too.');
+  'Anyone can open a ticket for themselves. When it is due comes from the priority, counted in Technology\'s support hours (district settings). Type a name or work email that is one person on staff, and they see the ticket too.');
   offerGuides('technology'); findDevice($('#dlgform [name=dev]'));
+}
+
+// ---------- a loaner while it is repaired (0825) ----------
+const CONDITIONS = ['Good', 'Worn', 'Damaged', 'Lost'];
+export const loanerHtml = l => !l || !(l.words || l.may_hand) ? '' : `<h3>Loaner</h3><p>${l.words ? esc(l.words) : 'None handed out.'}${l.late ? ' ' + pill('Past due', 'bad') : ''}</p>
+  ${l.may_hand && l.to?.length ? '<button class="ghost" id="lend">Hand out a loaner</button>' : ''}${l.may_take ? '<button class="ghost" id="unlend">It is back</button>' : ''}`;
+function wireLoaner(d, id, l, again) {
+  d.querySelector('#lend')?.addEventListener('click', () => {
+    formDialog(`Hand out a loaner on ${id}`, [{ name: 'g', label: 'Its tag', required: true, placeholder: 'Tag, name or room', help: 'Type part of it and choose.' },
+      { name: 'w', label: 'Who takes it', type: 'select', options: l.to, value: l.to.at(-1).value }, { name: 'u', label: 'Due back', type: 'date', help: 'Leave it blank to lend it until the repair is done.' }],
+    'Hand it out', async f => { if (await act('hand_out_loaner', { p_ticket: id, p_tag: f.g.trim(), p_to: f.w, p_due: f.u || null }, r => r.words)) again(); },
+    'When the repair is closed, the loaner is due back that day and the person who sent the ticket is told.');
+    findDevice($('#dlgform [name=g]')); });
+  d.querySelector('#unlend')?.addEventListener('click', () => formDialog('The loaner is back', [{ name: 'c', label: 'Condition', type: 'select', options: CONDITIONS }], 'Save',
+    async f => { if (await act('take_back_loaner', { p_id: l.id, p_condition: f.c }, 'Off the list.')) again(); }));
 }
 
 // ---------- ticket detail ----------
@@ -97,12 +113,12 @@ async function detail(id, C) {
   const stock = Object.fromEntries(inv.map(i => [i.item, i]));
   openDialog(`${t.id} · ${t.title}`, `<div class="facts">
     <div><span>Status</span>${status(t.status)}</div><div><span>Priority</span>${prio(t.priority)}</div>
-    <div><span>Due</span>${dueSays(sla?.sla)} <small>${t.due_at ? when(t.due_at) : ''}</small></div>
+    <div><span>Due</span>${dueSays(sla?.sla)} <small>${t.due_at && !paused(t) ? when(t.due_at) : ''}</small></div>
     <div><span>Where</span>${esc(campus(R.$name(t.location)))}${t.room ? ' · ' + esc(t.room) : ''}</div>
     <div><span>Device</span>${dev ? `${esc(dev.key)} · ${esc(dev.data?.model || dev.name)}` : '—'}</div><div><span>Category</span>${esc(t.category)}</div>
-    <div><span>Assigned</span>${esc(P[t.assigned_to] || 'Not dispatched')}</div><div><span>Requested</span>${esc(t.requester || '')} · ${ago(t.created_at)}</div>
+    <div><span>Assigned</span>${esc(P[t.assigned_to] || 'Not dispatched')}${talk.rule ? `<small>${esc(talk.rule)}</small>` : ''}</div><div><span>Requested</span>${esc(t.requester || '')} · ${ago(t.created_at)}</div>
     <div><span>Job cost</span><b>${money(+cost.labor_cost + +cost.supply_cost, true)}</b> <small>${num(cost.minutes)} min labor ${money(cost.labor_cost, true)} · supplies ${money(cost.supply_cost, true)}</small></div></div>
-    ${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.resolution ? `<p class="muted">Resolution: ${esc(t.resolution)}</p>` : t.note ? `<p class="muted">Latest note: ${esc(t.note)}</p>` : ''}<div id="wophotos"></div>
+    ${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.resolution ? `<p class="muted">Resolution: ${esc(t.resolution)}</p>` : t.note ? `<p class="muted">Latest note: ${esc(t.note)}</p>` : ''}<div id="wophotos"></div>${loanerHtml(talk.loaner)}
     ${assignRec ? rec(assignRec) + (assignRec.person ? `<div class="recact"><button class="primary sm" id="takeRec">Assign to ${esc(assignRec.verdict.replace('Assign to ', ''))}</button></div>` : '') : ''}
     ${deviceRec ? rec(deviceRec, 'Device') : ''}
     ${open ? `<h3>Update</h3><form class="grid2" id="upd">
@@ -128,6 +144,7 @@ async function detail(id, C) {
       <p class="small muted">Taking a supply updates stock and the job cost. If stock falls to its reorder point, a restock request goes to the IT Director with a recommendation.</p>` : ''}`, d => {
     const again = () => detail(id, C);
     import('../wo-job.js').then(m => m.showPhotos(id, d)).catch(() => {});
+    wireLoaner(d, id, talk.loaner, again);
     d.querySelector('#takeRec')?.addEventListener('click', async () => { if (await act('update_it_ticket', { p_id: id, p_assign_to: assignRec.person }, 'Assigned')) again(); });
     d.querySelector('#upd')?.addEventListener('submit', async e => { e.preventDefault(); const f = formData(e.target);
       const r = await act('update_it_ticket', { p_id: id, p_status: f.s && f.s !== t.status ? f.s : null, p_priority: f.p && f.p !== t.priority ? f.p : null,
@@ -252,7 +269,7 @@ const pages = {
         { h: 'Problem', html: t => `<a href="#" data-t="${t.id}">${esc(t.title)}</a><div class="small muted">${esc(t.category)}${t.device ? ' · ' + esc(t.device.key) : ''}</div>${dueWord(tDue(t))}` },
         { h: 'Where', html: t => `${esc(campus(t.campus?.name))}<div class="small muted">${esc(t.room || '')}</div>` }, { h: 'Priority', html: t => prio(t.priority) },
         { h: 'Status', html: t => status(t.status) }, { h: 'Assigned', v: t => t.assignee || '' }, { h: 'Opened', v: t => ago(t.created_at) },
-        { h: 'Due', html: t => `${dueSays(t.sla)}${t.due_at ? `<div class="small muted">${esc(when(t.due_at))}</div>` : ''}` }] });
+        { h: 'Due', html: t => `${dueSays(t.sla)}${t.due_at && !paused(t) ? `<div class="small muted">${esc(when(t.due_at))}</div>` : ''}` }] });
     bind('.tabs button', 'click', (e, b) => { ticketTab = b.dataset.tab; pages.Tickets(); });
     bind('#campus', 'change', (e, s) => { ticketCampus = s.value; pages.Tickets(); });
     bind('#new', 'click', () => newTicket(C));
@@ -283,7 +300,7 @@ const pages = {
         : `<div class="empty">${sharing ? 'Send your location to see open tickets nearby.' : 'Turn on location sharing to see open tickets near you.'}</div>`) + `</div>` +
       card('Assigned to me', table(tickets, [{ h: 'Ticket', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b> ${esc(t.title)}</a>` },
         { h: 'Where', v: t => `${campus(R.$name(t.location))}${t.room ? ' · ' + t.room : ''}` }, { h: 'Priority', html: t => prio(t.priority) }, { h: 'Status', html: t => status(t.status) },
-        { h: 'Due', html: t => `${esc(when(t.due_at))}${dueWord(tDue(t))}` }, { h: '', html: t => C.has('technology.ticket.work') ? (running?.ticket === t.id ? `<button class="primary sm" data-stop="${t.id}">Stop timer</button>` : `<button class="ghost sm" data-start="${t.id}">Start timer</button>`) : '' }],
+        { h: 'Due', html: t => paused(t) ? dueSays('Paused') : `${esc(when(t.due_at))}${dueWord(tDue(t))}` }, { h: '', html: t => C.has('technology.ticket.work') ? (running?.ticket === t.id ? `<button class="primary sm" data-stop="${t.id}">Stop timer</button>` : `<button class="ghost sm" data-start="${t.id}">Start timer</button>`) : '' }],
         { empty: 'Nothing assigned to you.', rowAttr: tDueRow }));
     bind('[data-t]', 'click', (e, a) => detail(a.dataset.t, C));
     const want = new URLSearchParams(location.hash.split('?')[1] || '').get('t');   // from a notice (0358)
@@ -358,7 +375,7 @@ const pages = {
     const ev = await unlessRefused(sel('events', 'name,created_at', q => q.in('name', names).order('created_at', { ascending: false }).limit(1000)), []);
     const count = n => ev.filter(e => e.name === n).length, last = n => ev.find(e => e.name === n)?.created_at;
     const rules = [
-      ['A ticket is opened', 'Set when it is due from its priority; recommend a technician by workload, distance and who is already at that campus.', 'technology.ticket.opened', false],
+      ['A ticket is opened', 'Set when it is due from its priority, in support hours. Send it by the district\'s Ticket rules, or recommend a technician by workload, distance and who is already at that campus.', 'technology.ticket.opened', false],
       ['A supply is used on a ticket', 'Take it out of stock and add it to the job cost.', 'technology.supply.used', false],
       ['Stock reaches its reorder point', 'Draft a restock request for the department\'s Director, with a budget recommendation.', 'procurement.stock.low', false],
       ['The Director approves', 'Run the procurement checks and send it to Finance with a recommendation.', 'technology.requisition.approved', false],
@@ -372,5 +389,5 @@ const pages = {
         { h: 'Runs', num: true, v: r => r[2] ? count(r[2]) : '' }, { h: 'Last', v: r => r[2] && last(r[2]) ? ago(last(r[2])) : '' }]);
   },
 };
-Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage, Procedures: sharedPage('technology', 'Procedures') });
+Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage, Procedures: sharedPage('technology', 'Procedures'), Loaners: sharedPage('technology', 'Loaners'), 'Ticket rules': sharedPage('technology', 'Ticket rules') });
 export default pages;

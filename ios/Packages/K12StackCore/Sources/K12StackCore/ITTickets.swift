@@ -18,7 +18,7 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
     public var resolution: String
     public var dueAt: Date?
     public var resolvedAt: Date?
-    /// Met, Missed, On track, At risk, Breached or Not tracked (it_ticket_sla).
+    /// Met, Missed, On track, At risk, Breached, Paused (while it waits on the person who sent it, 0826) or Not tracked (it_ticket_sla).
     public var sla: String
     public var campus: Campus?
     public var device: String?
@@ -79,8 +79,9 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
     /// Past due, due soon (within 24 hours) or on track by its due time, for the colored edge of its row (Thomas,
     /// Dec 22). None once it is resolved, or with no due time.
     public func dueStatus(now: Date = Date()) -> DueStatus? {
-        isDone ? nil : DueStatus.of(deadline: dueAt, now: now)
+        isDone || isPaused ? nil : DueStatus.of(deadline: dueAt, now: now)
     }
+    public var isPaused: Bool { sla == "Paused" }
     public var isStarted: Bool { status == "In progress" }
     public var isWaiting: Bool { status.hasPrefix("Waiting on") }
 
@@ -89,7 +90,7 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
         [campus?.name, room.isEmpty ? nil : room].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// When it is due, as a person would say it. The clock runs until the ticket is fixed, not until someone answers.
+    /// When it is due, as a person would say it. The clock runs in support hours until the ticket is fixed.
     public var deadline: String {
         switch sla {
         case "Breached": return "Past due"
@@ -97,6 +98,7 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
         case "On track": return "On track"
         case "Met": return "Fixed on time"
         case "Missed": return "Fixed late"
+        case "Paused": return "Paused until they answer"
         default: return ""
         }
     }
@@ -266,6 +268,11 @@ public struct ITTicketCard: Sendable, Equatable {
     public var replies: [StaffHelp.Reply]
     public var mayReply: Bool
     public var sentByMe: Bool
+    /// The loaner on it (0825), in the server's own words, for the people who work tickets; nil when they may do nothing with one.
+    public var loanerWords: String?
+    public var loanerLate: Bool
+    /// Said when a rule gave it to whoever has it (0827).
+    public var ruleWords: String?
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
@@ -302,6 +309,14 @@ public struct ITTicketCard: Sendable, Equatable {
         replies = StaffHelp.Reply.list(json["replies"])
         mayReply = json["may_reply"]?.bool ?? false
         sentByMe = json["sent_by_me"]?.bool ?? false
+        ruleWords = json["rule"]?.string
+        let loaner: JSONValue? = json["loaner"]
+        loanerLate = loaner?["late"]?.bool ?? false
+        if let words = loaner?["words"]?.string {
+            loanerWords = words
+        } else {
+            loanerWords = loaner?["may_hand"]?.bool == true ? "None handed out" : nil
+        }
         if let rec = json["recommendation"], !rec.isNull, let verdict = rec["verdict"]?.string {
             let reasons: [CheckReason] = (rec["reasons"]?.array ?? []).map { row in
                 CheckReason(name: "", ok: row["ok"]?.bool, text: row["text"]?.string ?? "")

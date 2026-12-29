@@ -29505,6 +29505,169 @@ export const SCREENS = {
    }
   ]
  },
+ "technology/Loaners": {
+  "ref": null,
+  "intro": "Devices lent while someone's own is repaired. Hand one out from its ticket.",
+  "stack": "technology",
+  "tiles": [
+   {
+    "label": "Out now",
+    "value": "2"
+   },
+   {
+    "tone": "bad",
+    "label": "Past due",
+    "value": "1"
+   }
+  ],
+  "title": "Loaners",
+  "screen": "Loaners",
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "6ecbad78-ca06-4772-ba3b-b4eaf96e9205",
+      "open": {
+       "ref": "IT-1006",
+       "screen": "Loaners"
+      },
+      "tone": "bad",
+      "title": "CB-FHS-2201 · Room 214 teacher",
+      "value": "Due Dec 27, 2026",
+      "detail": "IT-1006, Teacher laptop won't charge · out since Dec 20, 2026",
+      "status": "2 days late",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "6ecbad78-ca06-4772-ba3b-b4eaf96e9205"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is late.",
+    "title": "Past due"
+   },
+   {
+    "rows": [
+     {
+      "id": "c47fe15d-100a-4ad7-82c9-c2840b3b235f",
+      "open": {
+       "ref": "IT-1003",
+       "screen": "Loaners"
+      },
+      "title": "CB-RBE-0512 · Ms. Alvarez, Grade 4",
+      "value": "Due Jan 3, 2027",
+      "detail": "IT-1003, Chromebook screen cracked · out since Dec 27, 2026",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "c47fe15d-100a-4ad7-82c9-c2840b3b235f"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "No other loaner is out.",
+    "title": "Out"
+   },
+   {
+    "rows": [],
+    "empty": "None.",
+    "title": "Back in the last 30 days"
+   },
+   {
+    "rows": [
+     {
+      "id": "dd65bf3c-0922-4599-93eb-9279e42bcc84",
+      "title": "Chromebook 0503 (CB-RBE-0503)",
+      "detail": "Screen, Chromebook · recorded Dec 29, 2026",
+      "actions": [
+       {
+        "id": "repair",
+        "args": {
+         "p_loss": "dd65bf3c-0922-4599-93eb-9279e42bcc84"
+        },
+        "call": "open_repair_ticket",
+        "done": "A repair ticket is open with Technology.",
+        "label": "Open a repair ticket",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Every damaged device has a ticket.",
+    "title": "Damaged devices with no repair ticket"
+   }
+  ]
+ },
  "technology/Procedures": {
   "ref": null,
   "intro": "How your district does each job, safely. Technicians are read the safety reminders and then the steps.",
@@ -29590,6 +29753,184 @@ export const SCREENS = {
     ],
     "empty": "None yet. Write the first one, or load a sheet of them in Import.",
     "title": "In use"
+   }
+  ]
+ },
+ "technology/Ticket rules": {
+  "ref": null,
+  "note": "The closest rule wins: kind and campus, then kind, then campus, then a rule for every other ticket. A rule never moves a ticket that is already open.",
+  "intro": "Who a new ticket goes to on its own. With no rule for it, a ticket waits until a person gives it to someone.",
+  "stack": "technology",
+  "title": "Ticket rules",
+  "screen": "Ticket rules",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_ticket_rule",
+    "done": "Saved. New tickets follow it.",
+    "label": "Add a rule",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_category",
+      "kind": "choice",
+      "name": "p_category",
+      "blank": "omit",
+      "label": "Kind of problem",
+      "value": "",
+      "options": [
+       {
+        "label": "Any kind",
+        "value": ""
+       },
+       {
+        "label": "Device",
+        "value": "Device"
+       },
+       {
+        "label": "Network",
+        "value": "Network"
+       },
+       {
+        "label": "Account and access",
+        "value": "Account and access"
+       },
+       {
+        "label": "Software",
+        "value": "Software"
+       },
+       {
+        "label": "Classroom AV",
+        "value": "Classroom AV"
+       },
+       {
+        "label": "Printing",
+        "value": "Printing"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "blank": "omit",
+      "label": "Campus",
+      "value": "",
+      "options": [
+       {
+        "label": "Any campus",
+        "value": ""
+       },
+       {
+        "label": "Central warehouse",
+        "value": "WH-MAIN"
+       },
+       {
+        "label": "Cypress Creek Elementary",
+        "value": "CCE"
+       },
+       {
+        "label": "Founders High",
+        "value": "FHS"
+       },
+       {
+        "label": "Lakeview Middle",
+        "value": "LMS"
+       },
+       {
+        "label": "Oak Park Middle",
+        "value": "OPM"
+       },
+       {
+        "label": "Pecan Grove Elementary",
+        "value": "PGE"
+       },
+       {
+        "label": "Riverbend Elementary",
+        "value": "RBE"
+       },
+       {
+        "label": "Technology depot",
+        "value": "IT-DEPOT"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_to",
+      "help": "For more than one person, it goes to whoever has the fewest open tickets.",
+      "kind": "choice",
+      "name": "p_to",
+      "label": "Goes to",
+      "value": "anyone",
+      "options": [
+       {
+        "label": "Anyone who works tickets",
+        "value": "anyone"
+       },
+       {
+        "label": "Any Director",
+        "value": "role:Director"
+       },
+       {
+        "label": "Any Network Administrator",
+        "value": "role:Network Administrator"
+       },
+       {
+        "label": "Any Specialist",
+        "value": "role:Specialist"
+       },
+       {
+        "label": "Demo Field Technician",
+        "value": "person:d0000000-0000-0000-0000-000000000016"
+       },
+       {
+        "label": "Demo IT Director",
+        "value": "person:d0000000-0000-0000-0000-000000000014"
+       },
+       {
+        "label": "Demo IT Purchaser",
+        "value": "person:d0000000-0000-0000-0000-000000000017"
+       },
+       {
+        "label": "Demo Network Administrator",
+        "value": "person:d0000000-0000-0000-0000-000000000015"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "9dc3db03-9c88-4afe-9a38-2d0a6a207490",
+      "title": "Network, any campus",
+      "value": "Demo Network Administrator",
+      "actions": [
+       {
+        "id": "remove",
+        "args": {
+         "p_id": "9dc3db03-9c88-4afe-9a38-2d0a6a207490"
+        },
+        "call": "remove_ticket_rule",
+        "done": "Removed.",
+        "label": "Remove",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Remove this rule? Tickets it already sent stay where they are."
+       }
+      ]
+     }
+    ],
+    "empty": "No rules, so a person gives out every ticket.",
+    "title": "Rules"
    }
   ]
  },
@@ -29860,6 +30201,19 @@ export const SCREENS = {
     },
     {
      "day": "2026-12-29",
+     "ref": "WO-1077",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": "9:00 AM",
+     "tone": null,
+     "what": "job",
+     "place": "",
+     "title": "Upkeep: RTU-3 rooftop unit, 15 ton",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Dispatched"
+    },
+    {
+     "day": "2026-12-29",
      "ref": "WO-1046",
      "who": "Demo HVAC Technician",
      "open": true,
@@ -29959,19 +30313,6 @@ export const SCREENS = {
      "what": "job",
      "place": "Founders High",
      "title": "Founders High (demo): Door 4, does not latch",
-     "person": null,
-     "status": "Due, no time set"
-    },
-    {
-     "day": "2026-12-30",
-     "ref": "WO-1054",
-     "who": null,
-     "open": true,
-     "time": null,
-     "tone": "warn",
-     "what": "job",
-     "place": "Founders High, Field house",
-     "title": "Inspection failed: AED, Field house",
      "person": null,
      "status": "Due, no time set"
     }
@@ -33178,12 +33519,12 @@ export const SCREENS = {
    {
     "label": "Cost to date",
     "value": "$22",
-    "detail": "1 job"
+    "detail": "2 jobs"
    },
    {
     "tone": "warn",
     "label": "Open work",
-    "value": "1"
+    "value": "2"
    },
    {
     "tone": "warn",
@@ -33490,17 +33831,31 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "725931e8-582c-45ea-a0df-201f6724c977",
+      "id": "81997401-4ba6-465a-bed4-3485cd5b0e9e",
       "tone": "warn",
+      "lines": [
+       {
+        "title": "1. Turn the unit off and lock it out."
+       },
+       {
+        "title": "2. Change all eight filters, 20 by 25 by 2."
+       },
+       {
+        "title": "3. Wipe the drain pan and check that it drains."
+       },
+       {
+        "title": "4. Turn it on and listen for two minutes."
+       }
+      ],
       "title": "Preventive maintenance",
       "value": "Jan 3, 2027",
-      "detail": "every 90 days · no steps · last never",
+      "detail": "every 90 days · 4 steps · last never",
       "status": "Due soon",
       "actions": [
        {
         "id": "change",
         "args": {
-         "p_id": "725931e8-582c-45ea-a0df-201f6724c977",
+         "p_id": "81997401-4ba6-465a-bed4-3485cd5b0e9e",
          "p_asset_key": "RTU-3"
         },
         "call": "save_asset_schedule",
@@ -33562,6 +33917,7 @@ export const SCREENS = {
           "kind": "long",
           "name": "p_steps",
           "label": "Or write the steps here, one on each line",
+          "value": "Turn the unit off and lock it out.\nChange all eight filters, 20 by 25 by 2.\nWipe the drain pan and check that it drains.\nTurn it on and listen for two minutes.",
           "required": false
          }
         ],
@@ -33570,7 +33926,7 @@ export const SCREENS = {
        {
         "id": "end",
         "args": {
-         "p_id": "725931e8-582c-45ea-a0df-201f6724c977"
+         "p_id": "81997401-4ba6-465a-bed4-3485cd5b0e9e"
         },
         "call": "end_asset_schedule",
         "done": "Stopped.",
@@ -33580,6 +33936,116 @@ export const SCREENS = {
         "confirm": "Stop Preventive maintenance? No more jobs open for it. One already open stays."
        }
       ]
+     },
+     {
+      "id": "326b00bf-daf9-44df-b0c6-5705077d3530",
+      "tone": "ok",
+      "lines": [
+       {
+        "title": "1. Turn the unit off and lock it out."
+       },
+       {
+        "title": "2. Clean both coils."
+       },
+       {
+        "title": "3. Check the belts and bearings."
+       },
+       {
+        "title": "4. Test the smoke detector in the duct."
+       },
+       {
+        "title": "5. Record the refrigerant pressures."
+       }
+      ],
+      "title": "Yearly check",
+      "value": "Apr 28, 2027",
+      "detail": "every year · 5 steps · last never",
+      "status": "Current",
+      "actions": [
+       {
+        "id": "change",
+        "args": {
+         "p_id": "326b00bf-daf9-44df-b0c6-5705077d3530",
+         "p_asset_key": "RTU-3"
+        },
+        "call": "save_asset_schedule",
+        "done": "Saved.",
+        "label": "Change",
+        "title": "Change this upkeep",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Such as Change the filters.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "The work",
+          "value": "Yearly check",
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_every_days",
+          "help": "30 for each month, 365 for each year. Blank for once.",
+          "kind": "number",
+          "name": "p_every_days",
+          "label": "Days between jobs",
+          "value": "365",
+          "required": false
+         },
+         {
+          "arg": "p_next_on",
+          "help": "Blank counts from today.",
+          "kind": "date",
+          "name": "p_next_on",
+          "label": "Next due",
+          "value": "2027-04-28",
+          "required": false
+         },
+         {
+          "arg": "p_procedure",
+          "kind": "choice",
+          "name": "p_procedure",
+          "label": "Steps from a procedure",
+          "options": [
+           {
+            "label": "Reset a tripped breaker",
+            "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+           },
+           {
+            "label": "Roof access",
+            "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+           },
+           {
+            "label": "Rooftop unit not cooling",
+            "value": "869220af-d169-423d-94b4-6e2060b80aca"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_steps",
+          "kind": "long",
+          "name": "p_steps",
+          "label": "Or write the steps here, one on each line",
+          "value": "Turn the unit off and lock it out.\nClean both coils.\nCheck the belts and bearings.\nTest the smoke detector in the duct.\nRecord the refrigerant pressures.",
+          "required": false
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "326b00bf-daf9-44df-b0c6-5705077d3530"
+        },
+        "call": "end_asset_schedule",
+        "done": "Stopped.",
+        "label": "Stop",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Yearly check? No more jobs open for it. One already open stays."
+       }
+      ]
      }
     ],
     "empty": "No upkeep is set for it.",
@@ -33587,6 +34053,17 @@ export const SCREENS = {
    },
    {
     "rows": [
+     {
+      "id": "WO-1077",
+      "open": {
+       "ref": "WO-1077",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1077 Upkeep: RTU-3 rooftop unit, 15 ton",
+      "detail": "Preventive · Dec 29, 2026 · Demo HVAC Technician",
+      "status": "Dispatched"
+     },
      {
       "id": "WO-1040",
       "open": {
@@ -33609,7 +34086,7 @@ export const SCREENS = {
       "id": 2026,
       "title": "2026",
       "value": "$22",
-      "detail": "1 job"
+      "detail": "2 jobs"
      }
     ],
     "title": "Cost by year",
@@ -33655,6 +34132,75 @@ export const SCREENS = {
     ],
     "empty": "Nothing here.",
     "title": "About it"
+   }
+  ]
+ },
+ "technology/Loaners#": {
+  "ref": "IT-1003",
+  "back": {
+   "label": "Loaners",
+   "screen": "Loaners"
+  },
+  "note": null,
+  "intro": "Chromebook screen cracked",
+  "stack": "technology",
+  "title": "Loaner for IT-1003",
+  "screen": "Loaners",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "c47fe15d-100a-4ad7-82c9-c2840b3b235f",
+      "tone": "warn",
+      "title": "CB-RBE-0512 is out to Ms. Alvarez, Grade 4, due back Jan 3, 2027.",
+      "detail": "Handed out Dec 27, 2026 · by Demo Field Technician",
+      "status": "Out",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "c47fe15d-100a-4ad7-82c9-c2840b3b235f"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "No loaner has gone out on this ticket.",
+    "title": "On this ticket"
    }
   ]
  }
