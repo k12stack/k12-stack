@@ -175,7 +175,7 @@ select t_ok(propose_cancel_refund(:'res2', 10, 'Moved online') ->> 'reason' like
 select set_config('request.jwt.claim.sub', :'RA', false);
 select t_ok(t_allowed(cancel_reservation(:'res1', 'The banquet is off')), 'The renter cancels the banquet they paid for');
 reset role;
-select t_ok((select status = 'Paid' and amount = 547 from receivables where source_ref = :'res1'), 'The bill stands at what was paid');
+select t_ok((select status = 'Paid' and amount = 547 from receivables where source_ref = :'res1'), 'The bill was paid in full and stays so');
 set role authenticated;
 select t_ok(not t_allowed(propose_cancel_refund(:'res1', 547, 'Give it back')), 'A renter proposes nothing');
 select set_config('request.jwt.claim.sub', :'RITA', false);

@@ -51,7 +51,7 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Business and Finance | `finance.invoice.approved` | Work Order | Puts a vendor's invoice on the work order it was for, or asks a manager which one. No payment step (0360) |
 | Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work, with the heating and cooling times on it |
 | Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; drafts the deposit's return or a credit for a second person, and bills what is still owed (0373) |
-| Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one, and brings one that was paid on down to what was paid |
+| Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
 | Facility Rental | `rentals.reservation.refund_due` | Business and Finance | Drafts the refund on a cancelled booking for a second person (0783) |
 | Business and Finance | `finance.rental_refund.waiting` / `.decided` | Facility Rental | Shows where the deposit is, and tells whoever closed the event (0373) |
 | Student Records | `student.enrollment.started` / `.ended` | Teaching and Learning | Closes the classes a student left behind (0374) |

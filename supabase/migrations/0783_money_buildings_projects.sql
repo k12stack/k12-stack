@@ -168,19 +168,7 @@ insert into subscriptions (stack, pattern, purpose, handler) values
 update notification_topics set label = 'A rental refund is waiting for a decision', body = 'Facility Rentals proposes {what} of {amount} for {reservation}. Someone other than the person who proposed it decides.' where topic = 'finance.rental_refund_waiting';
 update notification_topics set label = 'Finance decided on a rental refund' where topic = 'rentals.refund_decided';
 
--- The bill of a cancelled booking comes down to what was paid, so nobody chases the rest
-create or replace function finance_on_rental_cancelled(p_event bigint) returns void language plpgsql security definer set search_path = public as $$
-declare e events; r receivables; paid_ numeric;
-begin
-  select * into e from events where id = p_event;
-  select * into r from receivables where source = 'facility_rental' and source_ref = e.payload ->> 'reservation';
-  if not found or r.status <> 'Open' then return; end if;
-  paid_ := r.amount - receivable_balance(r.id);
-  if paid_ <= 0 then update receivables set status = 'Cancelled' where id = r.id;
-  elsif r.journal_entry is null then
-    update receivables set amount = paid_, status = 'Paid', description = left(coalesce(description, 'Facility rental') || ' (cancelled; this is what was paid)', 300) where id = r.id;
-  end if;
-end $$;
+-- What was billed and not paid on it stays open in Receivables for Finance to settle, as before
 do $$ begin
   perform pg_temp.swap('rentals_on_refund(bigint)', $x$and status = 'Completed' returning$x$, $x$and status in ('Completed', 'Cancelled') returning$x$);
   perform pg_temp.swap('rentals_on_refund(bigint)', $x$else format('Finance sent %s back: %s Close it out again.', r.event_name, e ->> 'note') end$x$,

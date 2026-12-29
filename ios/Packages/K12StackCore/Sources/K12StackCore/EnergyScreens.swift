@@ -14,8 +14,9 @@ public enum EnergyScreens {
     public static let notYours = "Energy Management is not part of your role. Ask the Energy Manager if you need to see it."
     /// Said beside every step that stays on the website.
     public static let onWebsite = "Open it on the website to do this."
-    /// Said wherever the demo's simulated data shows.
+    /// Said when no check found anything (0783).
     public static let nothingOpen = "Nothing is open from the last check."
+    /// Said wherever the demo's simulated data shows.
     public static let sampleNote = "These meters and bills come from a simulator, not from a utility or a building. They are sample data."
     /// Said on Equipment.
     public static let readOnly = "Nothing here, or anywhere in K12 Stack, can change a setpoint, a schedule or a switch in a building."

@@ -38,7 +38,7 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 
 ## Changing a blackout, and money on a cancelled booking (0783)
 - `change_blackout(id, first, last, reason, campus)` and `remove_blackout(id)`: whole days on the district's own clock, for whoever may save one. A blackout for one venue stays with it. A running blackout stays on the Calendar, on each day it covers.
-- `propose_cancel_refund(id, amount, reason)`: Rentals staff say how much of what was paid goes back. What is kept becomes the booking's final amount. Nothing is posted until Accounts Payable approves, and whoever proposed it can't. `finance_on_rental_cancelled` brings the renter's bill down to what was paid.
+- `propose_cancel_refund(id, amount, reason)`: Rentals staff say how much of what was paid goes back. What is kept becomes the booking's final amount. Nothing is posted until Accounts Payable approves, and whoever proposed it can't. What was billed and never paid stays open in Receivables for Finance to settle, as before.
 - Not built: a published cancellation schedule (so many days ahead, so much back). Staff type the amount.
 
 ## Not ported from FacilityLink
