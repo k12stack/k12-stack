@@ -233,6 +233,10 @@ select t_ok(t_allowed(public_signature_decline(current_setting('test.t3'), 'We w
 reset role;
 select t_ok((select status from sig_envelopes where id = current_setting('test.e2')::uuid) = 'Declined', 'The envelope is Declined');
 select t_ok(exists (select 1 from email_outbox where to_email = 'tess@district.example' and subject like 'Declined:%'), 'The sender is told');
+-- 0815: in the app too, once for each envelope
+select t_ok((select count(*) = 1 and bool_and(person = :'TESS' and body ~ '^Gina Guardian declined' and body !~ 'out of town') from notifications where topic = 'core.signature_declined'), 'and in the app, by who declined; the reason stays on the envelope');
+select t_ok((select count(*) from notifications n join sig_envelopes e on n.link = '#/signatures?e=' || e.id where n.topic = 'core.signature_completed' and n.person = e.created_by and e.status = 'Completed') = (select count(*) from sig_envelopes where status = 'Completed')
+  and (select count(*) from notifications where topic = 'core.signature_completed') >= 1, 'An envelope everyone signed told its sender, once');
 
 -- ===== Expiry and drafts =====
 set role authenticated;
@@ -247,6 +251,9 @@ update sig_envelopes set expires_at = now() - interval '1 minute' where id = cur
 select _sig_sweep();
 select set_config('k12.org', :'ORG', false);
 select t_ok((select status from sig_envelopes where id = current_setting('test.e3')::uuid) = 'Expired', 'The hourly sweep expires an envelope past its deadline');
+select t_ok((select count(*) = 1 and bool_and(person = :'TESS' and title = 'Not signed in time: Old form' and body ~ '^No one signed before the link expired\.') from notifications where topic = 'core.signature_expired')
+  and (select count(*) from email_outbox where to_email = 'tess@district.example' and subject = 'Not signed in time: Old form') = 1, 'The sender hears that the days ran out, in the app and by email');
+update settings set value = 'false' where key = 'signature_notices_on';
 select t_ok((select close_reason from sig_envelopes where id = current_setting('test.e3')::uuid) = 'No one signed before the link expired.', 'and says so when nobody signed');
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
@@ -282,6 +289,7 @@ select t_ok((select count(*) from sig_events where envelope = 'b9000000-0000-000
             'and the second district''s signer is reminded in their own district');
 select t_ok((select count(*) from email_outbox where to_email = 'bea@second.example' and org_id = :'ORGB') = 1, 'with one email, logged there');
 select t_ok((select status from sig_envelopes where id = 'b9000000-0000-0000-0000-0000000000e2') = 'Expired', 'Its late form expires');
+select t_ok((select count(*) from notifications where topic = 'core.signature_expired' and person = 'b9000000-0000-0000-0000-0000000000a1') = 1 and not exists (select 1 from notifications where topic like 'core.signature%' and title ~ 'Sample'), 'Its own sender is told in their own district, and a sample tells nobody');
 select t_ok((select close_reason from sig_envelopes where id = 'b9000000-0000-0000-0000-0000000000e2') = '1 of 2 people signed before the link expired.', 'and says how many had signed, not counting who gets a copy');
 select t_ok((select count(*) from sig_envelopes where sample and org_id = :'ORGB' and status = 'Sent') = 2
             and not exists (select 1 from email_outbox where to_email = 'pat@sample.example'), 'Sample papers stay open and remind nobody');
