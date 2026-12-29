@@ -346,7 +346,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Stack candidates (owner asked 2026-12-12: what else replaces a recurring subscription)
 One line each; none is built or promised. Each becomes a work order only when the owner opens one.
 - Child Nutrition: meal applications and eligibility, point of sale, menus and production records, inventory and commodity orders, claims. Federal and state rules read first.
-- Safety and Emergency Management: the emergency operations plan, drills, visitor sign-in, behavioural threat assessment records, an anonymous tip line, reunification.
+- Safety and Security (built: plans, drills, doors, audits, threat team records, reunification, 0260 to 0287): visitor sign-in and an anonymous tip line are not built.
+- Safety on the phone: the door register, who may walk the doors, past weeks and a missed week's reason, the twice-yearly maintenance check, and a problem sent to Maintenance again or marked not a deficiency are on the website only.
 - Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
 - Online registration and annual updates into Student Records, using Core's forms where they fit (0376).
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.

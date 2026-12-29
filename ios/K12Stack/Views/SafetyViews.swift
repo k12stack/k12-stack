@@ -87,7 +87,7 @@ struct SafetyTodayView: View {
     }
 
     private static func drillsWords(_ n: Int) -> String {
-        n == 1 ? "1 planned drill waits to be logged on the website" : "\(n) planned drills wait to be logged on the website"
+        n == 1 ? "1 planned drill to log. Open Drills to log it." : "\(n) planned drills to log. Open Drills to log them."
     }
 
     private static func incidentWords(_ n: Int) -> String {
