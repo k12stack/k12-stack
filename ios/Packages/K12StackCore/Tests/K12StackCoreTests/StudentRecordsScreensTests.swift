@@ -371,6 +371,14 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(c.line, "Grade 3 · Active · case manager Dana Cruz · opened Sep 2, 2026 · this opening was logged")
     }
 
+    func testAClosedCaseKeepsItsLastPlanOnFileAndNotInForce() {
+        let closed = caseDetail.replacingOccurrences(of: "\"status\": \"Active\"", with: "\"status\": \"Exited\"")
+        let c = StudentRecordsScreens.CaseDetail(json: json(closed))
+        XCTAssertNil(c.inForce)
+        XCTAssertEqual(c.lastPlan?.id, "pl1")
+        XCTAssertEqual(c.lastPlan?.heading, "Last plan, no longer in force · version 1 · Oct 5, 2026 to Oct 4, 2027 · meeting Oct 5, 2026")
+    }
+
     func testThePlanWriterUsesTheWebsitesCalls() {
         let c = StudentRecordsScreens.CaseDetail(json: json(caseDetail))
         guard let draft = c.draft, let goal = c.inForce?.goals.first else { return XCTFail("The case has a draft and a goal") }
@@ -379,6 +387,13 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(service?.args["p_kind"]?.string, "service")
         XCTAssertEqual(service?.args["p"]?["minutes"]?.number, 30)
         XCTAssertEqual(service?.args["p"]?["provider"]?.string, "Ms. Ruiz")
+        XCTAssertEqual(service?.args["p"]?["location"]?.isNull, true)
+        let room = call(StudentRecordsScreens.itemForm(draft), ["kind": "service", "text": "Speech therapy", "where": "Resource room"])
+        XCTAssertEqual(room?.args["p"]?["location"]?.string, "Resource room")
+        let parent = call(StudentRecordsScreens.itemForm(draft), ["kind": "signature", "text": "Ana Lopez", "a": "Parent", "agreed": "No"])
+        XCTAssertEqual(parent?.args["p"]?["agreed"]?.bool, false, "A parent's disagreement is recorded")
+        let staff = call(StudentRecordsScreens.itemForm(draft), ["kind": "signature", "text": "Dana Cruz"])
+        XCTAssertEqual(staff?.args["p"]?["agreed"]?.bool, true)
         let remove = call(StudentRecordsScreens.removeItemForm(draft, draft.accommodations[0]), [:])
         XCTAssertEqual(remove?.args["p_kind"]?.string, "remove")
         XCTAssertEqual(remove?.args["p"]?["table"]?.string, "plan_accommodations")

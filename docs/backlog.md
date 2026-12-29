@@ -270,6 +270,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: a suspension marks the student's attendance.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
 - SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
+- SIS: counsel on a parent's refusal in special programs: 0784 reads a refusal while a reevaluation waits as ending the reevaluation, and any other on an active case as consent withdrawn. When a case closes, the bus office still ends what it recorded for the ride by hand.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
 - SIS: import kinds for grading periods and program deadline clocks (migration from an old SIS). Earlier enrollments, grades and absences: 0407; the master schedule and course requests: 0408.
 - Energy: natural gas and water interval detectors beyond overnight use (flow that never reaches zero, a sudden step).

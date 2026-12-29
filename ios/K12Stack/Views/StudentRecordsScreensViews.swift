@@ -2107,6 +2107,9 @@ private struct StudentRecordsCaseView: View {
             if let plan = c.inForce {
                 StudentRecordsPlanSections(plan: plan, editable: false, canProgress: c.canWrite, ask: ask)
             }
+            if let plan = c.lastPlan {
+                StudentRecordsPlanSections(plan: plan, editable: false, canProgress: false, ask: ask)
+            }
             Section {
                 if c.events.isEmpty { Text("Nothing recorded yet.").foregroundStyle(.secondary) }
                 ForEach(c.events) { e in

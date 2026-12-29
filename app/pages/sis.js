@@ -499,16 +499,16 @@ async function openCase(id, again) {
   const c = await rpc('program_case_detail', { p_case: id }); if (c.allowed === false) return toast(c.reason, 'bad');
   const reopen = () => { again(); openCase(id, again); };
   const draft = list(c.plans).find(p => p.status === 'Draft'), fin = list(c.plans).find(p => p.status === 'Final');
-  const planHtml = (p, edit) => `<h3>${p.status === 'Draft' ? 'Draft plan' : 'Plan in force'} <span class="small muted">version ${p.version}${p.starts_on ? ` · ${day(p.starts_on)} to ${day(p.ends_on)}` : ''}${p.meeting_date ? ` · meeting ${day(p.meeting_date)}` : ''}</span></h3>
+  const planHtml = (p, edit) => `<h3>${p.status === 'Draft' ? 'Draft plan' : c.status === 'Active' ? 'Plan in force' : 'Last plan, no longer in force'} <span class="small muted">version ${p.version}${p.starts_on ? ` · ${day(p.starts_on)} to ${day(p.ends_on)}` : ''}${p.meeting_date ? ` · meeting ${day(p.meeting_date)}` : ''}</span></h3>
     <p><b>Present levels.</b> ${esc(p.present_levels || 'Not written yet.')}</p>
     <b>Goals</b>${li(list(p.goals), g => `${g.area ? `<b>${esc(g.area)}:</b> ` : ''}${esc(g.goal)}${g.measure ? ` <span class="small muted">Measured by: ${esc(g.measure)}.</span>` : ''}${g.baseline ? ` <span class="small muted">Baseline: ${esc(g.baseline)}.</span>` : ''}
       ${g.progress ? ` ${pill(g.progress.status, g.progress.status === 'Not enough progress' ? 'bad' : g.progress.status === 'Mastered' ? 'ok' : '')} <span class="small muted">${day(g.progress.on)} ${esc(g.progress.note || '')}</span>` : ''}
-      ${!edit && c.can_write ? ` <a href="#" data-prog="${g.id}">Record progress</a>` : ''}${edit ? ` <a href="#" data-rm="plan_goals|${g.id}">Remove</a>` : ''}`)}
+      ${!edit && c.can_write && c.status === 'Active' ? ` <a href="#" data-prog="${g.id}">Record progress</a>` : ''}${edit ? ` <a href="#" data-rm="plan_goals|${g.id}">Remove</a>` : ''}`)}
     <b>Services</b>${li(list(p.services), x => `${esc(x.service)}${x.minutes ? `, ${x.minutes} minutes` : ''}${x.frequency ? `, ${esc(x.frequency)}` : ''}${x.provider ? `, ${esc(x.provider)}` : ''}${x.location ? `, ${esc(x.location)}` : ''}${edit ? ` <a href="#" data-rm="plan_services|${x.id}">Remove</a>` : ''}`)}
     <b>Accommodations</b> <span class="small muted">(teachers of the student's classes see these, and only these)</span>${li(list(p.accommodations), a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>${edit ? ` <a href="#" data-rm="plan_accommodations|${a.id}">Remove</a>` : ''}`)}
     <b>Signatures</b>${li(list(p.signatures), x => `${esc(x.name)}, ${esc(x.role)}, ${day(x.on)}${x.agreed ? '' : ' ' + pill('Disagrees', 'warn')}${edit ? ` <a href="#" data-rm="plan_signatures|${x.id}">Remove</a>` : ''}`)}
     ${p.meeting_notes ? `<p><b>Meeting notes.</b> ${esc(p.meeting_notes)}</p>` : ''}
-    ${c.can_write ? sigStrip({ title: `${c.program} plan: ${c.student}`, stack: 'student', kind: 'plan', id: p.id, ref: '#/student_records/special-programs',
+    ${c.can_write && (p.status === 'Draft' || c.status === 'Active') ? sigStrip({ title: `${c.program} plan: ${c.student}`, stack: 'student', kind: 'plan', id: p.id, ref: '#/student_records/special-programs',
         label: 'Send the plan for signature', why: 'Parents and team members sign the plan; when it is sealed, their names are added to the plan\'s signatures.' }) : ''}`;
   openDialog(`${c.student} · ${c.program}`, `<p class="small muted">Grade ${esc(c.grade || '')} · ${status(c.status)} · case manager ${esc(c.case_manager || 'not named')} · opened ${day(c.opened_on)} · this opening was logged</p>
     ${list(c.deadlines).map(d => `<p class="${d.late ? 'notice' : 'small'}"><b>${esc(d.label)}</b> due ${d.due ? day(d.due) : 'when the calendar reaches it'}${d.late ? ' (past due)' : ''}${d.basis ? ` <span class="muted">${esc(d.basis)}</span>` : ''}</p>`).join('')}
@@ -518,12 +518,13 @@ async function openCase(id, again) {
     <h3>Timeline</h3>${table(list(c.events), [{ h: 'When', v: e => day(e.on) }, { h: 'Step', v: e => e.kind }, { h: 'Notes', v: e => e.notes || '' }, { h: 'By', v: e => e.by || '' }], { search: false })}
     <p class="small muted">The district's record. State forms, required committee members, notices and timelines are not built in: Pause and confirm (S-04, S-06 to S-08).</p>
     <p class="formactions"><button class="ghost" id="cx">Close window</button>${c.can_staff ? '<button class="ghost" id="cteam">Staff the case</button>' : ''}
-      ${c.can_write ? `<button class="ghost" id="cstep">Record a step</button>${['Plan', 'Active'].includes(c.status) ? `<button class="ghost" id="cplan">${draft ? 'Edit the draft' : fin ? 'Start a review' : 'Start the plan'}</button>` : ''}
+      ${c.can_write ? `<button class="ghost" id="cstep">Record a step</button>${['Plan', 'Active'].includes(c.status) ? `<button class="ghost" id="cplan">${draft ? 'Edit the draft' : fin && c.status === 'Active' ? 'Start a review' : 'Start the plan'}</button>` : ''}
       ${draft ? '<button class="ghost" id="citem">Add to the draft</button><button class="primary" id="cfinal">Make the plan final</button>' : ''}` : ''}</p>`, dlg => {
     const on = (sel, fn) => dlg.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => { e.preventDefault(); fn(el); }));
     on('#cx', closeDialog);
     on('#cstep', () => formDialog('Record a step', [{ name: 'kind', label: 'Step', type: 'select', options: STEPS }, { name: 'on', label: 'When', type: 'date', value: today() }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Record',
-      f => send('add_program_event', { p_case: id, p_kind: f.kind, p_on: f.on, p_notes: f.notes }, 'Recorded', reopen)));
+      f => send('add_program_event', { p_case: id, p_kind: f.kind, p_on: f.on, p_notes: f.notes }, x => x.note || 'Recorded', reopen),
+      c.status === 'Active' ? 'A reevaluation leaves the plan in force. Leaving the program, not eligible, or a parent withdrawing consent closes the case, and teachers stop seeing its accommodations.' : ''));
     on('#cteam', async () => { const o = await rpc('programs_overview'); formDialog('Staff the case', [{ name: 'person', label: 'Person', type: 'select', options: pick(list(o.staff)) },
       { name: 'role', label: 'Role', type: 'select', options: [{ value: 'case_manager', label: 'Case manager' }, { value: 'program_staff', label: 'Program staff' }, { value: 'evaluator', label: 'Evaluator' }, { value: 'administrator', label: 'Administrator' }, { value: 'remove', label: 'Take off the case' }] }], 'Save',
       f => send('set_case_team', { p_case: id, p_person: f.person, p_role: f.role }, 'Saved', reopen), 'People named here can open this case. Nobody else can, apart from the administrators over the campus.'); });
@@ -532,9 +533,10 @@ async function openCase(id, again) {
       { name: 'meeting_notes', label: 'Meeting notes', type: 'textarea', full: true, value: draft?.meeting_notes || '' }], 'Save', f => send('save_plan', { p_case: id, p: f }, 'Saved', reopen), 'Everything typed here is encrypted.'));
     on('#citem', () => formDialog('Add to the draft', [{ name: 'kind', label: 'What', type: 'select', options: [{ value: 'goal', label: 'Goal' }, { value: 'service', label: 'Service' }, { value: 'accommodation', label: 'Accommodation' }, { value: 'signature', label: 'Signature' }] },
       { name: 'text', label: 'Goal, service, accommodation, or the signer\'s name', type: 'textarea', full: true, required: true }, { name: 'a', label: 'Area (goal) · minutes (service) · role (signature)' }, { name: 'b', label: 'How measured (goal) · how often (service)' },
-      { name: 'c', label: 'Baseline (goal) · provider (service) · applies to (accommodation)' }], 'Add', f => {
-        const p = f.kind === 'goal' ? { goal: f.text, area: f.a, measure: f.b, baseline: f.c } : f.kind === 'service' ? { service: f.text, minutes: parseInt(f.a, 10) || null, frequency: f.b, provider: f.c }
-          : f.kind === 'accommodation' ? { text: f.text, applies_to: f.c } : { name: f.text, role: f.a || 'Member' };
+      { name: 'c', label: 'Baseline (goal) · provider (service) · applies to (accommodation)' }, { name: 'where', label: 'Where it is given (service)' },
+      { name: 'agreed', label: 'Agrees with the plan (signature)', type: 'select', options: ['Yes', 'No'], help: 'A parent who disagrees can still sign. The plan shows it.' }], 'Add', f => {
+        const p = f.kind === 'goal' ? { goal: f.text, area: f.a, measure: f.b, baseline: f.c } : f.kind === 'service' ? { service: f.text, minutes: parseInt(f.a, 10) || null, frequency: f.b, provider: f.c, location: f.where }
+          : f.kind === 'accommodation' ? { text: f.text, applies_to: f.c } : { name: f.text, role: f.a || 'Member', agreed: f.agreed !== 'No' };
         send('add_plan_item', { p_plan: draft.id, p_kind: f.kind, p }, 'Added', reopen); }));
     on('[data-rm]', el => { const [t, rid] = el.dataset.rm.split('|'); send('add_plan_item', { p_plan: draft.id, p_kind: 'remove', p: { table: t, id: rid } }, 'Removed', reopen); });
     on('#cfinal', () => send('finalize_plan', { p_plan: draft.id }, 'The plan is final. Teachers now see its accommodations.', reopen));
@@ -567,10 +569,11 @@ async function programsPage() {
     f => send('refer_student', { p_student: f.student, p_program: f.program, p_reason: f.reason }, x => x.note || 'Referred', again), 'You won\'t see the case afterwards unless you are put on it.'));
   bind('[data-case]', 'click', (e, b) => openCase(b.dataset.case, again));
   bind('#newrule', 'click', () => formDialog('Add a deadline clock', [{ name: 'program', label: 'Program', type: 'select', options: PROGRAMS }, { name: 'label', label: 'What is due', required: true },
-    { name: 'from', label: 'Starts at', type: 'select', options: [{ value: 'referral', label: 'Referral' }, ...STEPS.filter(s => s.value !== 'note')] }, { name: 'to', label: 'Stops at', type: 'select', options: STEPS.filter(s => s.value !== 'note') },
+    { name: 'from', label: 'Starts at', type: 'select', options: [{ value: 'referral', label: 'Referral' }, { value: 'plan_final', label: 'Plan made final' }, ...STEPS.filter(s => s.value !== 'note')] }, { name: 'to', label: 'Stops at', type: 'select', options: STEPS.filter(s => s.value !== 'note') },
     { name: 'days', label: 'Days', type: 'number', min: 1, required: true }, { name: 'day_kind', label: 'Counted in', type: 'select', options: [{ value: 'school', label: 'School days' }, { value: 'calendar', label: 'Calendar days' }] },
     { name: 'basis', label: 'Law or policy behind it', full: true }], 'Add',
-    f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again)));
+    f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again),
+    'For a clock that repeats, like a yearly review, pick the same step for both: each one starts the next. Add a second clock that starts at Plan made final for the first review.'));
 }
 
 const pages = { Enrollment: enrollmentPage, 'Next year': async () => (await import('./next-year.js')).nextYearPage(), Compare: async () => (await import('./next-year.js')).comparePage(), Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Special programs': programsPage, 'Data protection': protectionPage };
