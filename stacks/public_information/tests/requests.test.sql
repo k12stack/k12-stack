@@ -17,6 +17,8 @@ insert into org_units (id, name, kind, reports_to, head_person) values ('public_
 insert into role_assignments (person_id, department_id, role) values (:'DIR', 'public_information_office', 'Director'), (:'SPC', 'public_information_office', 'Specialist'),
   (:'CLK', 'public_information_office', 'Clerk'), (:'MGR', 'public_information_office', 'Manager');
 update authority_rules set department = 'public_information_office' where action like 'pir.%' and role_min is not null;
+-- The emails to the requestor add a line to the history (0812, notices.test.sql). Off here, so the history below holds only what staff did.
+update settings set value = 'false' where key = 'pir_notices_on';
 
 create function pg_temp.as_user(u uuid) returns void language plpgsql as $$
 begin
