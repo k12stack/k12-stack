@@ -272,7 +272,7 @@ struct MaintenanceAssetsView: View {
             }
             ForEach(shown) { asset in
                 NavigationLink {
-                    MaintenanceAssetDetailView(asset: asset)
+                    GovernanceScreenView(stack: "work_orders", screen: "Assets and PM", title: asset.name, ref: asset.key)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline) {
@@ -291,6 +291,13 @@ struct MaintenanceAssetsView: View {
         } header: {
             Text("Assets, next PM first")
         }
+        Section {
+            NavigationLink {
+                GovernanceScreenView(stack: "work_orders", screen: "Assets and PM", title: "Assets")
+            } label: {
+                Label("Find any asset, retired ones too", systemImage: "magnifyingglass")
+            }
+        }
     }
 
     private func load() async {
@@ -300,71 +307,6 @@ struct MaintenanceAssetsView: View {
         } catch {
             problem = Assistant.message(error)
         }
-    }
-}
-
-struct MaintenanceAssetDetailView: View {
-    let asset: MaintenanceScreens.Asset
-
-    var body: some View {
-        List {
-            GlassRows {
-                Section {
-                    Text(asset.nextWords)
-                } header: {
-                    Text("What's next")
-                }
-                Section {
-                    LabeledContent("Asset tag", value: asset.key)
-                    if let makeModel = asset.makeModel { LabeledContent("Make and model", value: makeModel) }
-                    if let campus = asset.campus { LabeledContent("Campus", value: campus) }
-                    if let category = asset.category { LabeledContent("Category", value: category) }
-                }
-                Section {
-                    Text(asset.pmWords).foregroundStyle(maintenanceTone(asset.pmTone))
-                    if let days = asset.pmIntervalDays {
-                        LabeledContent("PM every", value: "\(days) days")
-                    }
-                } header: {
-                    Text("Preventive maintenance")
-                }
-                Section {
-                    if let life = asset.lifeWords {
-                        Text(life).foregroundStyle(asset.pastLife ? Color.orange : Color.primary)
-                        if let pct = asset.lifeUsedPct {
-                            ProgressView(value: min(Double(pct), 100), total: 100)
-                        }
-                    } else {
-                        Text("The district hasn't recorded when it was bought or how long it should last.")
-                            .foregroundStyle(.secondary)
-                    }
-                    if asset.acquired != nil {
-                        LabeledContent("Acquired", value: MaintenanceScreens.dayWords(asset.acquired))
-                    }
-                    if let cost = asset.cost { LabeledContent("Cost", value: MaintenanceScreens.dollars(cost)) }
-                    if let replacement = asset.replacementCost {
-                        LabeledContent("Replacement cost", value: MaintenanceScreens.dollars(replacement))
-                    }
-                } header: {
-                    Text("Life and value")
-                } footer: {
-                    Text("Replacement value feeds the campus's FCI. An asset past its expected life counts toward FCI.")
-                }
-                Section {
-                    if asset.openOrders.isEmpty {
-                        Text("No work order is open on it.").foregroundStyle(.secondary)
-                    }
-                    ForEach(asset.openOrders) { order in
-                        MaintenanceOrderRow(order: order, showWho: false)
-                    }
-                } header: {
-                    Text("Open work")
-                }
-            }
-        }
-        .glassList()
-        .navigationTitle(asset.key)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -405,7 +347,7 @@ struct MaintenanceAssetForm: View {
             } header: {
                 Text("What it is")
             } footer: {
-                Text("Saving a tag that's already on the list updates that asset.")
+                Text("For a tag that's already on the list, open that asset and tap Change it.")
             }
             Section {
                 TextField("Make (optional)", text: $draft.make)

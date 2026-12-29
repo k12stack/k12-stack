@@ -1,6 +1,6 @@
 // Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, registers, campus health and FCI.
 import { main, esc, money, num, day, when, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card,
-         records, peopleNames, formDialog, openDialog, formData, problem, share, say } from '../ui.js';
+         records, peopleNames, formDialog, openDialog, formData, problem, share, say, toast } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
 import { openJob, prioPill } from '../wo-job.js';
 import { listScreen, showOnly } from '../wo-list.js';
@@ -22,14 +22,14 @@ async function maintenanceStaff() {
 }
 
 async function newWorkOrder() {
-  const [R, cats, staff] = await Promise.all([records(['location', 'asset']), categories(), maintenanceStaff()]);
+  const [R, cats, staff, assets] = await Promise.all([records(['location']), categories(), maintenanceStaff(), sel('asset_status', 'key,name', q => q.order('name'))]);   // what is in use: a retired asset gets no new work
   formDialog('New work order', [
     { name: 't', label: 'Problem', required: true, full: true, placeholder: 'Room 118 too warm' },
     { name: 'd', label: 'Details', type: 'textarea', full: true },
     { name: 'l', label: 'Campus', type: 'select', options: R.$list('location').map(l => ({ value: l.key, label: l.name })) },
     { name: 'room', label: 'Room or area' },
     { name: 'c', label: 'Category', type: 'select', options: cats }, { name: 'p', label: 'Priority', type: 'select', options: PRIORITIES, value: 'Medium' },
-    { name: 'a', label: 'Asset', type: 'select', blank: '(none)', options: R.$list('asset').map(a => ({ value: a.key, label: a.name })) },
+    { name: 'a', label: 'Asset', type: 'select', blank: '(none)', options: assets.map(a => ({ value: a.key, label: a.name })) },
     { name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff },
     { name: 'by', label: 'Requested by', placeholder: 'Their district email, so they hear about it' }, { name: 'ch', label: 'How it came in', type: 'select', options: ['Web form', 'Phone', 'Email', 'Walk-up', 'Sensor'] }],
     'Create work order', f => act('create_work_order', { p_title: f.t, p_detail: f.d || null, p_location_key: f.l, p_asset_key: f.a || null, p_priority: f.p, p_requested_by: f.by || null,
@@ -38,6 +38,8 @@ async function newWorkOrder() {
     'The response deadline comes from the priority (district setting). Overdue work escalates automatically every hour.');
 }
 
+let opened = null;   // the work order an address named, opened once
+const onePage = sharedPage('work_orders', 'Assets and PM');   // one asset (0822): the same page the phone draws
 const pages = {
   async Overview() {
     let o; try { o = await rpc('wo_app_overview'); } catch (e) { main().innerHTML = head('Maintenance overview') + problem(e); return; }
@@ -61,10 +63,16 @@ const pages = {
   },
 
   // A page at a time, filtered on the server (0360)
-  async 'Work orders'() { await listScreen({ open: openJob, create: newWorkOrder }); },
+  async 'Work orders'() {
+    await listScreen({ open: openJob, create: newWorkOrder });
+    const want = new URLSearchParams(location.hash.split('?')[1] || '').get('ref');   // from an asset's page or the calendar
+    if (want && want !== opened) { opened = want; await openJob(want); } else if (!want) opened = null;
+  },
 
   async 'Assets and PM'() {
-    const [rows, cats] = await Promise.all([sel('asset_status', '*', q => q.order('next_pm')), categories()]);
+    if (new URLSearchParams(location.hash.split('?')[1] || '').get('ref')) return onePage();
+    const [rows, cats, gone] = await Promise.all([sel('asset_status', '*', q => q.order('next_pm')), categories(), sel('records', 'key,name,data', q => q.eq('kind', 'asset').not('data->>retired_on', 'is', null).order('name').limit(200))]);
+    const page = k => `#/work_orders/assets-and-pm?ref=${encodeURIComponent(k)}`;
     const R = await records(['location']);
     main().innerHTML = head('Assets and preventive maintenance', 'Equipment by campus with PM schedules, age against expected life, and replacement value (which feeds FCI). PM work orders open automatically ahead of the due date.',
         '<button class="ghost" id="every">Find it on every list</button> <button class="primary" id="add">Add asset</button>') +
@@ -72,11 +80,12 @@ const pages = {
             { label: 'PM due in 14 days', value: rows.filter(a => a.pm_state === 'PM due soon').length, tone: 'warn' },
             { label: 'Past expected life', value: rows.filter(a => a.life_used_pct >= 100).length, tone: 'warn' },
             { label: 'Replacement value', value: money(rows.reduce((a, r) => a + +(r.replacement_cost || 0), 0)) }]) +
-      table(rows, [{ h: 'Asset', html: a => `<b>${esc(a.key)}</b> ${esc(a.name)}<div class="small muted">${esc([a.make, a.model].filter(Boolean).join(' '))}</div>` },
+      table(rows, [{ h: 'Asset', html: a => `<a href="${page(a.key)}"><b>${esc(a.key)}</b> ${esc(a.name)}</a><div class="small muted">${esc([a.make, a.model].filter(Boolean).join(' '))}</div>` },
         { h: 'Campus', v: a => (a.location || '').replace(' (demo)', '') }, { h: 'Category', k: 'category' },
         { h: 'Life used', html: a => a.life_used_pct == null ? '' : `${bar(a.life_used_pct, 100, 100, 'Past its expected life')}<span class="small">${a.life_used_pct}% of ${a.life_years} yrs</span>` },
         { h: 'Next PM', v: a => day(a.next_pm) }, { h: 'PM', html: a => status(a.pm_state) }, { h: 'Open work', k: 'open_work', num: true },
-        { h: 'Replacement', num: true, v: a => money(a.replacement_cost) }]);
+        { h: 'Replacement', num: true, v: a => money(a.replacement_cost) }]) +
+      (gone.length ? card('Retired', table(gone, [{ h: 'Asset', html: a => `<a href="${page(a.key)}"><b>${esc(a.key)}</b> ${esc(a.name)}</a>` }, { h: 'Retired', v: a => day(a.data?.retired_on) }, { h: 'Why', v: a => a.data?.retired_why || '' }])) : '');
     bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Technology's devices too (0369)
     bind('#add', 'click', () => formDialog('Add an asset', [
       { name: 'k', label: 'Asset tag', required: true }, { name: 'n', label: 'Name', required: true },
@@ -84,7 +93,7 @@ const pages = {
       { name: 'mk', label: 'Make' }, { name: 'md', label: 'Model' }, { name: 'cost', label: 'Cost', type: 'number' }, { name: 'acq', label: 'Acquired', type: 'date' },
       { name: 'life', label: 'Expected life (years)', type: 'number' }, { name: 'pm', label: 'PM every (days)', type: 'number', value: '90' },
       { name: 'next', label: 'Next PM', type: 'date' }, { name: 'rep', label: 'Replacement cost', type: 'number' }],
-      'Save asset', f => act('save_asset', { p_key: f.k, p_name: f.n, p_location_key: f.l, p_cost: f.cost ? +f.cost : null, p_acquired: f.acq || null, p_life_years: f.life ? +f.life : null,
+      'Save asset', f => rows.some(a => a.key === f.k) || gone.some(a => a.key === f.k) ? toast(`${f.k} is already on file. Open it on the list to change it.`, 'bad') : act('save_asset', { p_key: f.k, p_name: f.n, p_location_key: f.l, p_cost: f.cost ? +f.cost : null, p_acquired: f.acq || null, p_life_years: f.life ? +f.life : null,
         p_source: 'Entered', p_category: f.c, p_make: f.mk || null, p_model: f.md || null, p_serial: null, p_pm_interval_days: f.pm ? +f.pm : null, p_next_pm: f.next || null,
         p_replacement_cost: f.rep ? +f.rep : null }, 'Asset saved')));
   },

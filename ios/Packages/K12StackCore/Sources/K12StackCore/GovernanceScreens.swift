@@ -145,6 +145,8 @@ public enum GovernanceScreens {
         .save_work_procedure, .set_work_procedure_use, .save_asset_schedule, .end_asset_schedule,
         // Inspection checklists and places (0821)
         .save_inspection_checklist, .set_inspection_checklist_use, .save_inspection_point, .set_inspection_point_use,
+        // One asset: a new job on it, changing it, retiring it (0822)
+        .create_work_order, .change_asset, .retire_asset, .return_asset,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -191,7 +193,7 @@ public enum GovernanceScreens {
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
-        "work_orders": ["Procedures", "Checklists"],
+        "work_orders": ["Assets and PM", "Procedures", "Checklists"],
         "technology": ["Procedures"],
     ]
 

@@ -46,6 +46,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_inspection_checklist_use
     case save_inspection_point
     case set_inspection_point_use
+    // One asset's page (0822)
+    case change_asset
+    case retire_asset
+    case return_asset
     case issue_part
     case approve_absence
     case deny_absence

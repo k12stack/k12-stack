@@ -29593,6 +29593,196 @@ export const SCREENS = {
    }
   ]
  },
+ "work_orders/Assets and PM": {
+  "ref": null,
+  "intro": "Equipment by campus. Open one for its upkeep, its history and what it has cost.",
+  "stack": "work_orders",
+  "title": "Assets",
+  "screen": "Assets and PM",
+  "search": {
+   "q": null,
+   "prompt": "Find by name, tag, serial or campus"
+  },
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "RTU-7",
+      "open": {
+       "ref": "RTU-7",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "RTU-7 rooftop unit, 10 ton",
+      "value": "Dec 18, 2026",
+      "detail": "RTU-7 · Cypress Creek Elementary · HVAC",
+      "status": "PM overdue"
+     },
+     {
+      "id": "CH-1",
+      "open": {
+       "ref": "CH-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "Chiller CH-1, 300 ton",
+      "value": "Dec 26, 2026",
+      "detail": "CH-1 · Lakeview Middle · HVAC",
+      "status": "PM overdue"
+     },
+     {
+      "id": "ELEV-1",
+      "open": {
+       "ref": "ELEV-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "Hydraulic elevator",
+      "value": "Dec 28, 2026",
+      "detail": "ELEV-1 · Founders High · Elevator",
+      "status": "PM overdue"
+     },
+     {
+      "id": "GEN-1",
+      "open": {
+       "ref": "GEN-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "Emergency generator, 150 kW",
+      "value": "Dec 31, 2026",
+      "detail": "GEN-1 · Founders High · Electrical",
+      "status": "PM due soon"
+     },
+     {
+      "id": "RTU-3",
+      "open": {
+       "ref": "RTU-3",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "RTU-3 rooftop unit, 15 ton",
+      "value": "Jan 3, 2027",
+      "detail": "RTU-3 · Riverbend Elementary · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "CT-1",
+      "open": {
+       "ref": "CT-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "Cooling tower CT-1",
+      "value": "Jan 4, 2027",
+      "detail": "CT-1 · Lakeview Middle · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "AHU-2",
+      "open": {
+       "ref": "AHU-2",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "AHU-2, gym",
+      "value": "Jan 10, 2027",
+      "detail": "AHU-2 · Riverbend Elementary · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "ROOF-G",
+      "open": {
+       "ref": "ROOF-G",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Gym roof, modified bitumen",
+      "value": "Jan 18, 2027",
+      "detail": "ROOF-G · Cypress Creek Elementary · Roofing",
+      "status": "Current"
+     },
+     {
+      "id": "RTU-12",
+      "open": {
+       "ref": "RTU-12",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "RTU-12 rooftop unit, 7.5 ton",
+      "value": "Jan 28, 2027",
+      "detail": "RTU-12 · Oak Park Middle · HVAC",
+      "status": "Current"
+     },
+     {
+      "id": "BLR-1",
+      "open": {
+       "ref": "BLR-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Boiler B-1",
+      "value": "Feb 7, 2027",
+      "detail": "BLR-1 · Lakeview Middle · HVAC",
+      "status": "Current"
+     },
+     {
+      "id": "WH-2",
+      "open": {
+       "ref": "WH-2",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Water heater, 100 gal",
+      "value": "Mar 9, 2027",
+      "detail": "WH-2 · Pecan Grove Elementary · Plumbing",
+      "status": "Current"
+     },
+     {
+      "id": "FA-PNL",
+      "open": {
+       "ref": "FA-PNL",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Fire alarm panel",
+      "value": "Mar 29, 2027",
+      "detail": "FA-PNL · Oak Park Middle · Life safety",
+      "status": "Current"
+     },
+     {
+      "id": "FA-DEMO-0005",
+      "open": {
+       "ref": "FA-DEMO-0005",
+       "screen": "Assets and PM"
+      },
+      "title": "Walk-in freezer (demo)",
+      "detail": "FA-DEMO-0005 · Riverbend Elementary",
+      "status": "No schedule"
+     },
+     {
+      "id": "FA-DEMO-0006",
+      "open": {
+       "ref": "FA-DEMO-0006",
+       "screen": "Assets and PM"
+      },
+      "title": "Core switch, spare (demo)",
+      "detail": "FA-DEMO-0006 · ",
+      "status": "No schedule"
+     }
+    ],
+    "empty": "No asset matches.",
+    "title": "In use",
+    "footer": "Up to 200, the next upkeep first. Search to find another."
+   },
+   {
+    "rows": [],
+    "empty": "None.",
+    "title": "Retired"
+   }
+  ]
+ },
  "work_orders/Checklists": {
   "ref": null,
   "intro": "What gets inspected, how often, and where. What is due today is on Inspections.",
@@ -32041,6 +32231,499 @@ export const SCREENS = {
      }
     ],
     "title": "Headings and capitals"
+   }
+  ]
+ },
+ "work_orders/Assets and PM#": {
+  "ref": "RTU-3",
+  "back": {
+   "label": "Assets",
+   "screen": "Assets and PM"
+  },
+  "note": null,
+  "intro": "RTU-3 · Riverbend Elementary · Trane Voyager",
+  "stack": "work_orders",
+  "tiles": [
+   {
+    "label": "Cost to date",
+    "value": "$22",
+    "detail": "1 job"
+   },
+   {
+    "tone": "warn",
+    "label": "Open work",
+    "value": "1"
+   },
+   {
+    "tone": "warn",
+    "label": "Next upkeep",
+    "value": "Jan 3, 2027"
+   },
+   {
+    "label": "Life used",
+    "value": "41%",
+    "detail": "of 20 years"
+   }
+  ],
+  "title": "RTU-3 rooftop unit, 15 ton",
+  "screen": "Assets and PM",
+  "actions": [
+   {
+    "id": "job",
+    "args": {
+     "p_channel": "Web form",
+     "p_asset_key": "RTU-3",
+     "p_client_ref": "{new}",
+     "p_location_key": "RBE"
+    },
+    "call": "create_work_order",
+    "done": "{id} created.",
+    "label": "New work order",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Problem",
+      "required": true
+     },
+     {
+      "arg": "p_detail",
+      "kind": "long",
+      "name": "p_detail",
+      "label": "Details",
+      "required": false
+     },
+     {
+      "arg": "p_priority",
+      "kind": "choice",
+      "name": "p_priority",
+      "label": "How urgent",
+      "value": "Medium",
+      "options": [
+       "Low",
+       "Medium",
+       "High",
+       "Emergency"
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Create work order"
+   },
+   {
+    "id": "edit",
+    "args": {
+     "p_key": "RTU-3"
+    },
+    "call": "change_asset",
+    "done": "Saved.",
+    "label": "Change it",
+    "fields": [
+     {
+      "arg": "p_changes.name",
+      "kind": "text",
+      "name": "name",
+      "label": "Name",
+      "value": "RTU-3 rooftop unit, 15 ton",
+      "required": true
+     },
+     {
+      "arg": "p_changes.location",
+      "kind": "choice",
+      "name": "location",
+      "label": "Campus",
+      "value": "RBE",
+      "options": [
+       {
+        "label": "Central warehouse",
+        "value": "WH-MAIN"
+       },
+       {
+        "label": "Cypress Creek Elementary",
+        "value": "CCE"
+       },
+       {
+        "label": "Founders High",
+        "value": "FHS"
+       },
+       {
+        "label": "Lakeview Middle",
+        "value": "LMS"
+       },
+       {
+        "label": "Oak Park Middle",
+        "value": "OPM"
+       },
+       {
+        "label": "Pecan Grove Elementary",
+        "value": "PGE"
+       },
+       {
+        "label": "Riverbend Elementary",
+        "value": "RBE"
+       },
+       {
+        "label": "Technology depot",
+        "value": "IT-DEPOT"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_changes.category",
+      "kind": "choice",
+      "name": "category",
+      "blank": "empty",
+      "label": "Kind of work",
+      "value": "HVAC",
+      "options": [
+       "HVAC",
+       "Electrical",
+       "Plumbing",
+       "Roofing",
+       "Life safety",
+       "Security",
+       "Grounds",
+       "Custodial",
+       "Technology",
+       "General"
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_changes.make",
+      "kind": "text",
+      "name": "make",
+      "blank": "empty",
+      "label": "Make",
+      "value": "Trane",
+      "required": false
+     },
+     {
+      "arg": "p_changes.model",
+      "kind": "text",
+      "name": "model",
+      "blank": "empty",
+      "label": "Model",
+      "value": "Voyager",
+      "required": false
+     },
+     {
+      "arg": "p_changes.serial",
+      "kind": "text",
+      "name": "serial",
+      "blank": "empty",
+      "label": "Serial number",
+      "required": false
+     },
+     {
+      "arg": "p_changes.acquired",
+      "kind": "date",
+      "name": "acquired",
+      "blank": "empty",
+      "label": "Acquired",
+      "value": "2018-10-12",
+      "required": false
+     },
+     {
+      "arg": "p_changes.warranty_ends",
+      "kind": "date",
+      "name": "warranty_ends",
+      "blank": "empty",
+      "label": "Warranty ends",
+      "required": false
+     },
+     {
+      "arg": "p_changes.cost",
+      "kind": "number",
+      "name": "cost",
+      "blank": "empty",
+      "label": "Cost",
+      "value": "38500.00",
+      "required": false
+     },
+     {
+      "arg": "p_changes.replacement_cost",
+      "kind": "number",
+      "name": "replacement_cost",
+      "blank": "empty",
+      "label": "Replacement cost",
+      "value": "45000.00",
+      "required": false
+     },
+     {
+      "arg": "p_changes.life_years",
+      "kind": "number",
+      "name": "life_years",
+      "blank": "empty",
+      "label": "Expected life in years",
+      "value": "20",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   },
+   {
+    "id": "schedule",
+    "args": {
+     "p_asset_key": "RTU-3"
+    },
+    "call": "save_asset_schedule",
+    "done": "Saved. Its job opens by itself ahead of the day it is due.",
+    "label": "Add upkeep",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Such as Change the filters.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "The work",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_every_days",
+      "help": "30 for each month, 365 for each year. Blank for once.",
+      "kind": "number",
+      "name": "p_every_days",
+      "label": "Days between jobs",
+      "required": false
+     },
+     {
+      "arg": "p_next_on",
+      "help": "Blank counts from today.",
+      "kind": "date",
+      "name": "p_next_on",
+      "label": "Next due",
+      "required": false
+     },
+     {
+      "arg": "p_procedure",
+      "kind": "choice",
+      "name": "p_procedure",
+      "label": "Steps from a procedure",
+      "options": [
+       {
+        "label": "Reset a tripped breaker",
+        "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+       },
+       {
+        "label": "Roof access",
+        "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+       },
+       {
+        "label": "Rooftop unit not cooling",
+        "value": "869220af-d169-423d-94b4-6e2060b80aca"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Or write the steps here, one on each line",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   },
+   {
+    "id": "retire",
+    "args": {
+     "p_key": "RTU-3"
+    },
+    "call": "retire_asset",
+    "done": "{said}",
+    "intro": "Its upkeep and inspections stop, and it leaves every count. Its history stays. Finance's own record of it does not change.",
+    "label": "Retire",
+    "style": "destructive",
+    "fields": [
+     {
+      "arg": "p_why",
+      "help": "Replaced, broken, sold.",
+      "kind": "text",
+      "name": "p_why",
+      "label": "Why",
+      "required": true
+     }
+    ],
+    "submit": "Retire it"
+   }
+  ],
+  "allowed": true,
+  "offline": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "725931e8-582c-45ea-a0df-201f6724c977",
+      "tone": "warn",
+      "title": "Preventive maintenance",
+      "value": "Jan 3, 2027",
+      "detail": "every 90 days · no steps · last never",
+      "status": "Due soon",
+      "actions": [
+       {
+        "id": "change",
+        "args": {
+         "p_id": "725931e8-582c-45ea-a0df-201f6724c977",
+         "p_asset_key": "RTU-3"
+        },
+        "call": "save_asset_schedule",
+        "done": "Saved.",
+        "label": "Change",
+        "title": "Change this upkeep",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Such as Change the filters.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "The work",
+          "value": "Preventive maintenance",
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_every_days",
+          "help": "30 for each month, 365 for each year. Blank for once.",
+          "kind": "number",
+          "name": "p_every_days",
+          "label": "Days between jobs",
+          "value": "90",
+          "required": false
+         },
+         {
+          "arg": "p_next_on",
+          "help": "Blank counts from today.",
+          "kind": "date",
+          "name": "p_next_on",
+          "label": "Next due",
+          "value": "2027-01-03",
+          "required": false
+         },
+         {
+          "arg": "p_procedure",
+          "kind": "choice",
+          "name": "p_procedure",
+          "label": "Steps from a procedure",
+          "options": [
+           {
+            "label": "Reset a tripped breaker",
+            "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+           },
+           {
+            "label": "Roof access",
+            "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+           },
+           {
+            "label": "Rooftop unit not cooling",
+            "value": "869220af-d169-423d-94b4-6e2060b80aca"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_steps",
+          "kind": "long",
+          "name": "p_steps",
+          "label": "Or write the steps here, one on each line",
+          "required": false
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "725931e8-582c-45ea-a0df-201f6724c977"
+        },
+        "call": "end_asset_schedule",
+        "done": "Stopped.",
+        "label": "Stop",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Preventive maintenance? No more jobs open for it. One already open stays."
+       }
+      ]
+     }
+    ],
+    "empty": "No upkeep is set for it.",
+    "title": "Upkeep"
+   },
+   {
+    "rows": [
+     {
+      "id": "WO-1040",
+      "open": {
+       "ref": "WO-1040",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1040 Room too warm",
+      "value": "$22",
+      "detail": "Corrective · Dec 25, 2026 · Demo HVAC Technician",
+      "status": "In progress"
+     }
+    ],
+    "empty": "No work order yet.",
+    "title": "Work done and open"
+   },
+   {
+    "rows": [
+     {
+      "id": 2026,
+      "title": "2026",
+      "value": "$22",
+      "detail": "1 job"
+     }
+    ],
+    "title": "Cost by year",
+    "footer": "Labor at the trade's rate, parts, and vendor invoices Finance approved."
+   },
+   {
+    "rows": [
+     {
+      "id": "f1",
+      "title": "Asset tag",
+      "value": "RTU-3"
+     },
+     {
+      "id": "f2",
+      "title": "Kind of work",
+      "value": "HVAC"
+     },
+     {
+      "id": "f4",
+      "title": "Acquired",
+      "value": "Oct 12, 2018"
+     },
+     {
+      "id": "f6",
+      "title": "Cost",
+      "value": "$38,500"
+     },
+     {
+      "id": "f7",
+      "title": "Replacement cost",
+      "value": "$45,000"
+     },
+     {
+      "id": "f8",
+      "title": "Expected life",
+      "value": "20 years"
+     },
+     {
+      "id": "f9",
+      "title": "Where it came from",
+      "value": "Demo"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "About it"
    }
   ]
  }

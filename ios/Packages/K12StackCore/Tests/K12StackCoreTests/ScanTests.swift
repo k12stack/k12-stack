@@ -67,7 +67,7 @@ final class ScanTests: XCTestCase {
     func testAScannedAssetIsReadFromTheServersAnswer() throws {
         let reply = try JSONDecoder().decode(JSONValue.self, from: Data(#"""
         {"allowed": true, "found": true,
-         "asset": {"key": "RTU-3", "name": "RTU-3 rooftop unit", "model": "YSC060", "serial": "21385XYZ1", "next_pm": "2027-01-15"},
+         "asset": {"key": "RTU-3", "name": "RTU-3 rooftop unit", "model": "YSC060", "serial": "21385XYZ1", "next_pm": "2027-01-15", "warranty_ends": "2027-06-30", "retired_on": null}, "may_open": true,
          "campus": {"key": "RBE", "name": "Riverbend Elementary", "address": "1200 Riverbend Way", "lat": 29.6, "lng": -95.6},
          "open": 1,
          "history": [{"id": "WO-12", "title": "No cooling in 104", "status": "Open", "opened": "2026-12-15T14:02:00Z"}]}
@@ -76,6 +76,9 @@ final class ScanTests: XCTestCase {
         XCTAssertEqual(asset.name, "RTU-3 rooftop unit")
         XCTAssertEqual(asset.campus?.address, "1200 Riverbend Way")
         XCTAssertEqual(asset.openCount, 1)
+        XCTAssertEqual(asset.warrantyEnds, "2027-06-30")
+        XCTAssertNil(asset.retiredOn)
+        XCTAssertTrue(asset.mayOpen)
         XCTAssertEqual(asset.history.first?.opened, "2026-12-15")
         XCTAssertNil(ScannedAsset(json: .object(["allowed": .bool(true), "found": .bool(false)])))
         XCTAssertEqual(ScannedAsset.refusal(.object(["allowed": .bool(false), "reason": .string("Sign in.")])), "Sign in.")

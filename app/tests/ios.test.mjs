@@ -57,7 +57,7 @@ const MAY_CALL = [
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
   // The steps on a job, procedures and upkeep schedules (0820)
   'set_work_order_step', 'put_work_order_steps', 'save_work_procedure', 'set_work_procedure_use', 'save_asset_schedule', 'end_asset_schedule',
-  'save_inspection_checklist', 'set_inspection_checklist_use', 'save_inspection_point', 'set_inspection_point_use',
+  'save_inspection_checklist', 'set_inspection_checklist_use', 'save_inspection_point', 'set_inspection_point_use', 'change_asset', 'retire_asset', 'return_asset',
   // Human Resource leave decisions (0019)
   'approve_absence', 'deny_absence',
   // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
