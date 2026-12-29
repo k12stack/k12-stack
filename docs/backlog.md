@@ -325,7 +325,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Public Information: `demo_public_information.sql` writes sample requests directly; when intake can carry a past received time without a late-entry reason for seeds, load them through `pir_intake`.
 - Public Information: read the enrolled text of H.B. 4219, H.B. 4214 and H.B. 4310 (89th Leg.) and give each rule an effective date per subsection; read the Attorney General's cost rules and the 2026 handbook; have a Texas school attorney review every reading (decision P8).
 - Public Information: count the dates for contracting information held by a contractor (§552.371), a catastrophe suspension (§552.2325), records returned by a temporary custodian (§552.233(d)) and personnel-time limits (§552.275); track the yearly notice of addresses to the Attorney General (§552.234(e)).
-- Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; reminders before a date through notification topics; attach the letter sent to each recorded step.
+- Public Information: offer the postmark date (`pir_postmark_received`, §552.301(a-1)) on the intake form; attach the letter sent to each recorded step.
 - Governance: a trustee's own right of access (Gov't Code §§552.401–552.407, added 2025) is not a public information request; give it a place in the trustee portal.
 - Public Information: let a department attach the records it found to its certification (arrives with discovery and review); an import kind for standing "where to look" notes per department.
 - Public Information: each stack registers a `records_search` provider for its own records (work orders, purchase orders, contracts, agendas and the rest); today only the titles of filed documents are searched from Discovery.
@@ -360,6 +360,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Check-out: the state allotment balance and orders for instructional materials; read the State's rules first (0378).
 - Library: a catalog to search, the Board's approval of new titles, a parent's limits on titles, and challenges. Titles can be lent from Check-out, which is not a library catalog; counsel first (0378).
 - Facility condition and capital planning: condition assessments, deficiencies, life-cycle costs, bond program planning feeding Project Management.
+- Notices (0812 to 0815), left for later: emailing a ticket itself to its holder; telling a coach, not only the family, that a form runs out; telling a family when their child is taken off every bus; the requestor's emails in Spanish.
 - Athletics and activities: game schedules, officials, gate receipts into activity funds, injuries and return to play (rosters and physicals on file are built, 0374).
 - Fine arts and clubs: member lists, the parent's consent (wording from counsel), and instruments and uniforms in and out.
 - Fees and payments: a family wallet for fees, fines, meals and tickets (needs a payment processor and an owning entity).

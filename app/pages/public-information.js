@@ -54,7 +54,7 @@ function intake(after) {
     { name: 'delivery', label: 'How they want the records', type: 'select', options: DELIVERY, value: DELIVERY[0] },
     { name: 'date_from', label: 'Records from (if stated)', type: 'date' }, { name: 'date_to', label: 'Records to (if stated)', type: 'date' }], 'Save the request',
     v => act('pir_intake', { p_fields: { ...v, received_at: v.received_at ? districtIso(v.received_at) : '' } },
-      r => { after?.(r); return `Saved as ${r.tracking_no}. A legal hold is placed and the task is with the coordinator.`; }),
+      r => { after?.(r); return `Saved as ${r.tracking_no}. A legal hold is placed and the task is with the coordinator.${r.emailed ? ' The requestor was emailed the number.' : ''}`; }),
     'Do not ask why the records are wanted. Enter only what the requestor wrote.');
 }
 

@@ -37,7 +37,8 @@ and stays in the stack the person is working in.
    its top-left corner, each tied to one signer. Every signer must have a signature field before sending.
 4. **Send.** The envelope opens for 3 to 90 days (setting `signature_link_days`). Step 1 is emailed. A link is
    `<district id>.<random>`; only its SHA-256 is stored. Reminders go every N days (`signature_reminder_days`), each
-   with a fresh link.
+   with a fresh link. The sender is told in the app when everyone has signed, when someone declines and, by email too, when
+   the days run out (0815, `signature_notices_on`).
 5. **Sign** (`#/sign/<link>`, no account). Prove identity if asked; agree to use electronic records and signatures (the
    district's words, `signature_consent_text`, fingerprinted with the consent); see earlier signers' fields, locked; type
    or draw a signature; fill fields; Finish. Or decline with a reason, which stops the envelope and tells the sender.

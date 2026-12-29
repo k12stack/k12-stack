@@ -7,6 +7,9 @@ Renter registers → staff verify the organization (insurance, rate class) → r
 ## Renters
 Outside groups sign up with Supabase Auth and call `register_renter`. They get a renter account, not a staff record, so no staff data is visible to them. They see their own organization, its bookings, payments and comments, the venue list and equipment catalog, and other bookings only as busy times (`venue_availability`). Organizations start Pending; nothing is approved until staff verify them.
 
+## Game tickets
+0280. Handing out tickets can take an email. When an event moves, is cancelled or is on again, each address with a ticket that still works gets one email (0813, `rental_ticket_notices_on`).
+
 ## Checks on every requested date
 | Check | Rule |
 |---|---|

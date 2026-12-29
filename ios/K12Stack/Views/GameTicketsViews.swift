@@ -382,7 +382,7 @@ private struct TicketEventForm: View {
                         }
                     }
                 } footer: {
-                    Text("A closed event hands out no more tickets. A cancelled event lets no one in.")
+                    Text("A closed event hands out no more tickets. A cancelled event lets no one in. People who gave an email with their tickets are told when it moves or is cancelled.")
                 }
             }
             Section("Note") {
@@ -416,7 +416,7 @@ private struct TicketEventForm: View {
         do {
             let reply = try await Backend.shared.call(.ticket_event_save, args)
             if reply["allowed"]?.bool == true {
-                let words = draft.isNew ? "The event is set up. Open it to hand out tickets." : "The event is saved."
+                let words: String = draft.isNew ? "The event is set up. Open it to hand out tickets." : "The event is saved.\(GameTickets.toldWords(reply))"
                 done(words)
             } else {
                 problem = reply["reason"]?.string ?? "The event was not saved."
@@ -434,6 +434,7 @@ private struct HandOutTicketsForm: View {
     let done: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var holder = ""
+    @State private var email = ""
     @State private var count = 1
     @State private var problem: String?
     @State private var saving = false
@@ -446,6 +447,10 @@ private struct HandOutTicketsForm: View {
                 Stepper(value: $count, in: 1...GameTickets.maxAtOnce) {
                     Text(countWords)
                 }
+                TextField("Email (optional)", text: $email)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.emailAddress)
             } header: {
                 Text(event.title)
             } footer: {
@@ -470,11 +475,11 @@ private struct HandOutTicketsForm: View {
     private var countWords: String { GameTickets.count(count, "ticket", "tickets") }
 
     private var footerWords: String {
-        "\(GameTickets.noCharge) \(GameTickets.count(event.seatsLeft, "seat is left.", "seats are left.")) The name shows at the gate."
+        "\(GameTickets.noCharge) \(GameTickets.count(event.seatsLeft, "seat is left.", "seats are left.")) The name shows at the gate. \(GameTickets.emailHelp)"
     }
 
     private func save() async {
-        guard let args = GameTickets.issueArgs(event: event.id, holder: holder, count: count) else { return }
+        guard let args = GameTickets.issueArgs(event: event.id, holder: holder, count: count, email: email) else { return }
         saving = true
         defer { saving = false }
         do {
@@ -524,6 +529,9 @@ private struct TicketSheet: View {
                     }
                     Text(ticket.spacedSerial).font(.title2.monospaced().weight(.semibold))
                     Text(ticket.holder).font(.title3.weight(.semibold))
+                    if let email = ticket.email {
+                        Text(email).font(.footnote).foregroundStyle(.secondary)
+                    }
                     if !eventTitle.isEmpty {
                         Text(eventTitle).font(.body).foregroundStyle(.secondary)
                     }

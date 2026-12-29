@@ -104,7 +104,8 @@ for the workdays left, spread evenly over the checks dated on or after the start
   gives payroll the regular hours, overtime hours (or comp hours) and the regular and overtime rates.
 - **Reminders:** each hour the sweep sends every supervisor one notice per week that timesheets wait (each week is its own item
   in their work list), and one when someone passes `hr_time_warn_hours` (36) before the week is over; after
-  `hr_time_approval_days` HR gets a task; a clock-in with no clock-out after 16 hours gives the employee and supervisor a task.
+  `hr_time_approval_days` HR gets a task; an employee with hours in a week they have not sent hears once, on the first weekday
+  morning after it ends (0815, `hr_time_notices_on`); a clock-in with no clock-out after 16 hours gives the employee and supervisor a task.
 - `timesheet_explainer()` says how the week adds up; the supervisor sees hours, only HR and the employee see the rates.
 
 ### Jobs, shifts, places and badges (0320 to 0323)

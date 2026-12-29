@@ -162,6 +162,15 @@ the System Architect only `pir_save_connector`, `pir_verify_connector`; reads `p
 | `public_information.request.closed` | A request is closed or withdrawn, with the outcome |
 | `public_information.request.released` | An approved set is sent. Carries the tracking number, how many files, and whether anything was withheld |
 
+## Notices (0812)
+The person who asked, when the request has an email address, gets one short email when staff enter the request (its number; a
+request filed online already gets its own), when a question or a cost estimate was sent, when records are ready, and when it closes
+(the reason on file). It points to the district's own message and is not that message: the written notices chapter 552 asks for are
+still the office's to send. A date is given only where the register counts one and the record shows the rule was met. Each is a line
+in the request's history. The coordinator (or the head of the office) hears once of a date of the district's own that is within
+`pir_due_soon_days`, and once if it then goes by (`_daily_public_information_notices`, called each weekday morning by the district
+timer). Requests loaded from an old log and sample requests tell nobody. `pir_told` keeps what was said.
+
 ## Settings
 | Key | What it sets |
 |---|---|
@@ -174,6 +183,7 @@ the System Architect only `pir_save_connector`, `pir_verify_connector`; reads `p
 | `pir_public_ways` | The other ways to ask, shown on that page |
 | `pir_public_daily_limit` | The most requests the page takes in a day |
 | `pir_escalate_after_days` | Business days past due before the office is told. A district practice |
+| `pir_notices_on` | Emails to the person who asked, and reminders of dates to the coordinator (0812). On to start |
 
 ## Tests
 `stacks/public_information/tests/release.test.sql` (reasons, marks, the copy, a second person, the link and its code, the ledger, the public page), `core/tests/records_release_demo.test.sql`

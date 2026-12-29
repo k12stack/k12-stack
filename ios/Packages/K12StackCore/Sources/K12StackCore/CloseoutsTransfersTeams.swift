@@ -464,8 +464,13 @@ extension StudentRecordsScreens {
         public var ready: Int
         public var campusID: String? = nil
         public var yearID: String? = nil
+        /// The first day of the season, if someone entered it.
+        public var seasonOn: String? = nil
 
-        public var line: String { [sport, campus, year].filter { !$0.isEmpty }.joined(separator: " · ") }
+        public var line: String {
+            let season: String = seasonOn.map { "season starts \(StudentRecordsScreens.day($0))" } ?? ""
+            return [sport, campus, year, season].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
         public var readyWords: String { "\(ready) of \(players) with a complete checklist" }
     }
 
@@ -505,7 +510,7 @@ extension StudentRecordsScreens {
                             campus: StudentRecordsScreens.text(t["campus"]) ?? "", year: StudentRecordsScreens.text(t["year"]) ?? "",
                             status: StudentRecordsScreens.text(t["status"]) ?? "", coaches: StudentRecordsScreens.rows(t["coaches"]).compactMap { StudentRecordsScreens.text($0) },
                             players: StudentRecordsScreens.int(t["players"]), ready: StudentRecordsScreens.int(t["ready"]),
-                            campusID: StudentRecordsScreens.id(t["campus_id"]), yearID: StudentRecordsScreens.id(t["year_id"]))
+                            campusID: StudentRecordsScreens.id(t["campus_id"]), yearID: StudentRecordsScreens.id(t["year_id"]), seasonOn: StudentRecordsScreens.text(t["season_on"]))
             }
             campuses = StudentRecordsScreens.picks(json["campuses"])
             years = StudentRecordsScreens.picks(json["years"])
@@ -588,13 +593,19 @@ extension StudentRecordsScreens {
         }
     }
 
+    /// Families hear by email in the days before it if a form is missing (0813). A blank is sent as an empty word: that takes the day off.
+    static func seasonField(_ day: String? = nil) -> Field {
+        Field("season", "First day of the season", .date, help: "Families hear by email in the days before it if a form is missing. Leave it empty for no email.", value: day)
+    }
+
     public static func teamForm(_ a: AthleticsScreen) -> Form {
         Form("Add a team",
              fields: [Field("campus", "Campus", .choice(a.campuses), required: true), Field("year", "School year", .choice(a.years), required: true),
-                      Field("sport", "Sport or activity", required: true), Field("name", "Team name", required: true)],
+                      Field("sport", "Sport or activity", required: true), Field("name", "Team name", required: true), seasonField()],
              submit: "Add",
              steps: { v in
-                 [Step(.save_athletic_team, .object(["p_id": .null, "p_campus": opt(v, "campus"), "p_year": opt(v, "year"), "p_sport": opt(v, "sport"), "p_name": opt(v, "name")]))]
+                 [Step(.save_athletic_team, .object(["p_id": .null, "p_campus": opt(v, "campus"), "p_year": opt(v, "year"), "p_sport": opt(v, "sport"), "p_name": opt(v, "name"),
+                                                     "p_season": str(answer(v, "season") ?? "")]))]
              }, done: { _ in "Team added." })
     }
 
@@ -602,10 +613,11 @@ extension StudentRecordsScreens {
     public static func changeTeamForm(_ t: Team) -> Form {
         Form("Change a team", intro: "\(t.campus), \(t.year). A closed team keeps its roster, and it can be opened again.",
              fields: [Field("sport", "Sport or activity", required: true, value: t.sport), Field("name", "Team name", required: true, value: t.name),
-                      Field("status", "Status", .choice([Option("Active"), Option("Closed")]), required: true, value: t.status)],
+                      Field("status", "Status", .choice([Option("Active"), Option("Closed")]), required: true, value: t.status), seasonField(t.seasonOn)],
              steps: { v in
                  [Step(.save_athletic_team, .object(["p_id": str(t.id), "p_campus": SafetyScreens.opt(t.campusID), "p_year": SafetyScreens.opt(t.yearID),
-                                                     "p_sport": opt(v, "sport"), "p_name": opt(v, "name"), "p_status": opt(v, "status")]))]
+                                                     "p_sport": opt(v, "sport"), "p_name": opt(v, "name"), "p_status": opt(v, "status"),
+                                                     "p_season": str(answer(v, "season") ?? "")]))]
              })
     }
 

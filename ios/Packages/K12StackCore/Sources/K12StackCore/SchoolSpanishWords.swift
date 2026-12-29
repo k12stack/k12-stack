@@ -178,6 +178,9 @@ Reached your stop	Llegó a su parada
 Where the bus is	Dónde está el autobús
 Near your stop now	Cerca de su parada ahora
 No bus is planned for this student today.	No hay autobús programado para este estudiante hoy.
+What changed	Qué cambió
+The stop, the time or the bus changed on {d}.	La parada, la hora o el autobús cambió el {d}.
+Starting {d}	A partir del {d}
 Discipline	Disciplina
 Anything from the last year. The campus can talk with you about any of it.	Lo del último año. La escuela puede hablar con usted sobre cualquier cosa.
 Records	Registros
