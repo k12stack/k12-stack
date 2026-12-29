@@ -760,6 +760,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // A class's grading categories and weights (0831)
     case class_categories
     case save_categories
+    case gradebook_file
     case voice_comment_path
     case add_voice_comment
     case save_work_marks

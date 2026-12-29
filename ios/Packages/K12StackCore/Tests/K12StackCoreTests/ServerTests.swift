@@ -200,7 +200,7 @@ final class ServerTests: XCTestCase {
             "copy_class", "undo_course_import", "my_grading_queue", "grading_desk", "student_work", "return_work",
             "add_work_comment", "remove_work_comment", "forget_saved_comment", "enter_scores", "set_assignment_files",
             "set_assignment_students", "set_next_step", "who_waits", "let_student_on", "waive_late", "set_drop_lowest", "voice_comment_path",
-            "assignment_editor", "change_assignment", "delete_assignment", "stop_assignment", "give_student_date", "copy_assignment", "class_categories", "save_categories", "add_voice_comment",
+            "assignment_editor", "change_assignment", "delete_assignment", "stop_assignment", "give_student_date", "copy_assignment", "class_categories", "save_categories", "gradebook_file", "add_voice_comment",
             "save_work_marks", "family_work_detail", "mark_item_done",
             "set_assignment_groups", "assignment_groups_of", "suggest_groups", "save_group_work", "grade_group",
             "class_copies_state", "class_copies_set", "disconnect_provider",

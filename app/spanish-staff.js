@@ -2058,4 +2058,13 @@ Give {x} a percent from 0 to 100.	Da a {x} un porcentaje de 0 a 100.
 Choose the category that work goes to.	Elige la categoría a la que pasan esos trabajos.
 Change the categories	Cambiar las categorías
 Another category	Otra categoría
+# The gradebook as a file (0832)
+The file is saved.	El archivo está guardado.
+Scores in it are what counts after lateness.	Las puntuaciones son las que cuentan después del descuento por entrega tardía.
+This download was recorded.	Esta descarga quedó registrada.
+Download	Descargar
+Download the gradebook	Descargar el libro de calificaciones
+Opens as a spreadsheet you can share or save. Scores in it are what counts after lateness. Each file is recorded.	Se abre como una hoja de cálculo que puedes compartir o guardar. Las puntuaciones son las que cuentan después del descuento por entrega tardía. Cada archivo queda registrado.
+Your district has turned off downloading lists.	Tu distrito desactivó la descarga de listas.
+A substitute reads the gradebook on the screen. The class's own teacher downloads it.	Un suplente lee el libro de calificaciones en la pantalla. Lo descarga el maestro de la clase.
 `;

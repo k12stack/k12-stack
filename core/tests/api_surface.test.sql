@@ -882,6 +882,7 @@ begin
     ('grade_posting(p_class uuid)'),
     ('grade_work(p_assignment uuid, p_student uuid, p_score numeric, p_feedback text, p_levels jsonb, p_excused boolean, p_missing boolean, p_rubric jsonb)'),
     ('grade_work_later(p_assignment uuid, p_student uuid, p_mark text, p_said_at timestamp with time zone, p_taken_at timestamp with time zone, p_score numeric, p_feedback text, p_levels jsonb, p_excused boolean, p_missing boolean, p_rubric jsonb, p_waive boolean, p_anyway boolean)'),
+    ('gradebook_file(p_class uuid)'),
     ('grades_overview()'),
     ('grading_desk(p_assignment uuid)'),
     ('grading_to_take(p_assignment uuid)'),

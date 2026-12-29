@@ -1,4 +1,5 @@
 import K12StackCore
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -259,6 +260,9 @@ struct LearningGradebookView: View {
                             LabeledContent("Missing work", value: "\(g.missingCount)")
                         }
                     }
+                    if !g.students.isEmpty {
+                        Section { LEGradebookFile(classID: g.classID) } footer: { Text("Opens as a spreadsheet you can share or save. Scores in it are what counts after lateness. Each file is recorded.") }
+                    }
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
@@ -315,6 +319,47 @@ struct LearningGradebookView: View {
             posting = LearningScreens.postingPeriods(reply)
         }
         return LearningGradebookBoth(book: book, posting: posting, standards: standards)
+    }
+}
+
+/// The gradebook as a spreadsheet file (0832), written by the server. The copy on the phone lasts only while it is open.
+private struct LEGradebookFile: View {
+    let classID: String
+    @State private var file: URL?
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        Button { Task { await get() } } label: {
+            if working { ProgressView() } else { Label("Download the gradebook", systemImage: "square.and.arrow.down") }
+        }
+        .disabled(working)
+        .quickLookPreview($file)
+        .onChange(of: file) { old, new in
+            if new == nil, let old { try? FileManager.default.removeItem(at: old.deletingLastPathComponent()) }
+        }
+        if let problem { Text(schoolWords(problem)).font(.footnote).foregroundStyle(Color.orange) }
+    }
+
+    private func get() async {
+        working = true
+        defer { working = false }
+        do {
+            let reply = try await leCall(.gradebook_file, .object(["p_class": .string(classID)]))
+            if let refused = LearningScreens.refusal(reply) {
+                problem = refused
+                return
+            }
+            guard let written = GovernanceScreens.Action.written(reply) else { throw ServerError.unreadable }
+            let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            let made = place.appendingPathComponent(written.name)
+            try Data(written.words.utf8).write(to: made, options: [.atomic, .completeFileProtection])
+            problem = nil
+            file = made
+        } catch {
+            problem = Assistant.message(error)
+        }
     }
 }
 

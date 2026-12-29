@@ -7,6 +7,10 @@ The LMS in Texas terms: courses and classes, assignments aligned to the TEKS, th
 - Rules cited in the migrations: TEC §28.022(a)(3) (progress notices), TEC §33.081(c) (eligibility), TEC §26.006 and §26.0061 (parent review of materials), TEC §31.1011 (annual TEKS certification), TEC §21.4045 (teacher materials only under a signed agreement).
 - Work for chosen students is never shown, missing or counted for anyone else, and work that is not open yet is never missing (0590).
 - `grades.score` is always the score the work earned. What lateness takes is beside it (`late_percent`), and `_counts` is what an average uses (0591).
+- Work can change after it was saved (0830). Once students have started, points and the date may change (scores keep their points or their percent, lateness is worked out again); work with a hand-in or a grade is stopped, never deleted. A due date for one student is `give_student_date`; `set_override` is for quiz time.
+- A copied date moves by days on the district's clock (`_days_later`), never by hours of the server's (0830).
+- Every average reads `grading_categories`, and a class's percents add up to 100. A new class starts with the district's set (`lms_categories`), which a district may also hold for everyone (`lms_categories_locked`). Make a class's categories only with `_start_categories` (0831).
+- The gradebook's file is written by the server (`gradebook_file`), for the class's own teachers and its campus leaders, and is written to the export log (0832).
 - A student's file is never changed by grading: a recording is a comment, and a drawing is kept beside the page (0592).
 - A class with status `district` has no campus, term, students or staff. Only `learning.content.manage` opens it. The office writes district tests and master courses in it with the screens teachers use (0680, 0681).
 - A class's copy of a district test is an ordinary quiz whose questions, rules and days its teacher can't change until the office takes it back. Students see no result before the office releases it (0680).

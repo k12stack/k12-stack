@@ -102,4 +102,10 @@ final class ClassChangeTests: XCTestCase {
         XCTAssertNil(form.calls([:]))
         XCTAssertEqual(form.calls(["to": "Homework"]), [step(.save_categories, #"{"p_class": "m3", "p_categories": null, "p_move_to": "Homework"}"#)])
     }
+
+    func testTheGradebooksFileKeepsItsName() {
+        let file = GovernanceScreens.Action.written(json(#"{"allowed": true, "name": "gradebook-math-grade-3-2026-12-29.csv", "text": "Student,Average"}"#))
+        XCTAssertEqual(file?.name, "gradebook-math-grade-3-2026-12-29.csv")
+        XCTAssertEqual(file?.words, "Student,Average")
+    }
 }

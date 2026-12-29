@@ -14141,6 +14141,26 @@
           }
         }
       }
+    },
+    "Opens as a spreadsheet you can share or save. Scores in it are what counts after lateness. Each file is recorded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre como una hoja de cálculo que puedes compartir o guardar. Las puntuaciones son las que cuentan después del descuento por entrega tardía. Cada archivo queda registrado."
+          }
+        }
+      }
+    },
+    "Download the gradebook": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar el libro de calificaciones"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
