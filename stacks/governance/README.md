@@ -194,6 +194,7 @@ Work order `docs/work-orders/2026-12-23-records-retention.md`. The rules are Cor
   hold allow. `request_destruction`, `approve_destruction` by others, `execute_destruction` checks every gate again.
 - `disposition_copies` is every other copy. `disposition_certificate` is complete when each is confirmed gone or aged out of the backups.
 - `place_hold`, `add_hold_custodians`, `review_hold`, `release_hold` (counsel). A custodian says they read the notice.
+  A hold stops a deletion. It doesn't lock a record against changes, and the screens say so and ask people to leave held records as they are (0787).
 
 ## Limits to confirm (0375)
 Counsel confirms the attendance counts and discipline limits Student Services entered. `_gov_desk_limits` reads `student_limits`; the step is

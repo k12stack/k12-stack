@@ -572,7 +572,7 @@ export default {
       "id": "campus",
       "name": "Employee Stack",
       "tag": "Employee self-service and substitutes",
-      "blurb": "Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, extra duty, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept by text or email, first come, first served, for any position.",
+      "blurb": "Every campus employee opens on My day, built from their role: pay, TRS service, paydays, paychecks and deductions, leave, absences with a sub, the time clock, extra duty, required training, certificates, and one-tap work orders and tech tickets. Principals approve absences and see coverage and patterns; the office fills sub jobs with phone numbers in hand; substitutes get a calendar, their availability, and one-tap accept in the app or from an email, first come, first served, for any position.",
       "group": "people",
       "status": "live",
       "sort": 25,
@@ -614,7 +614,7 @@ export default {
       ],
       "seeds": ["demo_campus.sql", "demo_forms.sql"],
       "demoRoles": ["Teacher", "Principal", "Assistant Principal", "Administrative Assistant", "Attendance Clerk", "Counselor", "Custodian", "Substitute", "HR chief"],
-      "tryThis": "Switch to the Substitute and accept a job the way a sub would from a text message."
+      "tryThis": "Switch to the Substitute and accept a job the way a sub would from the app or an email."
     },
     {
       "id": "learning",

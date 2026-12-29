@@ -6,7 +6,7 @@
 --               reads about a legal hold says what the hold does here: it stops a deletion, not a change. The hold itself is
 --               untouched (0070), and people are still told to leave the records as they are.
 -- Functions, one notice's words and any envelope already closed with the wrong words: no table, no column, no timed job.
--- Checks: core/tests/signatures.test.sql, stacks/governance/tests/agenda_letters.test.sql, records_desk_demo.test.sql.
+-- Checks: core/tests/signatures.test.sql, stacks/governance/tests/portal.test.sql, records_desk_demo.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
 begin
