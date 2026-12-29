@@ -57,7 +57,24 @@ select t_ok(t_allowed(save_budget_request(:'ver', '199-11-6399.00-101', 14500, '
   'and asks for more on one of them, saying why');
 select t_ok(not t_allowed(save_budget_request(:'ver', '199-11-6411.00-101', 3200, '  ')), 'A request needs a justification');
 select t_ok(not t_allowed(save_budget_request(:'ver', 'LEGAL', 99999, 'More please')), 'A campus cannot ask for another organization''s line');
-select t_ok((select sum(amount) from budget_rollup(:'ver') where level = 'total') = 14500 + :rest101, 'The principal''s roll-up is Riverbend''s alone');
+-- 0840: the ask used to write over the figure. It sits beside it now, and only a decision moves the budget.
+select t_ok((select sum(amount) from budget_rollup(:'ver') where level = 'total') = 12000 + :rest101, 'The principal''s roll-up is Riverbend''s alone, and the ask has not moved it');
+select t_ok((select starting = 12000 and asked = 14500 and amount = 12000 and requested_by = :'PAT' and requested_at is not null from budget_version_lines bl join records r on r.id = bl.account where bl.version = :'ver' and r.key = '199-11-6399.00-101'),
+  'The line keeps where it started and what was asked, with who and when');
+select t_ok(not t_allowed(recommend_budget_line(:'ver', '199-11-6399.00-101', 14500)) and not t_allowed(decide_budget_lines(:'ver', '[{"account": "199-11-6399.00-101", "as": "asked"}]')), 'A principal neither recommends nor decides');
+
+-- ===== Recommended, then decided =====
+select set_config('request.jwt.claim.sub', :'TESS', false);
+select t_ok(t_allowed(recommend_budget_line(:'ver', '199-11-6399.00-101', 13500, 'One group this year')), 'Finance recommends an amount');
+select t_ok((select amount = 12000 and recommended = 13500 and recommended_by = :'TESS' from budget_version_lines bl join records r on r.id = bl.account where bl.version = :'ver' and r.key = '199-11-6399.00-101'), 'which does not move the figure either');
+select t_ok(not t_allowed(decide_budget_lines(:'ver', '[{"account": "199-11-6399.00-101", "as": "recommended"}]')), 'A manager does not decide');
+select t_ok(not t_allowed(recommend_budget_line(:'ver', 'NOPE', 1)) and not t_allowed(recommend_budget_line(:'ver', '199-11-6399.00-101', -1)), 'A line that is not there, or an amount below zero, is refused');
+select set_config('request.jwt.claim.sub', :'CFO', false);
+select t_ok((decide_budget_lines(:'ver', '[{"account": "199-11-6399.00-101", "as": "recommended"}, {"account": "199-11-6411.00-101", "as": "asked"}]') ->> 'reason') like '%Nothing was decided%'
+  and (select decided is null from budget_version_lines bl join records r on r.id = bl.account where bl.version = :'ver' and r.key = '199-11-6399.00-101'), 'One bad line, and none is decided');
+select t_ok(t_allowed(decide_budget_lines(:'ver', '[{"account": "199-11-6399.00-101", "as": "recommended", "note": "Agreed"}, {"account": "199-11-6411.00-101", "as": "starting"}]')), 'The chief decides both');
+select t_ok((select starting = 12000 and asked = 14500 and recommended = 13500 and decided = 13500 and amount = 13500 and decided_by = :'CFO' and decide_note = 'Agreed' from budget_version_lines bl join records r on r.id = bl.account where bl.version = :'ver' and r.key = '199-11-6399.00-101'), 'All four figures are kept, and the budget adds up the decision');
+select t_ok(t_allowed(save_budget_request(:'ver', '199-11-6411.00-101', 5000, 'A second conference')) and not t_allowed(decide_budget_lines(:'ver', '[{"account": "199-11-6411.00-101", "as": "asked"}]')), 'The chief can ask too, and does not decide that one');
 
 -- ===== Roll-up =====
 select set_config('request.jwt.claim.sub', :'TESS', false);

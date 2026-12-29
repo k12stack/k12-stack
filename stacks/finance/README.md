@@ -207,6 +207,21 @@ line.
 ## Budget
 `budget_lines` per account and fiscal year (July 1 start, `settings.fiscal_year_start_month`). `ledger` holds encumbrances, liquidations and expenses. `budget_available(account)` = budget − expenses − open encumbrances.
 
+### Next year's budget (0127 to 0129, 0840)
+- A version (`budget_versions`) has one line for each account. The line keeps where it started, the ask (`save_budget_request`), finance's
+  recommendation (`recommend_budget_line`) and the decision (`decide_budget_lines`, `finance.budget.decide`, Director and above), each with
+  who and when. `amount` is the figure the budget adds up. Only a decision, a raise or the positions move it, and nobody decides a line they
+  asked for or recommended.
+- **Positions.** `look_at_positions_in_budget` shows every line before and after; `put_positions_in_budget` accepts exactly that (it carries
+  the mark of what was shown). Filled and vacant positions come from Human Resources, and a position finance proposed counts once
+  someone else approves it. Pay takes the place of what a line carried over from this year unless Finance says to add beside it or leave the
+  line alone; a line whose pay is not all known is left alone. `budget_position_lines` keeps what went in, so pressing it again moves only the
+  difference. `take_positions_out_of_budget` puts the lines back.
+- **Benefits.** The look asks Human Resources (`finance.position_costs.asked`) and the answer (`people.position_costs.sent`) carries totals by
+  account, the average for one full-time person and the plans' names. No one's name and no one's choice. With Human Resources off, the
+  district's own percent is used. Benefits and retirement go on the 6141 to 6149 account beside the pay (same fund, function and
+  organization), or the one Finance names.
+
 ## Events
 | Publishes | When |
 |---|---|

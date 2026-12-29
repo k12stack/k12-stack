@@ -125,6 +125,7 @@ const pages = {
     const [proj, posns] = await Promise.all([soft(rpc('position_projection'), []), soft(sel('position_budget', '*', q => q.order('position')), [])]);   // BF-17
     const [steps, adopt] = v && v.kind !== 'Working' ? await Promise.all([soft(rpc('budget_adoption_steps', { p_version: v.id }), []),   // BF-18
       soft(sel('budget_adoptions', '*', q => q.eq('version', v.id)), [])]) : [[], []];
+    const [may, runs, BY] = await Promise.all([soft(rpc('budget_year_may'), {}), v ? soft(sel('budget_position_runs', '*', q => q.eq('version', v.id)), []) : [], import('../budget-year.js')]), run = runs[0];   // 0840
     const ad = adopt[0], isProp = v?.kind === 'Proposed' && v.status === 'Open', isAdopted = v?.kind === 'Adopted';
     const law = ['tec44002', 'tec44004b', 'tec440041', 'tec44004f', 'tec440051', 'tec44005'].map(k => SOURCES[k]);
     const adoptCard = !v ? '' : v.kind === 'Working'
@@ -143,38 +144,31 @@ const pages = {
         '<button class="primary" id="startbv">Start a version</button>') +
       (v ? kpis([{ label: `${v.id}, fiscal year ${v.fiscal_year - 1}–${String(v.fiscal_year).slice(2)}`, value: `${esc(v.kind)}, ${esc(v.status.toLowerCase())}`, sub: esc(v.note || '') },
                  { label: 'Lines', value: toRows(lines.length) }, { label: 'Total', value: toRows(money(total?.amount || 0, true)) },
-                 { label: 'Asked for, with a reason', value: toRows(lines.filter(l => l.justification).length) }]) : '') +
+                 { label: 'Asks waiting for a decision', value: toRows(lines.filter(BY.waiting).length), sub: `${lines.filter(l => l.asked != null).length} asked in all` }]) : '') +
       adoptCard +
-      (v ? card('Lines', table(lines, [
-          { h: 'Account', html: l => `<b>${esc(acct(l.account).key || '')}</b> <span class="muted">${esc(acct(l.account).name || '')}</span>` },
-          { h: 'Organization', v: l => orgs.find(o => o.code === l.organization)?.name || l.organization || '' },
-          { h: 'Amount', num: true, v: l => money(l.amount, true) },
-          { h: 'Why', html: l => l.justification ? `<span class="small">${esc(l.justification)}</span><div class="muted small">${esc(P[l.requested_by] || '')} ${day(l.requested_at)}</div>` : '' },
-          { h: '', html: l => v.status === 'Open' ? `<button class="ghost sm" data-ask="${esc(acct(l.account).key)}">Ask</button>` : '' }],
-          { empty: 'No lines you can see. A campus or department sees only its own organization\'s lines.' })) +
+      (v ? BY.linesCard({ v, lines, orgs, acct, P, may }) +
         card('Roll-up', ['fund', 'function', 'organization'].map(k => `<h3 class="dh">By ${k}</h3>` + table(roll.filter(r => r.level === k),
           [{ h: 'Name', k: 'name' }, { h: 'Lines', num: true, v: r => num(r.lines) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }], { search: false })).join(''))
         : card('No version yet', '<p class="pad">Finance starts next year\'s budget from this year\'s adopted budget, from last year\'s actuals, or from zero.</p>')) +
-      card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from Human Resources: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Benefits and retirement use the district's own rates (Settings).</p>` +
+      card('Positions', `<p class="muted small pad">Salaries are most of the budget. Positions and pay come from Human Resources: each position's FTE, account and status, and each approved pay rate. Finance estimates a vacancy's cost and proposes new positions. Retirement is the district's own percent (Settings). Benefits are the flat cost of each person's plan when Human Resources holds the plans, or the district's percent. This table uses the percents.</p>` +
         (proj.length ? table(proj, [{ h: 'Account', html: r => `<b>${esc(r.account_key || 'No account')}</b> <span class="muted">${esc(r.account_name || '')}</span>` },
           { h: 'Filled', num: true, v: r => num(r.filled) }, { h: 'Vacant', num: true, v: r => num(r.vacant) }, { h: 'Proposed', num: true, v: r => num(r.proposed) },
           { h: 'FTE', num: true, v: r => (+r.fte).toFixed(2) }, { h: 'Salaries', num: true, v: r => money(r.salaries, true) },
           { h: 'Benefits', num: true, v: r => r.benefits == null ? 'Rate not set' : money(r.benefits, true) }, { h: 'Retirement', num: true, v: r => r.retirement == null ? 'Rate not set' : money(r.retirement, true) },
           { h: 'Total', num: true, html: r => `<b>${money(r.total, true)}</b>` }, { h: '', html: r => r.note ? `<span class="small">${esc(r.note)}</span>` : '' }], { search: false })
           + table(posns.filter(p => ['Vacant', 'Proposed'].includes(p.status)), [{ h: 'Position', html: p => `<b>${esc(p.title)}</b> <span class="muted small">${esc(p.position)}</span>` },
-              { h: 'Status', html: p => status(p.status) }, { h: 'FTE', num: true, v: p => (+p.fte).toFixed(2) },
+              { h: 'Status', html: p => status(p.status === 'Proposed' && p.decided ? (p.decided === 'Approved' ? 'Proposed, approved' : 'Proposed, not approved') : p.status) }, { h: 'FTE', num: true, v: p => (+p.fte).toFixed(2) },
               { h: 'Cost for the year', num: true, v: p => p.annual_rate == null ? 'Not estimated' : money(p.annual_rate, true) }, { h: 'Why', k: 'justification' },
-              { h: '', html: p => p.status === 'Vacant' && p.rate_source !== 'approved pay rate' ? `<button class="ghost sm" data-est="${esc(p.position)}">Estimate</button>` : '' }],
-              { search: false, empty: 'No vacancies or proposals.' })
+              { h: '', html: p => BY.positionSteps(p, may) }],
+              { empty: 'No vacancies or proposals.' }) + BY.runLine(run, P)
           : '<p class="pad">No positions yet. They come from Human Resources. If your district doesn\'t use Human Resources here, there are none to show.</p>') +
-        '<p class="pad"><button class="ghost sm" id="newpos">Propose a position</button></p>') +
+        `<p class="pad">${v?.status === 'Open' && may.prepare ? '<button class="primary sm" id="putpos">Put positions into the budget</button> ' : ''}<button class="ghost sm" id="newpos">Propose a position</button>${run && v?.status === 'Open' && may.prepare ? ' <button class="ghost sm" id="takepos">Take them out again</button>' : ''}</p>`) +
       card('Organizations', table(orgs, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Campus', v: o => R.$name(o.location) || '' }, { h: 'Department', v: o => o.department || '' }],
         { search: false, empty: 'No organization codes mapped yet. Until they are, only finance sees the lines.' }) + '<p class="pad"><button class="ghost sm" id="neworg">Map an organization</button></p>');
-    bind('[data-ask]', 'click', (e, b) => { const l = lines.find(x => acct(x.account).key === b.dataset.ask);
-      formDialog(`Ask for ${b.dataset.ask}`, [{ name: 'a', label: 'Amount for the year', type: 'number', step: '0.01', min: 0, required: true, value: l?.amount },
-        { name: 'j', label: 'Why', required: true, full: true, placeholder: 'What the money is for, so finance and the board can weigh it' }], 'Save request',
-        d => act('save_budget_request', { p_version: v.id, p_account_key: b.dataset.ask, p_amount: +d.a, p_justification: d.j }, 'Saved')); });
-    bind('#propose', 'click', () => act('propose_budget', { p_version: v.id }, x => `${x.id} is the proposed budget`));
+    if (v) BY.wire({ v, lines, acct, run, accounts: R.$list('account_code') });
+    bind('#propose', 'click', () => { const n = lines.filter(BY.waiting).length;
+      formDialog('Make this the proposed budget', [], 'Make it the proposed budget', () => act('propose_budget', { p_version: v.id }, x => `${x.id} is the proposed budget`),
+        n ? `${n} ${n === 1 ? 'ask still waits' : 'asks still wait'} for a decision. ${n === 1 ? 'That line goes' : 'Those lines go'} in as ${n === 1 ? 'it is' : 'they are'} now, and can still be decided afterward.` : 'This working version is locked, and its lines go into the proposed budget.'); });
     bind('#notice', 'click', () => formDialog('The meeting and the notice', [
       { name: 'm', label: 'Meeting date and time', type: 'datetime-local', required: true, value: ad?.meeting_at ? ad.meeting_at.slice(0, 16) : '' },
       { name: 'p', label: 'Where', required: true, value: ad?.meeting_place || '', placeholder: 'Board room, central office' },
