@@ -133,6 +133,9 @@ public enum Signatures {
         public var status: String
         public var when: String?
         public var declineReason: String?
+        public var person: String?
+        public var email: String = ""
+        public var verify: String = "Link"
 
         public var isSigner: Bool { role == "Signer" }
 
@@ -188,7 +191,8 @@ public enum Signatures {
                 return Recipient(id: id, name: r["name"]?.string ?? "", title: Signatures.words(r["title"]),
                                  role: r["role"]?.string ?? "Signer", step: max(1, Signatures.int(r["step"])),
                                  status: r["status"]?.string ?? "", when: when,
-                                 declineReason: Signatures.words(r["decline_reason"]))
+                                 declineReason: Signatures.words(r["decline_reason"]), person: Signatures.words(r["person"]),
+                                 email: r["email"]?.string ?? "", verify: r["verify"]?.string ?? "Link")
             }
             chainOK = json["chain_ok"]?.bool ?? false
             events = json["events"]?.array?.count ?? 0

@@ -3,7 +3,7 @@
 // Design: docs/design/planning-funding.md.
 import { zone } from '../today.js';
 import '../planning-style.js';
-import { main, esc, day, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, stackOn, noAccess, belongsTo } from '../ui.js';
+import { main, esc, day, when, money, num, rpc, act, head, card, kpis, table, status, pill, bind, checks, openDialog, closeDialog, formDialog, toast, sb, fileDocument, stackOn, noAccess, belongsTo } from '../ui.js';
 import { saveSheet } from '../sheet.js';
 
 const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch { return d; } };
@@ -40,7 +40,7 @@ const lawPicker = (title, reqs, chosen, save) => openDialog(title, `<p class="mu
 
 async function onePlan(id) {
   if (/[?&]paper=1/.test(location.hash)) return (await import('../paper.js')).paperScreen('pf_plan_paper', { p_id: id }, planLink(id, 'Back to the plan'));
-  const [p, more, com] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {}), soft(rpc('pf_plan_committee', { p_plan: id }), {})]);
+  const [p, more, com, spend] = await Promise.all([soft(rpc('pf_plan', { p_id: id }), null), soft(rpc('pf_plan_more', { p_id: id }), {}), soft(rpc('pf_plan_committee', { p_plan: id }), {}), soft(rpc('pf_plan_money', { p_plan: id }), {})]);
   if (!p) { noAccess('Plan', NOT_YOURS, `<p>${go('plans', 'Back to plans')}</p>`); return; }
   const E = p.can_edit, L = p.leads, reqs = p.requirements || [], cites = Object.fromEntries(reqs.map(r => [r.code, r.cite]));
   const addr = (kind, x) => (x.addresses || []).map(c => pill(cites[c] || c)).join(' ') + (E && reqs.length ? ` <a href="#" data-law="${kind}:${x.id}">${(x.addresses || []).length ? 'change' : 'Point at what the law asks'}</a>` : '');
@@ -65,14 +65,18 @@ async function onePlan(id) {
     (p.revises ? `<p class="muted">This is version ${esc(p.version)}. ${p.status === 'Approved' ? 'It replaced' : 'When approved it replaces'} ${planLink(p.revises, 'version ' + (p.version - 1))}${p.status === 'Approved' ? '' : ', and the action steps, measurements and reviews move across'}.</p>` : '') +
     (more.copied_from ? `<p class="muted">Copied forward from ${planLink(more.copied_from, esc(more.copied_from_title || 'last year\'s plan'))}. Dates and fiscal years were moved a year. Check each baseline against this year's data before submitting.</p>` : '');
 
+  // What was spent, from Finance's own figures (0842). An amount that can't be tied says why, and nothing is split by guesswork.
+  const M = spend?.allowed ? spend : null, said = Object.fromEntries((M?.lines || []).map(l => [l.id, l]));
   const strategy = (o, s) => `<div class="pf-str"><p>${esc(s.description)}</p>
     <div class="pf-meta"><span>${status(s.status)}</span><span>Responsible: <b>${esc(s.owner_name || 'no one yet')}</b></span>${s.department ? `<span>${esc(s.department)}</span>` : ''}
       ${s.starts_on || s.ends_on ? `<span>${day(s.starts_on)} to ${day(s.ends_on)}</span>` : ''}${s.monitoring ? `<span>Monitored: ${esc(s.monitoring)}</span>` : ''}${s.formative ? `<span>Formative check: ${esc(s.formative)}</span>` : ''}</div>
     <div class="pf-meta">${addr('strategy', s)}</div>
     <ul class="pf-list">${(s.funding || []).map(f => `<li><span class="amt">${esc(money(f.planned))}</span><span>${esc(f.source)}, planned for ${esc(f.fiscal_year)}</span>
       ${f.account_key ? `<span class="muted">account ${esc(f.account_key)}</span>` : ''}${f.grant_ref ? `<span class="muted">grant ${esc(f.grant_ref)}</span>` : ''}${f.note ? `<span class="muted">${esc(f.note)}</span>` : ''}
+      ${said[f.id] ? `<span class="${said[f.id].state === 'tied' ? '' : 'muted'}">${esc(said[f.id].say)}</span>` : ''}
       ${E ? `<a href="#" data-unfund="${f.id}">withdraw</a>` : ''}</li>`).join('') || '<li class="muted">No funding planned for this strategy.</li>'}
-      ${(s.funding || []).length > 1 ? `<li><span class="amt">${esc(money(s.planned))}</span><b>planned in all</b></li>` : ''}</ul>
+      ${(s.funding || []).length > 1 ? `<li><span class="amt">${esc(money(s.planned))}</span><b>planned in all</b></li>` : ''}
+      ${M?.strategies?.[s.id]?.spent != null ? `<li><span class="amt">${esc(money(M.strategies[s.id].spent))}</span><b>spent</b>${M.strategies[s.id].held ? `<span class="muted">and ${esc(money(M.strategies[s.id].held))} on order</span>` : ''}</li>` : ''}</ul>
     <ul class="pf-list">${(s.actions || []).map(a => `<li>${a.status === 'Done' ? pill('Done', 'ok') : a.late ? pill('Late', 'bad') : pill('Open')}<span>${esc(a.title)}</span>
       <span class="muted">${esc(a.owner_name || 'unassigned')}${a.due_on ? ', due ' + day(a.due_on) : ''}${a.note ? ' · ' + esc(a.note) : ''}</span>
       ${a.status === 'Open' && (L || a.owner === p.me || s.owner === p.me) ? `<a href="#" data-done="${a.id}">mark done</a>` : ''}</li>`).join('')}</ul>
@@ -94,6 +98,8 @@ async function onePlan(id) {
     card('Where this plan stands', `<p>${flow}</p>${versionNote}${p.board_action ? `<p class="muted">Board action recorded: ${esc(p.board_action)}, ${day(p.board_action_on)}. Educ. Code 11.251(a) has the board approve performance objectives each year.</p>` : ''}
       ${E || p.status === 'Submitted' ? (gapList.length ? `<p><b>Before it can be submitted:</b></p>${checks(gapList)}` : checks([{ ok: true, text: 'Nothing is missing. Every objective is measurable and every strategy has a responsible person.' }])) : ''}
       ${!E && p.edit_note && p.status !== 'Approved' ? `<p class="muted">${esc(p.edit_note)}</p>` : ''}`) +
+    (M && +M.planned ? card('Planned and spent', `<div class="pf-nums"><span>Planned <b>${esc(money(M.planned))}</b></span>${M.spent == null ? '' : `<span>Spent <b>${esc(money(M.spent))}</b></span>`}${+M.held ? `<span>On order <b>${esc(money(M.held))}</b></span>` : ''}${+M.planned_untied ? `<span>Planned and can't be tied <b>${esc(money(M.planned_untied))}</b></span>` : ''}</div>
+      <p class="muted small">${!M.finance ? 'Business and Finance is not turned on here, so what was spent is not known.' : M.spent == null ? 'Nothing planned here can be tied to spending yet. Name the account or the award on each amount, and use one that no other plan names.' : `Spent counts everything charged to the accounts and awards only this plan names${+M.planned_untied ? `. They stand for ${esc(money(M.planned_tied))} of what was planned` : ''}.`} ${M.as_of ? `From Business and Finance's own figures, ${esc(when(M.as_of))}.` : ''}</p>`) : '') +
     card('Needs assessment', ((p.needs || []).map(n => `<div class="pf-need">${pill(n.kind, n.kind === 'Strength' ? 'ok' : 'warn')} ${n.priority ? pill('Priority') : ''} <b>${esc(n.category)}</b>
       <div>${esc(n.statement)}</div><div class="muted small">Source: ${esc(n.data_source)}${n.root_cause ? ' · Root cause: ' + esc(n.root_cause) : ''}</div>
       <div class="pf-meta">${addr('need', n)} ${E ? `<a href="#" data-edit-need="${n.id}">edit</a>` : ''}</div></div>`).join('') || '<p class="muted">No findings yet. Each finding names the data it comes from.</p>'),
@@ -202,13 +208,20 @@ async function onePlan(id) {
     lawPicker('What does this address?', reqs, x.addresses || [], codes => act('pf_set_addresses', { p_kind: kind, p_id: xid, p_codes: codes }, 'Saved')); });
 }
 
+// The files a review rests on (0842): opened for two minutes through the district's own store
+const fileList = (files, mine) => `<ul class="pf-list">${(files || []).map(f => `<li><span>${esc(f.title)}</span><span class="muted">${esc(f.added_by || '')}, ${day(f.dated_on)}</span>${f.path ? `<a href="#" data-openfile="${esc(f.path)}">open</a>` : ''}${mine ? `<a href="#" data-dropfile="${f.id}">take it off</a>` : ''}</li>`).join('') || '<li class="muted">No file yet.</li>'}</ul>`;
+const wireFiles = (d, dropped) => {
+  bind('[data-openfile]', 'click', async (e, b) => { try { const { data, error } = await sb.storage.from('district-documents').createSignedUrl(b.dataset.openfile, 120); if (error) throw error; window.open(data.signedUrl, '_blank', 'noopener'); } catch { toast("We couldn't open that file. Try again in a moment.", 'bad'); } }, d);
+  if (dropped) bind('[data-dropfile]', 'click', async (e, b) => { try { dropped((await rpc('pf_remove_review_file', { p_id: b.dataset.dropfile })).files); } catch (x) { toast(x.message, 'bad'); } }, d);
+};
 // A filed review, read-only: the numbers on file when it was filed and what the reviewer wrote.
 const reviewCard = (o, r) => openDialog(`${r.window_name || r.kind + ' review'}`, `<p>${esc(o.statement)}</p>
   <div class="pf-nums"><span>Expected by now <b>${esc(val(r.expected, o.unit)) || '—'}</b></span><span>Latest measurement on file <b>${esc(val(r.actual, o.unit)) || 'none'}</b>${r.actual_on ? ' on ' + day(r.actual_on) : ''}</span>
     <span>Target <b>${esc(val(o.target, o.unit))}</b></span><span>Implementation <b>${esc(r.implementation || '—')}</b></span></div>
   ${[['Evidence', r.evidence], ['Obstacles', r.obstacles], ['Corrective actions', r.corrective], ['Recommended changes', r.changes]].filter(x => x[1]).map(x => `<p><b>${x[0]}.</b> ${esc(x[1])}</p>`).join('')}
+  ${(r.files || []).length ? `<h3 class="dh">Files</h3>${fileList(r.files, false)}` : ''}
   <p class="muted small">${r.status === 'Filed' ? `Filed ${day(r.filed_at)} by ${esc(r.reviewer || '')}. A filed review is not edited.` : 'Draft, not filed.'}${r.next_review_on ? ' Next review ' + day(r.next_review_on) + '.' : ''}
-    "Expected by now" is a straight line from baseline to target; it is arithmetic, not a judgment.</p>`);
+    "Expected by now" is a straight line from baseline to target; it is arithmetic, not a judgment.</p>`, d => wireFiles(d));
 
 const SEATS = ['Classroom teacher', 'Campus professional staff', 'District professional staff', 'Parent', 'Community member', 'Business representative', 'Other'];
 const yn = v => v === true ? 'Yes' : v === false ? 'No' : 'Not recorded';
@@ -401,11 +414,18 @@ const pages = {
           <label>Implementation<select name="implementation"><option value="">Choose</option>${['Not started', 'Under way', 'Done', 'Stopped'].map(x => `<option ${r.implementation === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
           <label>Next review<input type="date" name="next_review_on" value="${esc(r.next_review_on || '')}"></label>
           <label class="full">Evidence the review rests on<textarea name="evidence" rows="2">${esc(r.evidence || '')}</textarea><small>The report, benchmark or record. Needed to file.</small></label>
+          <div class="full"><b>Files</b><div id="pfrevfiles">${fileList(r.files, true)}</div><label>Add a file<input type="file" id="pfrevfile"></label><small class="muted">Up to ten. Do not add one that names a student. They stay with the review once it is filed.</small></div>
           <label class="full">Obstacles<textarea name="obstacles" rows="2">${esc(r.obstacles || '')}</textarea></label>
           <label class="full">Corrective actions<textarea name="corrective" rows="2">${esc(r.corrective || '')}</textarea></label>
           <label class="full">Recommended changes to the plan<textarea name="changes" rows="2">${esc(r.changes || '')}</textarea><small>A change to an approved plan is made in a new version.</small></label>
           <div class="full formactions"><button type="button" class="ghost" id="pfrevcancel">Cancel</button><button type="button" class="ghost" id="pfrevdraft">Save draft</button><button class="primary">File the review</button></div></form>`, d => {
         const send = file => act('pf_save_review', { p_objective: r.objective, p_window: r.window, p_fields: Object.fromEntries(new FormData(d.querySelector('#pfrev')).entries()), p_file: file }, file ? 'Filed. It is not edited from here on.' : 'Draft saved');
+        const showFiles = files => { r.files = files; d.querySelector('#pfrevfiles').innerHTML = fileList(files, true); wireFiles(d.querySelector('#pfrevfiles'), showFiles); };
+        wireFiles(d.querySelector('#pfrevfiles'), showFiles);
+        d.querySelector('#pfrevfile').addEventListener('change', async e => { const box = e.target, file = box.files[0]; if (!file) return; box.disabled = true;
+          try { const pic = /^image\/(jpeg|png|webp|heic)/.test(file.type) ? await import('../photo-up.js').then(m => m.smaller(file)).then(b => new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })).catch(() => file) : file;   // a picture is made smaller first
+            const doc = await fileDocument(pic, { title: file.name, kind: 'plan_review_evidence' }); showFiles((await rpc('pf_add_review_file', { p_objective: r.objective, p_window: r.window, p_document: doc.id, p_title: file.name })).files); toast('Added', 'ok'); }
+          catch (x) { toast(x.message, 'bad'); } box.disabled = false; box.value = ''; });
         d.querySelector('#pfrevcancel').addEventListener('click', closeDialog);
         d.querySelector('#pfrevdraft').addEventListener('click', () => send(false));
         d.querySelector('#pfrev').addEventListener('submit', e => { e.preventDefault(); if (confirm('File this review? A filed review is not edited.')) send(true); });

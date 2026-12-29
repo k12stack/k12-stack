@@ -1689,6 +1689,21 @@ do $$ declare v text; begin
          justification = 'Two rooftop units at Lakeview reach the end of their life next year; parts prices rose about 12% this year.',
          requested_by = 'd0000000-0000-0000-0000-000000000006', requested_at = now() - interval '2 days'
     from records r where r.id = l.account and r.key = 'HVACP' and l.version = v;
+  -- Since 0840 the ask sits beside the figure until someone decides: one line waits, one is decided
+  if to_regclass('public.budget_position_runs') is null then return; end if;
+  update budget_version_lines l set starting = b.amount, asked = case when l.requested_by is not null then l.amount end, amount = b.amount from budget_lines b where b.org_id = current_org() and b.account = l.account and b.fiscal_year = fiscal_year() and l.version = v;
+  update budget_version_lines l set recommended = round(l.starting * 1.08, 2), recommended_by = 'd0000000-0000-0000-0000-000000000004', recommended_at = now() - interval '1 day', recommend_note = 'One unit next year and the other the year after.'
+    from records r where r.id = l.account and r.key = 'HVACP' and l.version = v;
+  update budget_version_lines l set asked = round(l.starting * 1.10, 2), justification = 'More classrooms are in use next year.', requested_by = 'd0000000-0000-0000-0000-000000000006', requested_at = now() - interval '6 days',
+         recommended = round(l.starting * 1.05, 2), recommended_by = 'd0000000-0000-0000-0000-000000000004', recommended_at = now() - interval '4 days', decided = round(l.starting * 1.05, 2), amount = round(l.starting * 1.05, 2), decided_by = 'd0000000-0000-0000-0000-000000000002', decided_at = now() - interval '3 days', decide_note = 'As recommended.'
+    from records r where r.id = l.account and r.key = 'CUST' and l.version = v;
+  -- The benefit account beside each pay account, a made-up retirement percent, and one position finance proposed
+  insert into records (kind, key, name, data) select 'account_code', x.k, x.n, jsonb_build_object('fasrg', jsonb_build_object('fund', '199', 'function', x.f, 'object', '6149', 'sub', '00', 'org', '999', 'pic', '99'))
+    from (values ('BEN-TCH', '199-11-6149.00-999 Teacher benefits (demo)', '11'), ('BEN-ADM', '199-23-6149.00-999 Campus administration benefits (demo)', '23'), ('BEN-CO', '199-41-6149.00-999 Central office benefits (demo)', '41'), ('BEN-AUX', '199-51-6149.00-999 Custodial benefits (demo)', '51')) x(k, n, f)
+   where not exists (select 1 from records r where r.org_id = current_org() and r.kind = 'account_code' and r.key = x.k);
+  update settings set value = '8'::jsonb, basis = 'A made-up percent for the demo.' where org_id = current_org() and key = 'position_retirement_rate' and value = 'null'::jsonb;
+  insert into position_budget (position, title, fte, account, status, annual_rate, rate_source, justification, updated_by)
+    values ('PROP-' || nextval('position_proposal_seq'), 'Reading interventionist (demo)', 1, (select id from records where org_id = current_org() and kind = 'account_code' and key = 'SAL-TCH'), 'Proposed', 61000, 'finance estimate', 'Third grade reading at Riverbend needs one more small group.', 'd0000000-0000-0000-0000-000000000004');
 end $$;
 
 commit;

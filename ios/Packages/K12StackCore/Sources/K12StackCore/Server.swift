@@ -155,6 +155,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pf_complete_action
     case planning_review_form
     case pf_save_review
+    /// Files on a plan review (0842)
+    case pf_add_review_upload
+    case pf_remove_review_file
     case fp_review
     case federal_requirement_card
     case fp_attach_upload
@@ -247,6 +250,14 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case signature_remind
     case signature_void
     case signature_sign_link
+    // Templates, one document to many people, and a signer put right after sending (0843)
+    case signature_templates
+    case signature_from_template
+    case signature_groups
+    case signature_batch_start
+    case signature_batch
+    case signature_batch_stop
+    case signature_fix_recipient
     // Signing in the app: the same steps a signer's link takes on the website (0204), with the link's own token, up
     // to the signature itself, which takes Face ID (0299): signature_challenge, then the payment-release service. The
     // phone never submits a signature by the link alone.

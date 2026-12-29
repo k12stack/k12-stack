@@ -151,6 +151,21 @@ final class PlanningFederalTests: XCTestCase {
         XCTAssertEqual(args["p_fields"]?["evidence"], .string("Six-weeks attendance report"))
     }
 
+    func testAReviewCarriesItsFilesAndTakesOneOffByItsOwnId() throws {
+        let form = PlanningReviewForm(json: json(#"""
+        {"allowed": true, "may_write": true, "files": [
+          {"id": "33333333-3333-4333-8333-333333333333", "document": "11111111-1111-4111-8111-111111111111", "title": "Benchmark, fall",
+           "path": "\#(org)/\#(sha).pdf", "added_by": "Theo Vance", "dated_on": "2026-12-01"},
+          {"title": "No id, so it is left out"}]}
+        """#))
+        XCTAssertEqual(form.files.map(\.file.title), ["Benchmark, fall"])
+        XCTAssertTrue(form.files[0].file.canOpen)
+        XCTAssertEqual(PlanningReviewForm.removeArgs(form.files[0]), .object(["p_id": .string("33333333-3333-4333-8333-333333333333")]))
+        let doc = try XCTUnwrap(UploadedDocument(sha256: sha, ext: "jpg"))
+        XCTAssertEqual(PlanningReviewForm.uploadArgs(objective: objective, window: window, document: doc, title: " Sign-in sheet "),
+                       .object(["p_objective": .string(objective), "p_window": .string(window), "p_doc": doc.json, "p_title": .string("Sign-in sheet")]))
+    }
+
     func testTheFederalCardOffersOnlyFilesNotAlreadyFiled() throws {
         let card = FederalRequirement(json: json(#"""
         {"allowed": true, "id": "\#(requirement)", "name": "Notice: teacher not meeting certification",

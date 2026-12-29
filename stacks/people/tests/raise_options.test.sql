@@ -55,6 +55,9 @@ select pg_temp.as_(:'CFO');
 select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'With no working budget there is nowhere to add it');
 select start_budget(2028, 'zero') ->> 'id' as bv \gset
 select save_budget_request(:'bv', 'PAY-11', 100000, 'Teachers');
+reset role;
+update budget_version_lines set amount = 100000, decided = 100000 where version = :'bv' and account = record_id('account_code', 'PAY-11');   -- someone else's decision (0840)
+set role authenticated;
 select pg_temp.as_(:'DIR');
 select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'Human Resources does not touch the budget');
 select pg_temp.as_(:'CFO');
@@ -69,6 +72,7 @@ select t_ok(not t_allowed(add_raise_to_budget(pg_temp.notice())), 'It is added o
 select t_ok(t_allowed(take_raise_from_budget(pg_temp.notice())) and not t_allowed(take_raise_from_budget(pg_temp.notice())), 'and comes out once');
 reset role;
 select t_ok((select amount = 100000 and justification = 'Teachers' from budget_version_lines l join records r on r.id = l.account where l.version = :'bv' and r.key = 'PAY-11') and (select sum(amount) = 0 from budget_version_lines l join records r on r.id = l.account where l.version = :'bv' and r.key in ('PAY-51', 'MED-11')), 'The budget is as it was');
+select t_ok(not exists (select 1 from budget_version_lines where version = :'bv' and includes is not null), 'and no line still says it holds a raise');
 set role authenticated;
 select pg_temp.as_(:'CFO');
 select add_raise_to_budget(pg_temp.notice(), 'OTHER') as r \gset

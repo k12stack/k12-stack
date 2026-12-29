@@ -6,8 +6,9 @@ final class PublicRecordsTests: XCTestCase {
     private func json(_ text: String) -> JSONValue { try! JSONValue.parse(Data(text.utf8)) }
 
     func testThePhoneListsTheBoardMeetingsAndRecordsPagesToo() {
-        let pages = BoardPage.list(from: json(#"{"portals": [{"key": "jobs", "name": "Jobs", "open": true}, {"key": "board", "name": "Board meetings", "open": true, "blurb": "Agendas"}, {"key": "policies", "name": "Board policies", "open": false}, {"key": "records", "name": "Public information requests", "open": true}]}"#))
-        XCTAssertEqual(pages.map(\.key), ["board", "records"])
+        let pages = BoardPage.list(from: json(#"{"portals": [{"key": "jobs", "name": "Jobs", "open": true}, {"key": "board", "name": "Board meetings", "open": true, "blurb": "Agendas"}, {"key": "policies", "name": "Board policies", "open": false}, {"key": "budget", "name": "The budget", "open": true}, {"key": "records", "name": "Public information requests", "open": true}]}"#))
+        XCTAssertEqual(pages.map(\.key), ["board", "budget", "records"])
+        XCTAssertEqual(pages[1].screen, "Budget")
         XCTAssertEqual(pages.first?.screen, "Board meetings")
     }
 

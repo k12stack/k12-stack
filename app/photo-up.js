@@ -4,7 +4,7 @@
 import { sb, rpc } from './ui.js';
 
 const MOST = 2000;   // pixels on the long side: enough to see a cracked pipe, small enough for school Wi-Fi
-async function smaller(file) {
+export async function smaller(file) {
   const pic = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, MOST / Math.max(pic.width, pic.height));
   const c = document.createElement('canvas'); c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k);
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, 0, 0, c.width, c.height); pic.close?.();

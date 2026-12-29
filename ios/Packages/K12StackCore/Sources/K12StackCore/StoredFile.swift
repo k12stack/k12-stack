@@ -84,7 +84,7 @@ public struct BoardPage: Sendable, Equatable, Identifiable {
     public var id: String { key }
 
     /// "records" is drawn by its own view, from the public request functions; the others come described by public_board_screen.
-    static let screens = ["board": "Board meetings", "policies": "Policies", "grievance": "Grievance", "trustee": "Trustee", "records": "Records"]
+    static let screens = ["board": "Board meetings", "budget": "Budget", "policies": "Policies", "grievance": "Grievance", "trustee": "Trustee", "records": "Records"]
 
     public static func list(from json: JSONValue) -> [BoardPage] {
         (json["portals"]?.array ?? []).compactMap { p in

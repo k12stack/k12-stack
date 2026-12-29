@@ -126,6 +126,341 @@ export const SCREENS = {
    }
   ]
  },
+ "business_office/Budget book": {
+  "ref": null,
+  "note": "It is not on the public page. A working budget can't be published. This book is not the summary Tex. Educ. Code § 44.0041 asks a district to post with its notice. Counsel confirms that summary's categories and wording.",
+  "pick": null,
+  "chart": {
+   "x": [
+    "Pay, support staff",
+    "Contracted services",
+    "Supplies",
+    "Capital outlay"
+   ],
+   "kind": "bar",
+   "unit": "money",
+   "title": "What the money buys",
+   "series": [
+    {
+     "name": "FY 2027",
+     "values": [
+      180000,
+      1620000,
+      633000,
+      46000000
+     ]
+    },
+    {
+     "name": "FY 2028",
+     "values": [
+      0,
+      1620000,
+      606600,
+      46000000
+     ]
+    }
+   ]
+  },
+  "intro": "Working budget for fiscal year 2027 to 28, written from the live figures.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "label": "Money in",
+    "value": "$0",
+    "detail": "No change from FY 2027"
+   },
+   {
+    "label": "Money out",
+    "value": "$48.23 million",
+    "detail": "Down 0.4% from FY 2027"
+   },
+   {
+    "label": "Left over",
+    "value": "No revenue entered"
+   },
+   {
+    "label": "Positions",
+    "value": "66",
+    "detail": "Filled, vacant and approved new"
+   }
+  ],
+  "screen": "Budget book",
+  "actions": [
+   {
+    "id": "words",
+    "args": {
+     "p_version": "BV-1"
+    },
+    "call": "save_budget_words",
+    "done": "Saved.",
+    "label": "Write the front page",
+    "fields": [
+     {
+      "arg": "p_opening",
+      "help": "A few sentences from the superintendent or the finance chief, in plain words.",
+      "kind": "long",
+      "name": "p_opening",
+      "label": "Opening",
+      "required": false
+     },
+     {
+      "arg": "p_changes",
+      "kind": "long",
+      "name": "p_changes",
+      "label": "What changed and why",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "version": "BV-1",
+  "sections": [
+   {
+    "rows": [],
+    "empty": "No revenue is in this version yet.",
+    "table": {
+     "cols": [
+      "Where the money comes from",
+      "FY 2028",
+      "FY 2027",
+      "Change"
+     ],
+     "rows": []
+    },
+    "title": "Where the money comes from"
+   },
+   {
+    "rows": [
+     {
+      "id": "11",
+      "title": "Instruction",
+      "value": "$60,000",
+      "detail": "Down 75% from $240,000"
+     },
+     {
+      "id": "51",
+      "title": "Facilities Maintenance and Operations",
+      "value": "$2.17 million",
+      "detail": "Up 1% from $2.15 million"
+     },
+     {
+      "id": "53",
+      "title": "Data Processing Services",
+      "value": "$0",
+      "detail": "Down 100% from $48,000"
+     },
+     {
+      "id": "81",
+      "title": "Facilities Acquisition and Construction",
+      "value": "$46 million",
+      "detail": "No change from $46 million"
+     }
+    ],
+    "empty": "No spending is in this version yet.",
+    "table": {
+     "cols": [
+      "What the money does",
+      "FY 2028",
+      "FY 2027",
+      "Change"
+     ],
+     "rows": [
+      [
+       "Instruction",
+       "$60,000",
+       "$240,000",
+       "Down 75%"
+      ],
+      [
+       "Facilities Maintenance and Operations",
+       "$2.17 million",
+       "$2.15 million",
+       "Up 1%"
+      ],
+      [
+       "Data Processing Services",
+       "$0",
+       "$48,000",
+       "Down 100%"
+      ],
+      [
+       "Facilities Acquisition and Construction",
+       "$46 million",
+       "$46 million",
+       "No change"
+      ]
+     ]
+    },
+    "title": "What the money does"
+   },
+   {
+    "rows": [
+     {
+      "id": "Pay, support staff",
+      "title": "Pay, support staff",
+      "value": "$0",
+      "detail": "Down 100% from $180,000"
+     },
+     {
+      "id": "Contracted services",
+      "title": "Contracted services",
+      "value": "$1.62 million",
+      "detail": "No change from $1.62 million"
+     },
+     {
+      "id": "Supplies",
+      "title": "Supplies",
+      "value": "$606,600",
+      "detail": "Down 4.2% from $633,000"
+     },
+     {
+      "id": "Capital outlay",
+      "title": "Capital outlay",
+      "value": "$46 million",
+      "detail": "No change from $46 million"
+     }
+    ],
+    "empty": "No spending is in this version yet.",
+    "table": {
+     "cols": [
+      "What the money buys",
+      "FY 2028",
+      "FY 2027",
+      "Change"
+     ],
+     "rows": [
+      [
+       "Pay, support staff",
+       "$0",
+       "$180,000",
+       "Down 100%"
+      ],
+      [
+       "Contracted services",
+       "$1.62 million",
+       "$1.62 million",
+       "No change"
+      ],
+      [
+       "Supplies",
+       "$606,600",
+       "$633,000",
+       "Down 4.2%"
+      ],
+      [
+       "Capital outlay",
+       "$46 million",
+       "$46 million",
+       "No change"
+      ]
+     ]
+    },
+    "title": "What the money buys"
+   },
+   {
+    "rows": [
+     {
+      "id": "999",
+      "title": "District-wide (demo)",
+      "value": "$48.23 million",
+      "detail": "Down 0.1% from $48.25 million"
+     },
+     {
+      "id": "101",
+      "title": "Riverbend Elementary (demo)",
+      "value": "$0",
+      "detail": "Down 100% from $180,000"
+     }
+    ],
+    "empty": "No spending is in this version yet.",
+    "table": {
+     "cols": [
+      "Campuses and departments",
+      "FY 2028",
+      "FY 2027",
+      "Change"
+     ],
+     "rows": [
+      [
+       "District-wide (demo)",
+       "$48.23 million",
+       "$48.25 million",
+       "Down 0.1%"
+      ],
+      [
+       "Riverbend Elementary (demo)",
+       "$0",
+       "$180,000",
+       "Down 100%"
+      ]
+     ]
+    },
+    "title": "Campuses and departments"
+   },
+   {
+    "rows": [
+     {
+      "id": "199",
+      "title": "General Fund",
+      "value": "$2.23 million",
+      "detail": "Fund 199 · $0 in · $2.25 million in FY 2027"
+     },
+     {
+      "id": "211",
+      "title": "Special Revenue, Federal Programs",
+      "value": "$0",
+      "detail": "Fund 211 · $0 in · $180,000 in FY 2027"
+     },
+     {
+      "id": "616",
+      "title": "Capital Projects Funds",
+      "value": "$40 million",
+      "detail": "Fund 616 · $0 in · $40 million in FY 2027"
+     },
+     {
+      "id": "617",
+      "title": "Capital Projects Funds",
+      "value": "$6 million",
+      "detail": "Fund 617 · $0 in · $6 million in FY 2027"
+     }
+    ],
+    "empty": "No fund yet.",
+    "title": "Funds"
+   },
+   {
+    "rows": [
+     {
+      "id": "11",
+      "title": "Instruction",
+      "value": "14 FTE",
+      "detail": "12 filled, 2 vacant, 0 new"
+     },
+     {
+      "id": "23",
+      "title": "School Leadership",
+      "value": "3 FTE",
+      "detail": "3 filled, 0 vacant, 0 new"
+     },
+     {
+      "id": "41",
+      "title": "General Administration",
+      "value": "46 FTE",
+      "detail": "46 filled, 0 vacant, 0 new"
+     },
+     {
+      "id": "51",
+      "title": "Facilities Maintenance and Operations",
+      "value": "3 FTE",
+      "detail": "3 filled, 0 vacant, 0 new"
+     }
+    ],
+    "empty": "No position has an account yet.",
+    "title": "Positions",
+    "footer": "Counted from Human Resources by the account each position is paid from. Nothing is kept from last year to compare with."
+   }
+  ]
+ },
  "business_office/Cash flow": {
   "ref": null,
   "note": null,
@@ -2522,6 +2857,316 @@ export const SCREENS = {
     ],
     "title": "Raises Human Resources sent",
     "footer": "Totals by account. No one's name or pay comes with them."
+   }
+  ]
+ },
+ "business_office/Monthly picture": {
+  "ref": "2026-11",
+  "note": null,
+  "pick": {
+   "ref": "2026-11",
+   "label": "Month",
+   "options": [
+    {
+     "label": "December 2026",
+     "value": "2026-12"
+    },
+    {
+     "label": "November 2026",
+     "value": "2026-11"
+    },
+    {
+     "label": "October 2026",
+     "value": "2026-10"
+    },
+    {
+     "label": "September 2026",
+     "value": "2026-09"
+    },
+    {
+     "label": "August 2026",
+     "value": "2026-08"
+    },
+    {
+     "label": "July 2026",
+     "value": "2026-07"
+    },
+    {
+     "label": "June 2026",
+     "value": "2026-06"
+    },
+    {
+     "label": "May 2026",
+     "value": "2026-05"
+    },
+    {
+     "label": "April 2026",
+     "value": "2026-04"
+    },
+    {
+     "label": "March 2026",
+     "value": "2026-03"
+    },
+    {
+     "label": "February 2026",
+     "value": "2026-02"
+    },
+    {
+     "label": "January 2026",
+     "value": "2026-01"
+    },
+    {
+     "label": "December 2025",
+     "value": "2025-12"
+    },
+    {
+     "label": "November 2025",
+     "value": "2025-11"
+    }
+   ]
+  },
+  "chart": {
+   "x": [
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov"
+   ],
+   "kind": "bar",
+   "unit": "money",
+   "title": "Spent each month",
+   "series": [
+    {
+     "name": "Spent",
+     "values": [
+      0,
+      0,
+      0,
+      3693600,
+      4565000
+     ]
+    }
+   ]
+  },
+  "intro": "November 2026 on one page, for the Board: money spent against the budget, and cash.",
+  "stack": "business_office",
+  "tiles": [
+   {
+    "label": "Spent so far",
+    "value": "$8.26 million",
+    "detail": "17.1% of the budget, with 42 percent of the year gone"
+   },
+   {
+    "label": "On order",
+    "value": "$0",
+    "detail": "Promised on purchase orders"
+   },
+   {
+    "label": "Left",
+    "value": "$40.17 million"
+   },
+   {
+    "label": "Same time last year",
+    "value": "Not on file",
+    "detail": "Spent"
+   },
+   {
+    "label": "Came in so far",
+    "value": "$28,500"
+   }
+  ],
+  "screen": "Monthly picture",
+  "actions": [],
+  "allowed": true,
+  "picture": {
+   "cash": [
+    {
+     "name": "2023 bond construction account at Gulf Coast State Bank (demo)",
+     "balance": 12000000
+    },
+    {
+     "name": "Operating account at Gulf Coast State Bank (demo)",
+     "balance": 278500
+    }
+   ],
+   "held": 0,
+   "left": 40174400,
+   "funds": [
+    {
+     "code": "199",
+     "held": 0,
+     "name": "General Fund",
+     "spent": 0,
+     "budget": 2253000
+    },
+    {
+     "code": "211",
+     "held": 0,
+     "name": "Special Revenue, Federal Programs",
+     "spent": 0,
+     "budget": 180000
+    },
+    {
+     "code": "616",
+     "held": 0,
+     "name": "Capital Projects Funds",
+     "spent": 8258600,
+     "budget": 40000000
+    },
+    {
+     "code": "617",
+     "held": 0,
+     "name": "Capital Projects Funds",
+     "spent": 0,
+     "budget": 6000000
+    }
+   ],
+   "month": "2026-11-01",
+   "spent": 8258600,
+   "budget": 48433000,
+   "months": [
+    {
+     "month": "2026-07-01",
+     "spent": 0
+    },
+    {
+     "month": "2026-08-01",
+     "spent": 0
+    },
+    {
+     "month": "2026-09-01",
+     "spent": 0
+    },
+    {
+     "month": "2026-10-01",
+     "spent": 3693600
+    },
+    {
+     "month": "2026-11-01",
+     "spent": 4565000
+    }
+   ],
+   "came_in": 28500,
+   "through": "2026-11-30",
+   "district": "Demo ISD",
+   "functions": [
+    {
+     "code": "81",
+     "held": 0,
+     "name": "Facilities Acquisition and Construction",
+     "used": 18,
+     "spent": 8258600,
+     "budget": 46000000
+    },
+    {
+     "code": "51",
+     "held": 0,
+     "name": "Facilities Maintenance and Operations",
+     "used": 0,
+     "spent": 0,
+     "budget": 2145000
+    },
+    {
+     "code": "11",
+     "held": 0,
+     "name": "Instruction",
+     "used": 0,
+     "spent": 0,
+     "budget": 240000
+    },
+    {
+     "code": "53",
+     "held": 0,
+     "name": "Data Processing Services",
+     "used": 0,
+     "spent": 0,
+     "budget": 48000
+    }
+   ],
+   "year_share": 42,
+   "fiscal_year": 2027,
+   "came_in_month": 28500,
+   "spent_last_year": null
+  },
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "81",
+      "title": "Facilities Acquisition and Construction",
+      "value": "18 percent used",
+      "detail": "$8.26 million spent and $0 on order, of $46 million"
+     },
+     {
+      "id": "51",
+      "title": "Facilities Maintenance and Operations",
+      "value": "0 percent used",
+      "detail": "$0 spent and $0 on order, of $2.15 million"
+     },
+     {
+      "id": "11",
+      "title": "Instruction",
+      "value": "0 percent used",
+      "detail": "$0 spent and $0 on order, of $240,000"
+     },
+     {
+      "id": "53",
+      "title": "Data Processing Services",
+      "value": "0 percent used",
+      "detail": "$0 spent and $0 on order, of $48,000"
+     }
+    ],
+    "empty": "No budget for this year yet.",
+    "title": "What the money does",
+    "footer": "42 percent of the fiscal year is over. More than ten points ahead of that says so, because many costs come once a year."
+   },
+   {
+    "rows": [
+     {
+      "id": "199",
+      "title": "199 General Fund",
+      "value": "$0",
+      "detail": "of $2.25 million, with $0 on order"
+     },
+     {
+      "id": "211",
+      "title": "211 Special Revenue, Federal Programs",
+      "value": "$0",
+      "detail": "of $180,000, with $0 on order"
+     },
+     {
+      "id": "616",
+      "title": "616 Capital Projects Funds",
+      "value": "$8.26 million",
+      "detail": "of $40 million, with $0 on order"
+     },
+     {
+      "id": "617",
+      "title": "617 Capital Projects Funds",
+      "value": "$0",
+      "detail": "of $6 million, with $0 on order"
+     }
+    ],
+    "empty": "No fund yet.",
+    "title": "By fund"
+   },
+   {
+    "rows": [
+     {
+      "id": "2023 bond construction account at Gulf Coast State Bank (demo)",
+      "title": "2023 bond construction account at Gulf Coast State Bank (demo)",
+      "value": "$12 million"
+     },
+     {
+      "id": "Operating account at Gulf Coast State Bank (demo)",
+      "title": "Operating account at Gulf Coast State Bank (demo)",
+      "value": "$278,500"
+     }
+    ],
+    "empty": "No bank account yet.",
+    "title": "Cash in the bank",
+    "footer": "From posted entries through Nov 30, 2026."
    }
   ]
  },

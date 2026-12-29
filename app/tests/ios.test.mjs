@@ -104,7 +104,7 @@ const MAY_CALL = [
   // Planning, federal programs and governance on the phone (0255): deciding a plan, finishing an action step, writing
   // an objective's review, reviewing and filing federal documentation, and closing a Board directive or priority.
   // Each is the stack's own function, which checks again who may.
-  'pf_decide_plan', 'pf_complete_action', 'planning_review_form', 'pf_save_review', 'fp_review', 'federal_requirement_card', 'fp_attach_upload', 'fp_attach_evidence', 'fp_submit', 'save_directive', 'save_priority',
+  'pf_decide_plan', 'pf_complete_action', 'planning_review_form', 'pf_save_review', 'pf_add_review_upload', 'pf_remove_review_file', 'fp_review', 'federal_requirement_card', 'fp_attach_upload', 'fp_attach_evidence', 'fp_submit', 'save_directive', 'save_priority',
   // The phone's own list of the website screens it has natively (0272), and Payroll's screens, to read only: Payroll's
   // steps are taken on the website.
   'my_app_areas', 'payroll_app', 'payroll_run_app', 'payroll_setup_app', 'payroll_person_app',
@@ -130,6 +130,8 @@ const MAY_CALL = [
   // Signatures (0204): the person's envelopes, and the signing steps with the link's own token, as a signer's page
   // takes them, up to the signature itself, which takes Face ID checked by the district (0299).
   'signature_envelopes', 'signature_envelope', 'signature_remind', 'signature_void', 'signature_sign_link',
+  // Templates, one document to a group of staff, and a signer put right after sending (0843)
+  'signature_templates', 'signature_from_template', 'signature_groups', 'signature_batch_start', 'signature_batch', 'signature_batch_stop', 'signature_fix_recipient',
   'public_signature_open', 'public_signature_send_code', 'public_signature_prove', 'public_signature_consent',
   'public_signature_decline', 'signature_challenge',
   // The Safety and Security setup (0261, 0278).

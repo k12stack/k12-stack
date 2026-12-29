@@ -116,6 +116,9 @@ struct PlanningReviewView: View {
     @State private var working = false
     @State private var problem: String?
     @State private var done: String?
+    @State private var document: PickedDocument?
+    @State private var title = ""
+    @State private var outcome: UploadResult?
 
     var body: some View {
         Group {
@@ -181,6 +184,38 @@ struct PlanningReviewView: View {
                     Text("Filing needs where implementation stands and the evidence. Once filed, it is part of the plan's record and is not edited.")
                 }
                 .disabled(!form.mayWrite || working)
+                RecordFilesSection(files: form.files.map(\.file), header: "Files on this review")
+                if form.mayWrite {
+                    if !form.files.isEmpty {
+                        Section("Take a file off") {
+                            ForEach(form.files) { (item: PlanningReviewForm.ReviewFile) in
+                                Button(role: .destructive) {
+                                    Task { await remove(item) }
+                                } label: {
+                                    Label(item.file.title, systemImage: "minus.circle")
+                                }
+                                .disabled(working)
+                            }
+                        }
+                    }
+                    DocumentPickerSection(title: "Add a file", document: $document) { picked in
+                        if title.isEmpty { title = picked.name }
+                    }
+                    if document != nil {
+                        Section {
+                            TextField("What the file is", text: $title)
+                            Button {
+                                Task { await attach() }
+                            } label: {
+                                if working { ProgressView() } else { Label("Add it to the review", systemImage: "tray.and.arrow.up") }
+                            }
+                            .disabled(working)
+                        } footer: {
+                            Text("Do not add a file that names a student.")
+                        }
+                    }
+                    if let outcome { UploadOutcome(result: outcome) }
+                }
                 if let problem {
                     Section {
                         Label(problem, systemImage: "exclamationmark.triangle.fill")
@@ -236,6 +271,33 @@ struct PlanningReviewView: View {
         } catch {
             form = PlanningReviewForm(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
         }
+    }
+
+    /// The files change on the server at once; what is typed on this screen stays as it is.
+    private func refreshFiles() async {
+        guard let json = try? await Backend.shared.call(.planning_review_form,
+                                                       PlanningReviewForm.formArgs(objective: objective, window: window)) else { return }
+        form = PlanningReviewForm(json: json)
+    }
+
+    private func attach() async {
+        guard let document else { return }
+        working = true
+        defer { working = false }
+        let result = await model.attachReviewFile(objective: objective, window: window, title: title, document: document)
+        outcome = result
+        if result.allowed {
+            self.document = nil
+            title = ""
+            await refreshFiles()
+        }
+    }
+
+    private func remove(_ file: PlanningReviewForm.ReviewFile) async {
+        working = true
+        defer { working = false }
+        problem = await model.act(.pf_remove_review_file, PlanningReviewForm.removeArgs(file))
+        if problem == nil { await refreshFiles() }
     }
 
     private func save(file: Bool) async {

@@ -61,4 +61,15 @@ begin
   perform _sig_log(e2, 'document', 'permission-slip.pdf, 1 page, SHA-256 93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877', null, 'Demo Teacher');
   perform _sig_log(e2, 'sent', '1 signer(s), 0 copy recipient(s)', null, 'Demo Teacher');
   perform _sig_log(e2, 'notified', 'Gina Alvarez (synthetic) (gina.alvarez@home.example)', g, 'K12 Stack');
+
+  -- 3. A template any member of staff may start from (0843): the permission form, its boxes and one role
+  insert into sig_templates (id, name, title, message, file_name, file_path, file_sha256, file_bytes, pages, roles, fields, link_days, reminder_days, shared, sample, created_by)
+  values ('5a9e0000-0000-4000-8000-0000000000d1', 'Field trip permission (demo)', 'Field trip permission (demo)', 'Please return it a week before the trip. Questions? Reply to this email.', 'permission-slip.pdf', 'sample:permission-slip.pdf',
+          '93cd3341384778ffecc47fe6532023859c0a9a3ec34e27adc3169a96d2f81877', 2497, '[{"w":612,"h":792}]',
+          '[{"key": "r1", "name": "Parent or guardian", "role": "Signer", "step": 1, "verify": "Email code", "person": null}]',
+          '[{"role": "r1", "kind": "Text", "page": 1, "x": 0.098, "y": 0.262, "w": 0.40, "h": 0.027, "required": true, "label": "Student name"},
+            {"role": "r1", "kind": "Text", "page": 1, "x": 0.098, "y": 0.335, "w": 0.40, "h": 0.027, "required": true, "label": "Emergency phone"},
+            {"role": "r1", "kind": "Checkbox", "page": 1, "x": 0.093, "y": 0.383, "w": 0.026, "h": 0.02, "required": false, "label": "Medication"},
+            {"role": "r1", "kind": "Signature", "page": 1, "x": 0.098, "y": 0.448, "w": 0.30, "h": 0.05, "required": true, "label": null},
+            {"role": "r1", "kind": "Date signed", "page": 1, "x": 0.55, "y": 0.475, "w": 0.16, "h": 0.025, "required": true, "label": null}]', 14, 3, true, true, teacher);
 end $$;

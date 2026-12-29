@@ -12,7 +12,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Retention series for a sealed state submission (report_runs, report_files): UNVERIFIED — LEGAL REVIEW REQUIRED.
 - Forms (0376) follow-ons, one line each, not built:
   - A public form for people with no account; payments on a form; a file from a family (the portal has no upload).
-  - A signature step after a form's yes, through Core signatures; one PDF sent to many people to sign.
+  - A signature step after a form's yes, through Core signatures.
   - A trip in Transportation that names its permission slip, by `core.form.answered`.
   - Forms in Spanish beside the English; ready-made forms to start from; a yearly consent that starts again each school year.
   - A form that opens on a later day tells people that day (today it shows then, and Remind sends the message).
@@ -20,8 +20,7 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Someone else approving for a person who is away; a results chart; a retention series for answers (counsel first).
 - Signatures (0204) follow-ons, one line each, not built:
   - The seal certificate from a public certificate authority, or one the district brings (upload a P12), so readers trust it without a step; a strict PAdES profile (ETSI.CAdES.detached, signing-certificate attribute, a timestamp and long-term validation data, as SignuDoc's pdf-ltv).
-  - Templates (roles instead of names) and send-to-many from a CSV.
-  - Correct a signer's email after sending (the old link stops, the new address gets a fresh one).
+  - Templates and one-to-many (0843) left out: making a template on the phone, a sheet of names from the phone, templates shared with one department only, and families as a group to send to (their consent rules and Spanish wording come first).
   - Rotated pages and PDFs whose crop box differs from the media box: fields are placed and stamped on the unrotated media box today.
   - Fonts beyond WinAnsi on the sealed copy (names in Chinese, Greek, Cyrillic): today they print as "?" (the signature image is unaffected).
   - Post-quantum seal: the district's document seal (0206) is an RSA 2048 signature, which a future quantum computer could forge. Add an ML-DSA (FIPS 204) signature beside it once PDF readers and signing libraries support one, and keep the hash chain and SHA-256 fingerprints as the long-term proof meanwhile (docs/security.md, Post-quantum readiness).
@@ -339,8 +338,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Core: the first-load budget went to 153 KB for the Transportation entry in the manifest (2026-12-13, owner to confirm). The same move of Energy's styles gets back under 152; the manifest's menus could also load with the stack instead of with the first page.
 - Core: the first-load budget went to 154 KB for Cleanliness on the Work Order Stack's menu (2026-12-17, owner to confirm; the total stood 10 bytes under 153 KB). The same two moves get it back.
 - Planning and Funding: put Educ. Code 11.251 to 11.253 into the legal baseline by the knowledge base's procedure and take them off the known-gaps list (decision P9); read ESEA 1112 to 1118 and 2 CFR part 200 word for word from the official sources before grants and compliance (decision P8); name the retention series (decision P7).
-- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; evidence files on a review; state compensatory education documentation; translation of a public plan; ready lists for programs other than Title I, Part A; moving files in from an older evidence system.
-- Business and Finance: announce spending against a grant or account, so Planning and Funding can show actual beside planned without reading finance tables (`finance.grant.saved` is announced, 0357).
+- Planning and Funding: a `menuRoles` function so a principal's menu shows only what a campus uses; state compensatory education documentation; translation of a public plan; ready lists for programs other than Title I, Part A; moving files in from an older evidence system.
+- Planning and Funding (0842), left for later: tying one purchase or one entry on a shared account to a strategy, which would need a mark on the requisition.
 - Grants (0357), left for later: entries for indirect cost (the rate is stored, and the request worksheet says it is not included); ranking campuses for allocations; closeout checks against spending; the grant office confirms the use of the account code's year digit for an award year.
 
 ## Stack candidates (owner asked 2026-12-12: what else replaces a recurring subscription)

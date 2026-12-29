@@ -26,6 +26,7 @@ private func signatureTone(_ status: String) -> Color {
 /// Every envelope the person sent or is named on (a chief sees the district's), grouped as the website groups them.
 struct SignaturesView: View {
     @State private var listing: Signatures.Listing?
+    @State private var templates: Signatures.TemplateListing?
     @State private var problem: String?
 
     init() {}
@@ -72,6 +73,9 @@ struct SignaturesView: View {
                 Text(heading)
             }
         }
+        if let templates, templates.allowed {
+            SignatureTemplateSections(listing: templates)
+        }
         Section {
             let scope: String = listing.oversee ? "You see every envelope in the district." : "You see the envelopes you sent or are named on."
             Text(scope).font(.footnote).foregroundStyle(.secondary)
@@ -84,6 +88,9 @@ struct SignaturesView: View {
             problem = nil
         } catch {
             problem = Assistant.message(error)
+        }
+        if let reply = try? await Backend.shared.call(.signature_templates, .object([:])) {
+            templates = Signatures.TemplateListing(json: reply)
         }
     }
 }
@@ -135,6 +142,13 @@ private struct SigningLink: Identifiable {
     var id: String { token }
 }
 
+/// One envelope, opened from a send to many people.
+struct SignatureEnvelopeLink: View {
+    let id: String
+
+    var body: some View { EnvelopeView(id: id) }
+}
+
 private struct EnvelopeView: View {
     let id: String
     @Environment(AppModel.self) private var model
@@ -145,6 +159,7 @@ private struct EnvelopeView: View {
     @State private var working = false
     @State private var signing: SigningLink?
     @State private var askingVoid = false
+    @State private var fixing: Signatures.Recipient?
     @State private var voidReason = ""
 
     var body: some View {
@@ -173,6 +188,16 @@ private struct EnvelopeView: View {
                 SigningView(token: link.token, item: Signatures.ToDo.item(envelope: id, title: envelope?.title ?? "this document"))
             }
             .environment(model)
+        }
+        .sheet(item: $fixing) { recipient in
+            NavigationStack {
+                FixSignerView(recipient: recipient) { words in
+                    fixing = nil
+                    actionProblem = nil
+                    notice = words
+                    Task { await load() }
+                }
+            }
         }
         .alert("Void this envelope?", isPresented: $askingVoid) {
             TextField("Reason (signers see it)", text: $voidReason)
@@ -220,6 +245,10 @@ private struct EnvelopeView: View {
                 Section {
                     ForEach(envelope.recipients) { recipient in
                         RecipientRow(recipient: recipient)
+                        if Signatures.canFix(recipient, in: envelope) {
+                            Button("Change who signs: \(recipient.name)") { fixing = recipient }
+                                .font(.footnote)
+                        }
                     }
                 } header: {
                     Text("Recipients")

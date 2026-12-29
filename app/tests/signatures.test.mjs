@@ -27,3 +27,29 @@ test('a signer who presses a filled signature is asked again, and what they type
   const press = signer.slice(signer.indexOf('const got = await adopt('), signer.indexOf('const got = await adopt(') + 900);
   assert.doesNotMatch(press, /render\(|location\.|state = /);   // only the boxes of that kind are drawn again
 });
+
+// Templates, one to many, and a signer put right after sending (0843)
+import { namesFrom, templateCards } from '../signature-templates.js';
+const tpl = read('signature-templates.js');
+test('a sheet of names is read whatever its columns are called, and says which column is missing', () => {
+  const rows = [{ 'First Name': 'Ana', 'Last Name': 'Ruiz', 'Work Email': 'ana@x.example' }, { 'First Name': 'Luis', 'Last Name': '', 'Work Email': '' }];
+  assert.deepEqual(namesFrom(rows), { list: [{ name: 'Ana Ruiz', email: 'ana@x.example' }, { name: 'Luis', email: '' }], missing: null });
+  assert.deepEqual(namesFrom([{ Employee: '4', 'Employee Name': 'Ana Ruiz', Contact: 'ana@x.example' }]).list, [{ name: 'Ana Ruiz', email: 'ana@x.example' }]);
+  assert.equal(namesFrom([{ Name: 'Ana', Phone: '5' }]).missing, 'email');
+  assert.equal(namesFrom([{ Email: 'ana@x.example' }]).missing, 'name');
+});
+test('the lists show who signs by role, and a send to many as one line', () => {
+  const t = { id: 't1', name: 'Device <agreement>', file: { name: 'd.pdf', pages: 1 }, roles: [{ name: 'Employee', role: 'Signer' }, { name: 'Principal', role: 'Signer', person_name: 'Pat' }], from: 'Dana', mine: true, shared: true };
+  const html = templateCards({ allowed: true, may_many: true, templates: [t], sends: [{ id: 'b1', title: 'Device', for_whom: 'Teacher', signed: 1, people: 3, waiting: 2, state: 'Sending', from: 'Dana', at: '2026-12-10' }] }, '#/core/signatures');
+  assert.match(html, /Device &lt;agreement&gt;/); assert.match(html, /Principal: Pat/); assert.match(html, /1 of 3/); assert.match(html, /\?b=b1/);
+  assert.doesNotMatch(templateCards({ allowed: true, may_many: false, templates: [t], sends: [] }, ''), /Send to many/);
+});
+test('sending to many asks for a look at the list first, and a second press can\'t send twice', () => {
+  assert.match(tpl, /look: true/); assert.match(tpl, /<button class="primary" disabled>Send</);
+  const many = tpl.slice(tpl.indexOf('async function sendToMany'), tpl.indexOf('export async function batchPage'));
+  assert.match(many, /key = newKey\(\)/); assert.match(many, /form\.addEventListener\('input', stale\)/);   // anything changed asks for a new look
+  assert.match(tpl.slice(tpl.indexOf('export async function useTemplate'), tpl.indexOf('async function sendToMany')), /send, key \}/);
+});
+test('a signer who has signed or declined has no button to change them', () => {
+  assert.match(staff, /r\.signature_png \? [\s\S]{0,120}: e\.mine && e\.status === 'Sent' && r\.status !== 'Declined' \? `<button class="ghost sm" data-fix/);
+});
