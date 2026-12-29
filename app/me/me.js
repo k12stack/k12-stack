@@ -176,10 +176,13 @@ async function run(what) {
   if (kind === 'go') return go(id);
   let list; try { list = await procs(); } catch (e) { return toast(loadWords(e), 'bad'); }
   const proc = list.find(p => p.key === id), ask = ASKS.find(a => a.key === id); if (!proc) return toast('That isn\'t something you can ask for here.', 'bad');
-  const { askForm } = await import('./ask-form.js'), at = lastPlace(state.track?.items), known = {};
-  if (at.place && proc.facts.some(x => x.key === 'location_key')) {
+  const { askForm } = await import('./ask-form.js'), at = lastPlace(state.track?.items), known = {}; let from = 'last';
+  // Their own room, where the district has one for them (0770). Otherwise the place of their last request
+  if (proc.facts.some(x => x.key === 'room' && x.mine)) {
+    try { const rooms = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'room' } })).answer || []; if (rooms.length === 1 && rooms[0].location_key) { known.location_key = rooms[0].location_key; known.room = rooms[0].value; from = 'mine'; } } catch { /* the last request's place, then */ } }
+  if (!known.room && at.place && proc.facts.some(x => x.key === 'location_key')) {
     try { const c = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'location_key' } })).answer || []; const hit = c.find(x => strip(x.label) === at.place); if (hit) { known.location_key = hit.value; if (at.room) known.room = at.room; } } catch { /* they choose it themselves */ } }
-  await askForm(proc, { title: ask?.name || proc.title, known, photo: ask?.photo && (isDistrict(state.me) ? 'on' : 'off'),
+  await askForm(proc, { title: ask?.name || proc.title, known, from, photo: ask?.photo && (isDistrict(state.me) ? 'on' : 'off'),
     sent: async r => { const t = await tracker(); if (state.side === 'role' && ['todo', 'requests'].includes(state.tab)) drawRequests(); return (t.items || []).find(i => String(i.key) === String(r?.id)); } });
 }
 // A link into a stack is a step in this person's work: the demo keeps the same person (app/app.js, boot)

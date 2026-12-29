@@ -135,7 +135,7 @@ export function createClient() {
       if (fn === 'vendor_screen') return { data: structuredClone(RPC.vendor.tabs[params.p_tab]), error: null };
       if (fn === 'contractor_home') return { data: structuredClone(RPC.contractor.home), error: null };
       if (fn === 'contractor_screen') return { data: structuredClone(RPC.contractor.tabs[params.p_tab]), error: null };
-      const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
+      const fk = [`${fn}^${params?.p_screen}^${params?.p_ref}`, `${fn}^${params?.p_screen}@${persona}`, `${fn}^${params?.p_screen}`, `${fn}#${params?.p_id}`, `${fn}~${params?.p_req}`, `${fn}|${params?.p_name}`, `${fn}/${params?.p_op}/${params?.p_args?.fact}@${persona}`, `${fn}/${params?.p_op}/${params?.p_args?.fact}`, `${fn}/${params?.p_op}@${persona}`, `${fn}@${persona}`, `${fn}:${params?.p_app}`, `${fn}/${params?.p_op}`, fn].find(k => k in RPC);   // a recorded false or [] is an answer too
       if (fk) return { data: structuredClone(RPC[fk]), error: null };
       const office = officeAnswer(fn, params, T);
       if (office !== undefined) return { data: structuredClone(office), error: null };

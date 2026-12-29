@@ -31,6 +31,10 @@ select t_ok((staff_directory('nina calder') ->> 'count')::int = 0 and (staff_dir
 select t_ok((staff_directory('priya') ->> 'count')::int = 0 and staff_directory('priya') -> 'left_out' = 'null'::jsonb and not (staff_directory() ->> 'may_leave_out')::boolean, 'Someone left out doesn''t show, and nobody is told that anyone was');
 select t_ok(not t_allowed(save_staff_contact(pg_temp.who('hr_director'), '(555) 555-0199', null, null)) and not t_allowed(leave_out_of_directory(pg_temp.who('hr_director'), true)), 'A teacher changes nothing in it');
 
+-- ===== "It's cold in my room" (0770) =====
+select t_ok(process_step('facilities.request', 'choices', '{"fact":"room"}') -> 'answer' = '[{"label": "Room 204", "value": "Room 204", "location_key": "RBE"}]', 'Demo Teacher''s own room is found for a work order');
+select t_ok(process_step('facilities.request', 'preview', '{"mine":true,"facts":{"title":"Room is too cold","location_key":"RBE","room":"Room 204","category":"HVAC"}}') -> 'answer' ->> 'ask' = 'Would you like me to put in a work order for your room 204?', 'and the question is one short sentence');
+
 -- ===== Who may not look =====
 select pg_temp.as_('campus_sub');
 select t_ok(not t_allowed(staff_directory()), 'A substitute doesn''t see it');

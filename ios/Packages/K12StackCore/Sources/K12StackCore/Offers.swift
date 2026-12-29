@@ -5,10 +5,16 @@ public struct Choice: Sendable, Equatable, Hashable {
     /// What the server wants back. Kept as it came, because some are numbers and some are text.
     public var value: JSONValue
     public var label: String
+    /// The person's own campus, where the stack marks it (0770).
+    public var mine: Bool
+    /// The campus a room is in, where the choice is a room (0770).
+    public var locationKey: String?
 
-    public init(value: JSONValue, label: String) {
+    public init(value: JSONValue, label: String, mine: Bool = false, locationKey: String? = nil) {
         self.value = value
         self.label = label
+        self.mine = mine
+        self.locationKey = locationKey
     }
 
     public init(_ value: String, _ label: String) {
@@ -20,7 +26,8 @@ public struct Choice: Sendable, Equatable, Hashable {
     public static func list(from json: JSONValue?) -> [Choice] {
         (json?.array ?? []).compactMap { item in
             guard let value = item["value"], !value.isNull else { return nil }
-            return Choice(value: value, label: item["label"]?.text ?? value.text ?? "")
+            return Choice(value: value, label: item["label"]?.text ?? value.text ?? "",
+                          mine: item["mine"]?.bool ?? false, locationKey: item["location_key"]?.string)
         }
     }
 }
@@ -36,13 +43,16 @@ public struct Fact: Sendable, Equatable {
     public var ask: String
     public var kind: Kind
     public var optional: Bool
+    /// The stack can say which are the person's own: their assigned room, from the directory and the class schedule (0770).
+    public var mine: Bool
 
-    public init(key: String, label: String, ask: String, kind: Kind, optional: Bool = false) {
+    public init(key: String, label: String, ask: String, kind: Kind, optional: Bool = false, mine: Bool = false) {
         self.key = key
         self.label = label
         self.ask = ask
         self.kind = kind
         self.optional = optional
+        self.mine = mine
     }
 
     init?(json: JSONValue) {
@@ -52,6 +62,7 @@ public struct Fact: Sendable, Equatable {
         ask = json["ask"]?.string ?? "\(json["label"]?.string ?? key)?"
         kind = Kind(rawValue: json["kind"]?.string ?? "text") ?? .text
         optional = json["optional"]?.bool ?? false
+        mine = json["mine"]?.bool ?? false
     }
 }
 
@@ -107,7 +118,8 @@ public struct Offer: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Where the person usually is, kept on the phone, so "my room" needs no question.
+/// The room the person typed in the app's settings, kept on the phone. It is used instead of the one the district has for
+/// them (0770), so someone whose room is out of date in the directory can still say "my room".
 public struct MyRoom: Codable, Sendable, Equatable {
     public var locationKey: String
     public var locationLabel: String
@@ -119,8 +131,16 @@ public struct MyRoom: Codable, Sendable, Equatable {
         self.room = room
     }
 
-    /// Whether a sentence points at the person's own room without naming it.
+    /// Whether a sentence points at the person's own room without naming it: "it's cold in my room", "in here", or only that
+    /// they are cold. "The hall outside my room" is somewhere else. The website's assistant has the same words.
     public static func mentioned(in text: String) -> Bool {
-        Pattern.test("\\b(my (class)?room|my class|my office|in here)\\b", text)
+        let text = text.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
+        if Pattern.test("\\b(my (class)?room|my class|my office|in here)\\b", text),
+           !Pattern.test("\\b(next to|across from|outside( of)?|near|by|beside|above|below|behind|under|over)\\s+my\\s+(classroom|room|class|office)\\b", text) {
+            return true
+        }
+        return Pattern.test("^\\s*(it'?s|it is|it feels|i'?m|i am|we'?re|we are)\\s+"
+            + "((so|too|really|very|way|getting|still|a bit|a little|kind of|pretty)\\s+)*(cold|freezing|chilly|hot|warm|stuffy)"
+            + "(\\s+(today|again|right now|now|this morning|this afternoon))?\\s*[.!]*\\s*$", text)
     }
 }

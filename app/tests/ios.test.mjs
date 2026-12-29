@@ -1046,7 +1046,10 @@ test('Home has quick actions, to-dos in three groups, and a list that fails with
   // An action is there only because the server offered it, and it opens the same check card as asking does
   for (const key of ['people.absence', 'facilities.request', 'technology.request', 'transportation.trip']) assert.ok(core.includes(`return "${key}"`), key);
   assert.match(core, /offers\.first\(where: \{ \$0\.kind == \.process && \$0\.key == process \}\)/);
-  assert.match(views, /case let \.ask\(offer\):\s*Button \{\s*Task \{ await model\.open\(offer\) \}/);
+  assert.match(views, /case let \.ask\(offer\):\s*Button \{\s*Task \{ await model\.open\(offer, inMyRoom: item\.action == \.fixRoom\) \}/);
+  // "Fix something in my room" already knows the room (0770), from the server and only when it is pressed or said
+  const mind = read('ios/Packages/K12StackCore/Sources/K12StackCore/Assistant.swift');
+  assert.match(mind, /guard offer\.fact\("room"\)\?\.mine == true else \{ return \[\] \}/); assert.doesNotMatch(mind, /CLLocation|CoreLocation/);
   assert.ok(!/Backend|ServerCall|URLSession|openURL/.test(views), 'the section reads the model and calls nothing itself');
   // An older server hides the list, a signal lost keeps it, and any other failure says it did not load
   const load = /func loadMyRequests\([\s\S]*?\n    \}/.exec(model)?.[0] ?? '';

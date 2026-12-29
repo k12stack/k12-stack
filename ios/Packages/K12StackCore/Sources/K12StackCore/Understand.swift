@@ -150,13 +150,15 @@ public enum Understand {
             facts["room"] = .string(room)
         }
 
-        // "My room" is the person's own setting on this phone. It fills in only what the sentence left out.
+        // "My room" is the person's own setting on this phone. It fills in only what the sentence left out, and a room at
+        // one campus is never put with another campus they named.
         if keys.contains("room"), let myRoom, MyRoom.mentioned(in: text) {
-            if facts["room"] == nil, !myRoom.room.isEmpty { facts["room"] = .string(myRoom.room) }
-            if keys.contains("location_key"), facts["location_key"] == nil,
-               (choices["location_key"] ?? []).contains(where: { $0.valueText == myRoom.locationKey }) {
-                facts["location_key"] = .string(myRoom.locationKey)
+            let named = facts["location_key"]?.string, campuses = choices["location_key"] ?? []
+            let offered = campuses.contains { $0.valueText == myRoom.locationKey }
+            if facts["room"] == nil, !myRoom.room.isEmpty, named == nil || named == myRoom.locationKey, offered || campuses.isEmpty {
+                facts["room"] = .string(myRoom.room)
             }
+            if keys.contains("location_key"), named == nil, offered { facts["location_key"] = .string(myRoom.locationKey) }
         }
 
         if keys.contains("category"),
@@ -202,7 +204,9 @@ public enum Understand {
         for match in Pattern.all(pattern, text) {
             guard let whole = match.first ?? nil else { continue }
             guard match.count > 1, let name = match[1] else { return whole }
-            if name.rangeOfCharacter(from: .decimalDigits) != nil || name.count <= 2 { return whole }
+            if name.rangeOfCharacter(from: .decimalDigits) != nil { return whole }
+            // "Room B" is a room; the "room is" of "my room is cold" is not
+            if name.count <= 2, !["is", "in", "at", "it", "so", "on", "to", "has"].contains(name.lowercased()) { return whole }
         }
         return nil
     }

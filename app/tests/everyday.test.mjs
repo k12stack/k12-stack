@@ -91,3 +91,24 @@ test('a yes or no is never guessed from one word of a sentence', async () => {
   assert.equal(extract(proc, 'I am sick tomorrow and a sub is needed', { needs_sub: subs }).needs_sub, undefined);
   assert.equal(extract(proc, 'sick tomorrow, no sub needed', { needs_sub: subs }).needs_sub, 'no');
 });
+
+// "It's cold in my room" (0770). The same sentences as MyRoom.mentioned and settleRoom in the phone's app.
+test('a sentence that points at their own room, and one that does not', async () => {
+  const { saysMyRoom } = await import('../me/assistant.js');
+  for (const t of ["it's cold in my room", 'My classroom is freezing', 'it is hot in here', 'the sink in my room is leaking', "I'm so cold", 'It\u2019s too hot today.', "it's freezing"]) assert.equal(saysMyRoom(t), true, t);
+  for (const t of ['the toilet is leaking', "it's cold in the gym", "it's hot in the hall outside my room", 'the light next to my classroom is out', "it's cold in room 12", 'no hot water', "it's cold at Oakdale"]) assert.equal(saysMyRoom(t), false, t);
+});
+test('their own room goes in only where there is one it can be', async () => {
+  const { settleRoom, extract } = await import('../me/assistant.js');
+  const a = { value: 'Room 204', label: 'Room 204', location_key: 'RBE' }, b = { value: 'Room 210', label: 'Room 210', location_key: 'RBE' }, c = { value: 'Room 3', label: 'Room 3', location_key: 'OAK' }, office = { value: 'Office 9', label: 'Office 9' };
+  const go = (own, facts = {}) => { const f = { own, facts: { ...facts }, choices: {}, mine: false }; settleRoom(f); return f; };
+  let f = go([a]); assert.deepEqual([f.facts, f.mine], [{ room: 'Room 204', location_key: 'RBE' }, true]);
+  f = go([a, b]); assert.deepEqual([f.facts, f.choices.room.length, f.mine], [{ location_key: 'RBE' }, 2, false], 'two rooms: their campus is known and the room is asked');
+  f = go([a, c]); assert.deepEqual(f.facts, {}, 'two campuses: neither is picked');
+  f = go([a, c], { location_key: 'OAK' }); assert.equal(f.facts.room, 'Room 3', 'the campus they name settles it');
+  f = go([a], { location_key: 'OAK' }); assert.deepEqual([f.facts, f.mine], [{ location_key: 'OAK' }, false], 'their room is never put at another campus');
+  f = go([a], { room: 'Room 12' }); assert.equal(f.facts.room, 'Room 12', 'a room they name wins');
+  f = go([office]); assert.deepEqual(f.facts, { room: 'Office 9' }, 'a room with no campus on file leaves the building to ask');
+  const proc = { facts: [{ key: 'room', kind: 'text' }] };
+  assert.equal(extract(proc, 'my room is cold', {}).room, undefined); assert.equal(extract(proc, 'room 204 is cold', {}).room, 'room 204'); assert.equal(extract(proc, 'rm B is cold', {}).room, 'rm B');
+});

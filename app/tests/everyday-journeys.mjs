@@ -46,6 +46,14 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     await page.evaluate(() => { delete window.__answers.process_step; });
     await page.click('#ask-send'); await page.waitForSelector('.me-sent');
     ok((await asked(page, 'submit')).length === 1 && (await asked(page, 'submit'))[0].p_key === 'people.absence', 'Teacher: pressing Send again sends it once'); await page.click('#ask-done');
+    // Their own room: on the form, and one short question in the ask bar (0770)
+    await page.locator('.quick-act', { hasText: 'Fix something' }).click(); await page.waitForSelector('#askform');
+    ok(await page.inputValue('#askform input[name=room]') === 'Room 204' && await page.inputValue('#askform select[name=location_key]') === 'RBE' && /This is your own room/.test(await page.innerText('#askform')), 'Teacher: "Fix something in my room" already has their room, and says so'); await page.click('#ask-no');
+    await page.evaluate(() => { window.__calls.length = 0; }); await page.locator('#asst-in').fill("it's cold in my room"); await page.click('#asst-form button[type=submit]'); await page.waitForSelector('#asst-send');
+    ok(/I'm sorry it's cold in there\. Would you like me to put in a work order for your room 204\?/.test(await page.innerText('#asst-reply')) && !/Which|Here is what I have/.test(await page.innerText('#asst-reply')), 'Teacher: "it\'s cold in my room" is one short question, with their room in it', (await page.innerText('#asst-reply')).slice(0, 200));
+    ok((await asked(page, 'preview'))[0].p_args.mine === true && (await asked(page, 'preview'))[0].p_args.facts.room === 'Room 204' && (await asked(page, 'submit')).length === 0, 'Teacher: and nothing is sent before a yes');
+    await check(page, 'Teacher, the one question'); await page.locator('#asst-in').fill('yes'); await page.click('#asst-form button[type=submit]'); await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+    ok((await asked(page, 'submit')).length === 1 && (await asked(page, 'submit'))[0].p_args.facts.room === 'Room 204', 'Teacher: one yes sends it, once');
     // Search as they type, only what is theirs
     await page.locator('#asst-in').fill('sick days'); await page.waitForSelector('#asst-find [role=option]');
     ok(/Request time off/.test(await page.locator('#asst-find [role=option]').first().innerText()), 'Teacher: "sick days" finds time off');

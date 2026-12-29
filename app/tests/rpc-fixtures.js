@@ -105,7 +105,7 @@ export const RPC = {
   my_processes: { allowed: true, items: [
     { key: 'facilities.request', title: 'Report a maintenance problem', app: 'work_orders', say: ['work order', 'repair', 'broken', 'leak', 'cold', 'hot'], facts: [
       { key: 'title', label: 'Problem', ask: 'What is the problem?', kind: 'text' }, { key: 'location_key', label: 'Campus or building', ask: 'Which campus or building is it in?', kind: 'choice' },
-      { key: 'room', label: 'Room or area', ask: 'Which room or area?', kind: 'text' }, { key: 'category', label: 'Kind of work', ask: 'What kind of work is it?', kind: 'choice', optional: true },
+      { key: 'room', label: 'Room or area', ask: 'Which room or area?', kind: 'text', mine: true }, { key: 'category', label: 'Kind of work', ask: 'What kind of work is it?', kind: 'choice', optional: true },
       { key: 'priority', label: 'Priority', ask: 'How urgent is it?', kind: 'choice', optional: true }] },
     { key: 'procurement.requisition', title: 'Request a purchase', app: 'business_office', say: ['order', 'buy', 'purchase', 'requisition'], facts: [
       { key: 'title', label: 'What you need', ask: 'What do you need to buy?', kind: 'text' }, { key: 'amount', label: 'Amount', ask: 'About how much will it cost, in dollars?', kind: 'number' },
@@ -117,6 +117,14 @@ export const RPC = {
       { name: 'Where it is', ok: true, text: 'Riverbend Elementary, 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
       { name: 'Already reported', ok: true, text: 'No open request like this at that building in the last 7 days.' }] } } } },
   'process_step/submit': { allowed: true, id: 'WO-1050' },
+  // The person's own room (0770): the teacher has one on file, and everybody else has none
+  'process_step/choices/room': { allowed: true, answer: [] },
+  'process_step/choices/room@campus_teacher': { allowed: true, answer: [{ value: 'Room 204', label: 'Room 204', location_key: 'RBE' }] },
+  'process_step/preview@campus_teacher': { allowed: true, answer: { facts: { title: 'Room is too cold', location_key: 'RBE', room: 'Room 204', category: 'HVAC', priority: 'Medium' }, missing: [],
+    ask: 'Would you like me to put in a work order for your room 204?',
+    review: { facts: [['Priority', 'Medium']], rec: { verdict: 'Ready to send', tone: 'ok', summary: 'All 3 checks passed.', reasons: [
+      { name: 'Where it is', ok: true, text: 'Riverbend Elementary, Room 204.' }, { name: 'The problem', ok: true, text: 'Room is too cold. Kind of work: HVAC.' },
+      { name: 'Already reported', ok: true, text: 'WO-1040 is open in another room there (Room 118): Room too warm.' }] } } } },
   // The district's AI check (Core 0072), as the demo answers for the model on the device until the district approves it
   ai_check: { allowed: false, reasons: ['Vendor "Gemma on this device" isn\'t approved by the district (ai.approved_vendors).'], note: 'AI output is a draft.' },
   // Answers of the demo database for the Director of Maintenance (0380), with two round numbers the tests look for
