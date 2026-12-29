@@ -329,4 +329,22 @@ revoke all on function project_paper_files() from public, anon, authenticated;
 grant execute on function project_paper_files() to authenticated;
 -- ---------------------------------------------------------------- end of construction
 
+-- ---------------------------------------------------------------- planning and grants
+-- Planning    Planned funding names its grant from the list on Grants, so a typing slip can't break the link. A file may still carry one.
+--             The request worksheet says that indirect cost is not in it, and what rate is on file.
+create function _pf_grant_choices(p_year text) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('value', coalesce(g.grant_ref, g.name), 'label', concat_ws(', ', g.name, g.school_year, g.grant_ref)) order by g.school_year = p_year desc, g.school_year desc, g.name), '[]')
+    from fp_grants g where g.org_id = current_org() and (g.status = 'Active' or g.school_year = p_year)
+$$;
+revoke all on function _pf_grant_choices(text) from public, anon, authenticated;
+do $$ begin
+  perform pg_temp.swap('pf_plan(uuid)', $x$    'priorities', (select coalesce$x$, $x$    'grants', _pf_grant_choices(p.school_year),
+    'priorities', (select coalesce$x$);
+  perform pg_temp.swap('_pp_pf_plan(jsonb)', $x$_pp_f('p_grant_ref', 'Grant id, if there is one'), $x$, $x$_pp_f('p_grant_ref', 'Grant it comes from', 'select', false, '""', '[{"value": "", "label": "No grant"}]'::jsonb || coalesce(p -> 'grants', '[]'), 'From the Grants screen. One that is missing is added there first.'), $x$);
+  perform pg_temp.swap('grant_reimbursement(text,date)', $x$'award', g.award_amount,$x$, $x$'award', g.award_amount, 'indirect_rate', g.indirect_rate,$x$);
+  perform pg_temp.swap('grant_reimbursement(text,date)', $x$The award''s own terms decide what may be charged.'$x$, $x$The award''s own terms decide what may be charged. '
+      || case when g.indirect_rate > 0 then format('Indirect cost is not in these figures. The rate on file is %s percent: work it out from the award''s terms and add it to what you ask the agency for.', trim_scale(g.indirect_rate * 100)) else 'Indirect cost is not in these figures.' end$x$);
+end $$;
+-- ---------------------------------------------------------------- end of planning
+
 select _hand_functions_to_app();

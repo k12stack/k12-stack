@@ -42,6 +42,7 @@ set role authenticated;
 -- ===== The reimbursement worksheet =====
 select set_config('request.jwt.claim.sub', :'RAY', false);
 select t_ok((grant_reimbursement('T1-2027') ->> 'request_now')::numeric = 31250, 'The worksheet: $31,250 spent and nothing requested yet');
+select t_ok(grant_reimbursement('T1-2027') ->> 'note' like '%Indirect cost is not in these figures.%', 'and it says indirect cost is not in it (0783)');
 select t_ok(not t_allowed(request_grant_draw('T1-2027', current_date, 40000)), 'A request larger than the worksheet supports is refused');
 select request_grant_draw('T1-2027', current_date, 31250) ->> 'id' as gd \gset
 select t_ok((grant_reimbursement('T1-2027') ->> 'request_now')::numeric = 0, 'Once requested, nothing more is due');

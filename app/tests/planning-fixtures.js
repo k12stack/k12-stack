@@ -965,6 +965,7 @@ export const PLANNING = {
   "submitted_at": "2026-09-07T13:55:59.620442+00:00",
   "submitted_by": "Theo Vance",
   "return_reason": null,
+  "grants": [{"value": "TITLE-II-A-2027", "label": "Title II, Part A, 2026-27, TITLE-II-A-2027"}],
   "district_goals": [],
   "board_action_on": "2026-09-13"
  },
@@ -9031,7 +9032,7 @@ export const PLANNING = {
   "can_manage": true
  },
  "grant_reimbursement": {
-  "note": "The period of availability is shown, not enforced. The award's own terms decide what may be charged.",
+  "note": "The period of availability is shown, not enforced. The award's own terms decide what may be charged. Indirect cost is not in these figures.",
   "award": 91500,
   "grant": "TITLE-II-A-2027",
   "spent": 2650,

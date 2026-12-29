@@ -63,6 +63,9 @@ step, person, planned funding, measurement.
   lead, a plan they own, and any plan they have work in. Every staff member sees an approved plan. Screens read
   server functions; `authenticated` has no select on any `pf_` table.
 
+Planned funding on a plan names its grant from the same list (0783): `pf_plan` gives the choices as `grants`, on the website and the phone.
+A Planned funding file may still carry the id in `grant_ref`.
+
 ## Data
 District tables (behind the wall, legal-hold guarded): `pf_priorities`, `pf_plans`, `pf_needs`, `pf_goals`,
 `pf_objectives`, `pf_strategies`, `pf_actions`, `pf_funding`, `pf_measurements`, `pf_review_windows`, `pf_reviews`,

@@ -71,6 +71,12 @@ select t_ok(not t_allowed(pf_save_funding(:'dstr', 'General Fund', 0, 2027)) and
             'Planned funding needs an amount above zero and, when given, an account code the district has');
 select t_ok(t_allowed(pf_save_funding(:'dstr', 'General Fund', 85000, 2027, 'INST')) and t_allowed(pf_save_funding(:'dstr', 'Title I, Part A', 25000, 2027, 'T1'))
             and t_allowed(pf_save_funding(:'dstr', 'Title II, Part A', 10000, 2027)), 'One strategy takes planned funding from three sources');
+-- The grant is picked from the list on Grants (0783)
+reset role;
+insert into fp_grants (name, program, school_year, grant_ref) select 'Title II, Part A', 'Title II, Part A', school_year, null from pf_plans where id = :'dplan';
+set role authenticated;
+select t_ok((select pf_plan(:'dplan') -> 'grants' -> 0 ->> 'value') = 'Title II, Part A' and jsonb_array_length(pf_plan(:'dplan') -> 'grants') = 1, 'A plan offers the grants on the Grants screen to pick from');
+select t_ok((select jsonb_path_exists(_x, '$.** ? (@.name == "p_grant_ref" || @.key == "p_grant_ref")') from (select planning_app_screen('Plans', jsonb_build_object('plan', :'dplan')) _x) y), 'and so does the phone');
 select t_ok((pf_plan(:'dplan') -> 'goals' -> 0 -> 'objectives' -> 0 -> 'strategies' -> 0 ->> 'planned')::numeric = 120000, 'and the plan totals them: 120,000');
 select t_ok(t_allowed(pf_submit_plan(:'dplan')), 'A complete plan is submitted');
 select t_ok((pf_plan(:'dplan') ->> 'status') = 'Submitted', 'and shows as submitted');

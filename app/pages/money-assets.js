@@ -5,7 +5,7 @@ import { soft, reason } from './money.js';
 import { todayIso, zone } from '../today.js';
 
 const pages = {
-  // BF-25: grants. V-12 is not supplied: the award, budget to actual from the journal, and the reimbursement
+  // BF-25: grants. The federal rules (V-12) have not been read: the award, budget to actual from the journal, and the reimbursement
   // worksheet. The period of availability is shown, not enforced; allowability is the district's own checklist.
   // Two awards may share a fund (0357): the date and the award year on the account say whose a cost is. The grant record in
   // Planning and Funding is the same grant; each side is offered what the other recorded, and nothing is typed twice.
@@ -33,7 +33,7 @@ const pages = {
       { name: 'y', label: 'Award year on its accounts', value: g?.year_code, placeholder: '7', help: 'One digit. Needed when another award in this fund covers some of the same days. Each account of this award carries it.' },
       { name: 'lc', label: 'Local code on its accounts', value: g?.local_code, help: 'Only for a fund that holds two programs in the same year.' },
       { name: 'ag', label: 'Agency', value: g?.agency || r?.agency }, { name: 'l', label: 'Assistance listing', value: g?.listing_number }, { name: 'an', label: 'Award number', value: g?.award_number || r?.identifier }, { name: 'ad', label: 'Award date', type: 'date', value: g?.award_date },
-      { name: 'ir', label: 'Indirect cost rate (decimal)', type: 'number', step: '0.0001', value: g?.indirect_rate }, { name: 'rs', label: 'Rules that govern this award, as the award states them', full: true, value: g?.rule_set },
+      { name: 'ir', label: 'Indirect cost rate (decimal)', type: 'number', step: '0.0001', value: g?.indirect_rate, help: 'Kept on the record. The request worksheet does not work indirect cost out.' }, { name: 'rs', label: 'Rules that govern this award, as the award states them', full: true, value: g?.rule_set },
       { name: 'al', label: 'Allowability checklist', type: 'textarea', full: true, value: g?.allowability }, { name: 'b', label: 'Budget, one per line: object, amount', type: 'textarea', full: true, placeholder: '6119, 400000\n6399, 100000', value: g ? budget(g) : '' },
       ...(g ? [{ name: 'c', label: 'Status', type: 'select', value: g.status, options: ['Active', 'Closed'] }] : [])], 'Save',
       d => act('save_grant', { p_id: g?.id || d.i, p_name: d.n, p_fund: d.f, p_funding_source: d.s, p_period_start: d.p1, p_period_end: d.p2, p_award_amount: +d.a, p_agency: d.ag || null,
