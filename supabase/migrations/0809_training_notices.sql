@@ -47,7 +47,7 @@ do $do$ begin
     asked_on = case when (excluded.active and not training_requirements.active) or (training_requirements.audience <> 'All staff' and training_requirements.audience <> excluded.audience) then excluded.asked_on else training_requirements.asked_on end;$x$);
 end $do$;
 
-create function _training_supervisor(p_person uuid) returns uuid language sql stable security definer set search_path = public as $$
+create function _supervisor_of(p_person uuid) returns uuid language sql stable security definer set search_path = public as $$
   select p.id from (values (1, hr_supervisor(p_person)),
       (2, (select a.supervisor from role_assignments a where a.person_id = p_person and a.supervisor is not null and assignment_active(a) order by a.starts desc limit 1))) v(n, id)
     join people p on p.id = v.id and p.active and p.id <> p_person and _access_state(p.id) is distinct from 'ended' order by v.n limit 1
@@ -83,7 +83,7 @@ begin
   -- Supervisors, the first time this runs in a week
   for x in
     with late as (select t.person, _hire_strip(min(t.name)) as name, count(*) as n from _training_rows() t where t.status = 'Overdue' group by t.person),
-         under as (select _training_supervisor(l.person) as boss, l.* from late l)
+         under as (select _supervisor_of(l.person) as boss, l.* from late l)
     select u.boss, count(*) as people, (array_agg(u.name || case when u.n > 1 then format(' (%s trainings)', u.n) else '' end order by u.name))[1:15] as names
       from under u left join training_notices w on w.person = u.boss
      where u.boss is not null and coalesce(w.told ->> '*week', '') <> monday::text group by u.boss loop
@@ -95,5 +95,5 @@ begin
   return n;
 end $$;
 
-revoke all on function _daily_training_notices(), _training_supervisor(uuid) from public, anon, authenticated;
+revoke all on function _daily_training_notices(), _supervisor_of(uuid) from public, anon, authenticated;
 select _hand_functions_to_app();
