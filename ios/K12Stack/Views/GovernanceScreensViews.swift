@@ -749,7 +749,11 @@ struct GovernanceActionForm: View {
 
     @ViewBuilder private var formBody: some View {
         if let intro = action.intro {
-            Section { Text(GovernanceScreens.plain(intro)).font(.footnote).foregroundStyle(.secondary) }
+            Section {
+                Text(GovernanceScreens.plain(intro))
+                    .font(action.readsFirst ? .body : .footnote)
+                    .foregroundStyle(action.readsFirst ? Color.primary : Color.secondary)
+            }
         }
         if let link = action.link {
             Section {

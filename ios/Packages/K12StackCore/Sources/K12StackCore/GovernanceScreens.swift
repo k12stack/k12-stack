@@ -71,6 +71,8 @@ public enum GovernanceScreens {
         .send_alert, .send_revision_to_board, .set_aside_law_change, .set_impact_policy, .set_minutes_status,
         .set_trustee_access, .strike_mark, .strike_motion, .strike_trustee_training, .submit_message, .verify_law_change,
         .withdraw_agenda_item, .withdraw_board_packet,
+        // Communications: a language approved, alerts and saved audiences written here (0818)
+        .approve_message_version, .save_alert_template, .save_comm_audience, .remove_comm_audience,
         // Papers, policy, grievances, records and holds (0362 to 0364)
         .acknowledge_hold, .add_grievance_file, .add_hold_custodians, .add_my_grievance_file, .approve_destruction,
         .approve_legal_change, .ask_trustee_question, .assign_grievance, .assign_legal_role, .board_paper,
@@ -507,6 +509,11 @@ public enum GovernanceScreens {
         /// A step with nothing to ask, nothing to confirm and nothing to pick runs as soon as it is pressed.
         public var runsAtOnce: Bool {
             (kind == .form || kind == .launch || givesPaper) && fields.isEmpty && confirm == nil && check == nil && disabled == nil
+        }
+
+        /// An approval whose words are read first (0818): they are shown at reading size, not as a small note.
+        public var readsFirst: Bool {
+            call == .approve_message || call == .approve_message_version || call == .approve_alert_template
         }
 
         /// The step with "{new}" made into a mark of this one attempt, so sending its form again after a lost reply does it once.

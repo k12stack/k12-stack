@@ -252,6 +252,30 @@ final class GovernanceScreensTests: XCTestCase {
                        "Only the people the district names can send an emergency alert.")
     }
 
+    /// 0818: who it goes to is one list from the server, and its answer fills in both the kind and which one.
+    func testAnAudienceIsPickedFromTheServersListAndALanguageIsReadBeforeItIsApproved() throws {
+        let s = GovernanceScreens.Screen(json: json(#"""
+        {"allowed": true, "stack": "communications", "screen": "Messages",
+         "actions": [{"id": "compose", "label": "New message", "call": "draft_message", "args": {},
+           "fields": [{"name": "title", "label": "Title", "kind": "text", "required": true, "arg": "p_title"},
+                      {"name": "to", "label": "Who it goes to", "kind": "choice", "required": true, "arg": "p_audience,p_ref", "as": "pair",
+                       "options": [{"value": "staff_all|", "label": "All staff", "group": "Staff"},
+                                   {"value": "guardians_campus|RBE", "label": "Families of Riverbend Elementary", "group": "Families of a campus"}]}]}],
+         "sections": [{"title": "Messages", "rows": [{"id": "MSG-1", "title": "Reading night", "actions": [
+           {"id": "approve_es", "label": "Approve the Spanish", "call": "approve_message_version", "args": {"p_message": "MSG-1", "p_language": "es"}, "fields": [],
+            "intro": "The original\nReading night is Thursday.\n\nThe Spanish\nLa noche de lectura es el jueves.", "confirm": "Approve it only if you read both."}]}]}]}
+        """#))
+        let compose = s.actions[0]
+        XCTAssertEqual(try GovernanceScreens.arguments(compose, ["title": "Hi", "to": "guardians_campus|RBE"]),
+                       json(#"{"p_title": "Hi", "p_audience": "guardians_campus", "p_ref": "RBE"}"#))
+        XCTAssertEqual(try GovernanceScreens.arguments(compose, ["title": "Hi", "to": "staff_all|"])["p_ref"], .null)
+        XCTAssertFalse(compose.readsFirst)
+        let approve = s.sections[0].rows[0].actions[0]
+        XCTAssertEqual(approve.call, .approve_message_version)
+        XCTAssertTrue(approve.readsFirst)
+        XCTAssertFalse(approve.runsAtOnce, "Both texts are read before it is approved")
+    }
+
     func testOnlyAnHttpsLinkOpens() {
         let row = GovernanceScreens.Screen(json: json(#"""
         {"allowed": true, "sections": [{"title": "The recording", "rows": [
