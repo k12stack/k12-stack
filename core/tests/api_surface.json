@@ -1337,6 +1337,7 @@
   "process_step(p_key text, p_op text, p_args jsonb)",
   "program_case_detail(p_case uuid)",
   "programs_overview()",
+  "project_paper_files()",
   "project_room(p_project text, p_fund text)",
   "propose_account(p_category text, p_org text, p_funding text)",
   "propose_bill_fields(p_intake uuid, p_fields jsonb, p_by text)",

@@ -88,6 +88,98 @@ private struct CapitalNextSteps: View {
     }
 }
 
+/// The files on a question, a submittal or a pay application, and adding one (0783). The contractor's are here too.
+private struct CapitalFilesSection: View {
+    let about: String
+    let ref: String
+    let files: [RecordFile]
+    let mayAdd: Bool
+    @State private var added: [RecordFile] = []
+    @State private var adding = false
+
+    var body: some View {
+        Group {
+            RecordFilesSection(files: files + added, header: "Files")
+            if mayAdd {
+                Section {
+                    Button {
+                        adding = true
+                    } label: {
+                        Label("Add a file", systemImage: "paperclip")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $adding) {
+            NavigationStack {
+                CapitalFileForm(about: about, ref: ref) { file in
+                    added.append(file)
+                    adding = false
+                }
+            }
+        }
+    }
+}
+
+private struct CapitalFileForm: View {
+    let about: String
+    let ref: String
+    let done: (RecordFile) -> Void
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var document: PickedDocument?
+    @State private var caption = ""
+    @State private var problem: String?
+    @State private var sending = false
+
+    var body: some View {
+        List {
+            GlassRows {
+                DocumentPickerSection(title: "The file", document: $document, office: true, says: "The file is kept with the project. The contractor on the contract can open it too.") { _ in }
+                Section { TextField("What it is", text: $caption) }
+                if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.orange) }
+                }
+            }
+        }
+        .glassList()
+        .navigationTitle("Add a file to \(ref)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Add it") { Task { await send() } }
+                    .disabled(sending || document == nil)
+            }
+        }
+    }
+
+    private func send() async {
+        guard let document else { return }
+        sending = true
+        defer { sending = false }
+        do {
+            let stored = try await model.storeDocument(document)
+            let path = try await Backend.shared.call(.document_upload_path, stored.pathArgs)
+            let place: JSONValue = path.string.map { JSONValue.string($0) } ?? JSONValue.null
+            let filed = try await Backend.shared.call(.file_document, .object([
+                "p_title": .string(document.name), "p_kind": .string("project_file"), "p_sha256": .string(stored.sha256),
+                "p_storage_path": place, "p_links": .array([]),
+            ]))
+            if let refused = SafetyScreens.refusal(filed) { problem = refused; return }
+            guard let id = filed["id"]?.string else { problem = "K12 Stack did not file the document."; return }
+            let reply = try await Backend.shared.call(.add_project_file, ProjectsScreens.fileArgs(about: about, ref: ref, document: id, caption: caption))
+            if let refused = SafetyScreens.refusal(reply) { problem = refused; return }
+            let title: String = caption.isEmpty ? document.name : caption
+            done(RecordFile(title: title, path: path.string))
+        } catch UploadProblem.said(let words) {
+            problem = words
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
 private struct CapitalSaved: View {
     let words: String?
 
@@ -961,6 +1053,7 @@ private struct CapitalPayAppView: View {
                 if let note = pa.note {
                     Section { Text(note) } header: { Text("Note") }
                 }
+                CapitalFilesSection(about: "pay_app", ref: pa.id, files: pa.files, mayAdd: pa.mayAdd)
             }
         }
         .glassList()
@@ -1141,6 +1234,7 @@ private struct CapitalRFIView: View {
                     Text(rfi.subject)
                 }
                 Section { Text(rfi.question) } header: { Text("Question") }
+                CapitalFilesSection(about: "question", ref: rfi.id, files: rfi.files, mayAdd: rfi.mayAdd)
                 if let given = rfi.answer {
                     Section {
                         Text(given)
@@ -1260,6 +1354,7 @@ private struct CapitalSubmittalView: View {
                 if let n = submittal.note {
                     Section { Text(n) } header: { Text("Comments") }
                 }
+                CapitalFilesSection(about: "submittal", ref: submittal.id, files: submittal.files, mayAdd: submittal.mayAdd)
                 CapitalSaved(words: done)
                 if done == nil && submittal.inReview {
                     reviewSection

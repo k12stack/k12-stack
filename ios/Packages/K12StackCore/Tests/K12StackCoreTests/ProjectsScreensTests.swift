@@ -166,7 +166,8 @@ final class ProjectsScreensTests: XCTestCase {
      "rfis": [{"id": "RFI-104", "project": "CP-DEMO1", "subject": "Curb heights", "question": "Which governs?", "status": "Open",
                "ball_in_court": "Architect", "due_on": "2026-12-27", "overdue": false, "cost_impact": false, "schedule_impact": false},
               {"id": "RFI-101", "project": "CP-DEMO1", "subject": "Storm drain", "question": "Lower storm?", "answer": "Lower it.",
-               "status": "Answered", "ball_in_court": "Contractor", "cost_impact": true, "schedule_impact": true},
+               "status": "Answered", "ball_in_court": "Contractor", "cost_impact": true, "schedule_impact": true, "may_add": true,
+               "files": [{"title": "Storm drain sketch", "path": "00000000-0000-0000-0000-000000000001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"}]},
               {"id": "RFI-102", "project": "CP-DEMO1", "subject": "Flooring", "question": "Detail?", "status": "Open",
                "ball_in_court": "Architect", "due_on": "2026-12-15", "overdue": true}],
      "submittals": [{"id": "SUB-100", "project": "CP-DEMO1", "spec_section": "03 30 00", "title": "Concrete", "revision": 0, "status": "Approved",
@@ -185,6 +186,13 @@ final class ProjectsScreensTests: XCTestCase {
         XCTAssertEqual(board.submittalsInOrder[0].next, "In review with the architect by Dec 28, 2026.")
         XCTAssertEqual(board.contract(for: "CP-DEMO1"), "CC-100")
         XCTAssertNil(board.contract(for: "CP-DEMO3"))
+        // Files on a question (0783)
+        XCTAssertEqual(board.rfisInOrder[2].files.map(\.title), ["Storm drain sketch"])
+        XCTAssertTrue(board.rfisInOrder[2].files[0].canOpen && board.rfisInOrder[2].mayAdd)
+        XCTAssertTrue(board.rfisInOrder[0].files.isEmpty)
+        let args = ProjectsScreens.fileArgs(about: "question", ref: "RFI-101", document: "d1", caption: " ")
+        XCTAssertEqual(args["p_about"]?.string, "question")
+        XCTAssertEqual(args["p_caption"], .null)
     }
 
     func testTheFormsBuildTheStacksOwnArguments() {

@@ -448,7 +448,8 @@ public enum ProjectsScreens {
 
         /// "+$185,000" or "-$62,000 (a deduct)".
         public var amountWords: String {
-            amount < 0 ? ProjectsScreens.dollars(amount) + " (a deduct)" : "+" + ProjectsScreens.dollars(amount)
+            if amount == 0 { return "Days only" }
+            return amount < 0 ? ProjectsScreens.dollars(amount) + " (a deduct)" : "+" + ProjectsScreens.dollars(amount)
         }
 
         public var tone: String {
@@ -488,8 +489,12 @@ public enum ProjectsScreens {
         public var next: String
         /// The to-do the person may take on the phone (certify or approve, with Face ID), or nil.
         public var decide: WorkItem?
+        public var files: [RecordFile]
+        public var mayAdd: Bool
 
         init(json row: JSONValue) {
+            files = RecordFile.list(row["files"])
+            mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""
             number = ProjectsScreens.int(row["number"])
             kind = row["kind"]?.string ?? ""
@@ -547,6 +552,12 @@ public enum ProjectsScreens {
                         detail: value["detail"]?.string ?? "", due: nil, link: nil)
     }
 
+    /// add_project_file: a filed document goes on a question, a submittal or a pay application.
+    public static func fileArgs(about: String, ref: String, document: String, caption: String) -> JSONValue {
+        .object(["p_about": .string(about), "p_ref": .string(ref), "p_document": .string(document),
+                 "p_caption": ProjectsScreens.text(.string(caption)).map { JSONValue.string($0) } ?? JSONValue.null])
+    }
+
     public struct RFI: Sendable, Equatable, Identifiable {
         public var id: String
         public var project: String
@@ -563,8 +574,12 @@ public enum ProjectsScreens {
         public var askedBy: String?
         public var answeredBy: String?
         public var answeredOn: String?
+        public var files: [RecordFile]
+        public var mayAdd: Bool
 
         init(json row: JSONValue) {
+            files = RecordFile.list(row["files"])
+            mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""
             project = row["project"]?.text ?? ""
             projectName = row["project_name"]?.string ?? ""
@@ -618,8 +633,12 @@ public enum ProjectsScreens {
         public var overdue: Bool
         public var note: String?
         public var reviewedBy: String?
+        public var files: [RecordFile]
+        public var mayAdd: Bool
 
         init(json row: JSONValue) {
+            files = RecordFile.list(row["files"])
+            mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""
             project = row["project"]?.text ?? ""
             projectName = row["project_name"]?.string ?? ""

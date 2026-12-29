@@ -166,6 +166,15 @@ select t_ok((contractor_home('demo') ->> 'terms_due')::boolean and not t_allowed
 reset role; select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false); update settings set value = 'false' where key = 'contractor_portal' and org_id = 'a0000000-0000-0000-0000-000000000001';
 set role authenticated; select fd_con('c3');
 select t_ok(not (contractor_home('demo') ->> 'contractor')::boolean and not jsonb_path_exists(public_portals('demo'), '$.portals[*] ? (@.key == "contractor" && @.open == true)'), 'Turned off, it is closed and off the district''s page');
+-- A submittal the contractor sends is a to-do until somebody reviews it (0783)
+reset role;
+select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
+insert into submittals (project, cc, spec_section, title, due_on, sent_by_contact) select 'CP-DEMO1', 'CC-100', '08 71 00', 'Door hardware from the contractor', _gov_today() + 14, (select id from contractor_people where email like 'owen%') returning id as csub \gset
+select set_config('request.jwt.claim.sub', md5('fd' || (select key from demo_personas where person = (select manager from capital_projects where id = 'CP-DEMO1') limit 1))::uuid::text, false);
+set role authenticated;
+select t_ok((my_work()::text like '%Look at a submittal: Door hardware from the contractor%'), 'The project manager has a to-do for it');
+select review_submittal(:'csub', 'Approved') \g /dev/null
+select t_ok(not (my_work()::text like '%Look at a submittal: Door hardware from the contractor%'), 'and it goes once it is reviewed');
 -- the bucket's rule never moves a staff member to another district
 select fd_as('pm_director');
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);

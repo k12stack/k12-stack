@@ -80,17 +80,32 @@ select (submit_change_order(:'cc', 'Delete canopy', 'Value engineering', -100000
 select set_config('request.jwt.claim.sub', :'DAN', false);
 select approve_change_order(:'co4');
 select t_ok((select revised_amount from construction_contract_status where id = :'cc') = 28000000 + 300000 + 2500000 + 3000000 - 100000, 'Deducts lower the contract');
-select t_ok((select change_pct from construction_contract_status where id = :'cc') = 20.7, 'The screens show how much of the 25 percent is used');
+select t_ok((select change_pct from construction_contract_status where id = :'cc') = 20.4, 'The screens show how much of the 25 percent is used, counted as the limit counts it: a deduct gives room back (0783)');
+
+-- Days and no money (0783): it is approved, and nothing about the money moves
+select set_config('request.jwt.claim.sub', :'CARA', false);
+select t_ok(not t_allowed(submit_change_order(:'cc', 'Nothing at all', 'Owner request', 0, 0)), 'A change order changes the price, the days, or both');
+select (submit_change_order(:'cc', 'Rain days', 'Unforeseen condition', 0, 12)) as d1 \gset
+select t_ok(t_allowed(:'d1'::jsonb) and :'d1'::jsonb ->> 'status' = 'Pending approval', 'Twelve rain days and no money go in');
+create temp table before_ as select (select committed from project_cost_summary where project = :'cp' and cost_code = '02-100') c, (select count(*) from sov_lines where cc = :'cc') l, (select revised_amount from construction_contract_status where id = :'cc') r;
+select set_config('request.jwt.claim.sub', :'DAN', false);
+select t_ok(t_allowed(approve_change_order(:'d1'::jsonb ->> 'id')), 'The director approves them');
+select t_ok((select status = 'Approved' and days = 12 from change_orders where id = :'d1'::jsonb ->> 'id'), 'and they stand on the contract');
+select t_ok((select c = (select committed from project_cost_summary where project = :'cp' and cost_code = '02-100') and l = (select count(*) from sov_lines where cc = :'cc') and r = (select revised_amount from construction_contract_status where id = :'cc') from before_),
+  'No commitment, no line to bill against, and the same price');
 
 -- A contract under $1 million that change orders push past $1 million: later change orders limited to 25% of the original
 select set_config('request.jwt.claim.sub', :'CARA', false);
 select (submit_change_order(:'cc2', 'Extra storm line', 'Unforeseen condition', 150000)) ->> 'id' as s1 \gset
 select set_config('request.jwt.claim.sub', :'DAN', false);
+select t_ok((select not cap_applies from construction_contract_status where id = :'cc2'), 'Under $1 million, no limit applies yet');
 select t_ok(t_allowed(approve_change_order(:'s1', 'MIN-2026-12-14 item 8')), 'A change order that grows the project needs the Board''s action');
+select t_ok((select cap_applies and change_pct = 0 from construction_contract_status where id = :'cc2'), 'The one that crosses $1 million starts the limit and does not use it (0783)');
 select set_config('request.jwt.claim.sub', :'CARA', false);
 select (submit_change_order(:'cc2', 'Fire line', 'Code or regulatory', 200000)) ->> 'id' as s2 \gset
 select set_config('request.jwt.claim.sub', :'DAN', false);
 select t_ok(t_allowed(approve_change_order(:'s2', 'MIN-2026-12-14 item 9')), 'After crossing $1 million, change orders up to 25 percent of the original are allowed');
+select t_ok((select change_pct = 22.2 from construction_contract_status where id = :'cc2'), 'and the tag counts only what came after: 200,000 of 900,000');
 select set_config('request.jwt.claim.sub', :'CARA', false);
 select t_ok((submit_change_order(:'cc2', 'More', 'Owner request', 30000)) ->> 'reason' like 'This contract has reached $1 million%', 'Past that, they are refused');
 
@@ -146,12 +161,27 @@ select (save_submittal(:'cp', '08 71 00', 'Door hardware', null, :'cc')) ->> 'id
 select review_submittal(:'sub', 'Revise and resubmit', 'Wrong finish');
 select t_ok(t_allowed(review_submittal(:'sub', 'Submitted')), 'The contractor resubmits');
 select t_ok((select revision from submittals where id = :'sub') = 1, 'A resubmittal is the next revision');
+
+-- ===== Files on a question, a submittal and a pay application (0783) =====
+select file_document('Footing sketch', 'project_file', repeat('a', 64), 'a0000000-0000-0000-0000-000000000001/' || repeat('a', 64) || '.pdf') ->> 'id' as doc \gset
+select t_ok(t_allowed(add_project_file('question', :'rfi', :'doc', 'Sketch from the site')), 'Staff add a file to a question');
+select t_ok(t_allowed(add_project_file('submittal', :'sub', :'doc')), 'and to a submittal');
+select id as pa1 from pay_apps where cc = :'cc' limit 1 \gset
+select t_ok(t_allowed(add_project_file('pay_app', :'pa1', :'doc')), 'and to a pay application');
+select t_ok((project_paper_files() ->> 'may_add')::boolean and project_paper_files() -> 'files' -> ('question:' || :'rfi') -> 0 ->> 'title' = 'Sketch from the site'
+        and project_paper_files() -> 'files' ? ('submittal:' || :'sub') and project_paper_files() -> 'files' ? ('pay_app:' || :'pa1'), 'The website reads all three');
+select t_ok((select jsonb_array_length(r -> 'files') = 1 from jsonb_array_elements(capital_app_rfis() -> 'rfis') r where r ->> 'id' = :'rfi')
+        and (select r -> 'files' -> 0 ->> 'path' like '%.pdf' from jsonb_array_elements(capital_app_rfis() -> 'submittals') r where r ->> 'id' = :'sub')
+        and (select jsonb_array_length(r -> 'files') = 1 from jsonb_array_elements(capital_app_pay_apps() -> 'pay_apps') r where r ->> 'id' = :'pa1'), 'and so does the phone');
 select set_config('request.jwt.claim.sub', :'PIA', false);
 select t_ok(not t_allowed(save_rfi(:'cp', 'x', 'y')), 'Only Construction staff log RFIs');
+select t_ok(not t_allowed(add_project_file('question', :'rfi', :'doc')), 'or add files to them');
+select set_config('request.jwt.claim.sub', :'TIA', false);
+select t_ok(not t_allowed(project_paper_files()), 'A trustee does not read them');
 
 -- ===== Board report (CV(LOCAL): monthly) =====
 select set_config('request.jwt.claim.sub', :'DAN', false);
-select t_ok((select count(*) from board_report_items where item = 'Change order') = 6 and exists (select 1 from board_report_items where item = 'Budget increase (Board)'),
+select t_ok((select count(*) from board_report_items where item = 'Change order') = 7 and exists (select 1 from board_report_items where item = 'Budget increase (Board)'),
             'The board report lists approved change orders and budget adjustments');
 
 -- ===== Public bond dashboard =====

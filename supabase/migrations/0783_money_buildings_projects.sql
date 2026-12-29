@@ -251,4 +251,82 @@ do $$ begin
 end $$;
 -- ---------------------------------------------------------------- end of energy
 
+-- ---------------------------------------------------------------- construction
+-- Construction  Files on a question, a submittal and a pay application are read and added by staff. A submittal the contractor sends
+--             makes a to-do. A change order may add days and no money. The 25 percent tag counts what co_cap_problem counts.
+alter table change_orders drop constraint change_orders_amount_check;
+alter table change_orders add constraint change_orders_amount_check check (amount <> 0 or days <> 0);
+do $$ begin
+  perform pg_temp.swap('submit_change_order(text,text,text,numeric,integer,text,text)', $x$  if coalesce(p_amount, 0) = 0 then return jsonb_build_object('allowed', false, 'reason', 'Enter the change in contract price (negative for a deduct).'); end if;$x$,
+    $x$  p_amount := coalesce(p_amount, 0);
+  if p_amount = 0 and coalesce(p_days, 0) = 0 then return jsonb_build_object('allowed', false, 'reason', 'Enter the change in contract price (negative for a deduct), the days it adds, or both.'); end if;$x$);
+  perform pg_temp.swap('submit_change_order(text,text,text,numeric,integer,text,text)', $x$  if p_amount > room then$x$, $x$  if p_amount > 0 and p_amount > room then$x$);
+  -- Days only: no budget line moves, nothing is committed and no line is added to bill against
+  perform pg_temp.swap('approve_change_order(text,text)', $x$  p_board_action := coalesce(nullif(trim(p_board_action), ''), co.board_action);
+$x$, $x$  p_board_action := coalesce(nullif(trim(p_board_action), ''), co.board_action);
+  if co.amount = 0 then
+    ev := _publish('capital.change_order.approved', jsonb_build_object('change_order', p_id, 'project', co.project, 'amount', 0, 'days', co.days), null);
+    update change_orders set status = 'Approved', board_action = nullif(trim(p_board_action), ''), decided_by = current_person_id(), decided_at = now() where id = p_id;
+    return a || jsonb_build_object('id', p_id, 'status', 'Approved', 'event', ev);
+  end if;
+$x$);
+end $$;
+
+-- change_pct and cap_applies follow co_cap_problem: from $1 million, every approved change against the original price; under it, only
+-- what was approved after the change order that crossed $1 million
+create or replace view construction_contract_status with (security_invoker = true) as
+ select c.id, c.project, c.contract, k.key as contract_key, v.name as vendor, c.kind, c.status, c.original_amount, c.retainage_pct, c.cost_code, c.funding_source, c.substantial_completion_on,
+    c.accepted_on, c.sbe_goal_pct, coalesce(co.approved, 0::numeric) as approved_changes, coalesce(co.pending, 0::numeric) as pending_changes, coalesce(co.pending_count, 0::bigint) as pending_count,
+    c.original_amount + coalesce(co.approved, 0::numeric) as revised_amount,
+    case when c.original_amount > 0 then round(coalesce(case when c.original_amount >= 1000000 or not coalesce(cap.crossed, false) then co.approved else cap.after end, 0) / c.original_amount * 100, 1) end as change_pct,
+    coalesce(b.billed, 0::numeric) as billed_to_date,
+    case when c.original_amount + coalesce(co.approved, 0::numeric) > 0 then round(coalesce(b.billed, 0::numeric) / (c.original_amount + coalesce(co.approved, 0::numeric)) * 100, 1) end as pct_complete,
+    retainage_held(c.id) as retainage_held,
+    coalesce((select sum(p.amount_due) from pay_apps p where p.cc = c.id and p.status = 'Paid'), 0::numeric) as paid_to_date,
+    c.original_amount >= 1000000 or coalesce(cap.crossed, false) as cap_applies
+   from construction_contracts c
+     join records k on k.id = c.contract
+     join records v on v.id = c.vendor
+     left join (select cc, sum(amount) filter (where status = 'Approved') as approved, sum(amount) filter (where status in ('Pending approval', 'Needs board approval')) as pending,
+                  count(*) filter (where status in ('Pending approval', 'Needs board approval')) as pending_count from change_orders group by cc) co on co.cc = c.id
+     left join lateral (select bool_or(z.run >= 1000000) as crossed, sum(z.amount) filter (where z.rn > z.first) as after
+                          from (select y.*, min(y.rn) filter (where y.run >= 1000000) over () as first
+                                  from (select o.amount, row_number() over w as rn, c.original_amount + sum(o.amount) over w as run from change_orders o
+                                         where o.cc = c.id and o.status = 'Approved' window w as (order by o.decided_at, o.id rows unbounded preceding)) y) z) cap on true
+     left join lateral (select p.work_to_date + p.stored_to_date as billed from pay_apps p where p.cc = c.id and p.kind = 'Progress' and p.status <> 'Returned' order by p.number desc limit 1) b on true;
+do $$ begin
+  perform pg_temp.swap('_capital_app_contracts(text,boolean)', $x$'cap_applies', s.original_amount >= 1000000 or s.revised_amount >= 1000000,$x$, $x$'cap_applies', s.cap_applies,$x$);
+  perform pg_temp.swap('_capital_app_change_orders(text)', $x$'cap_applies', s.original_amount >= 1000000 or s.revised_amount >= 1000000,$x$, $x$'cap_applies', s.cap_applies,$x$);
+  -- ----- files -----
+  perform pg_temp.swap('_capital_app_rfi_rows(text)', $x$'answered_on', (f.answered_at at time zone _tz())::date)$x$, $x$'answered_on', (f.answered_at at time zone _tz())::date,
+      'files', coalesce(_site_files('question', f.id), '[]'), 'may_add', (select capital_staff()))$x$);
+  perform pg_temp.swap('_capital_app_submittal_rows(text)', $x$'reviewed_on', (s.reviewed_at at time zone _tz())::date)$x$, $x$'reviewed_on', (s.reviewed_at at time zone _tz())::date,
+      'files', coalesce(_site_files('submittal', s.id), '[]'), 'may_add', (select capital_staff()))$x$);
+  perform pg_temp.swap('_capital_app_pay_apps(text)', $x$'invoice', pa.invoice,$x$, $x$'invoice', pa.invoice, 'files', coalesce(_site_files('pay_app', pa.id), '[]'), 'may_add', (select capital_staff()),$x$);
+  -- The paper sent from the phone with a pay application stands on it, like any other file
+  perform pg_temp.swap('submit_pay_app_upload(text,date,jsonb,jsonb)', $x$  s := _pay_app_step(p_cc);$x$, $x$  if d ->> 'id' is not null then perform _add_project_file('pay_app', r ->> 'id', (d ->> 'id')::uuid, null, current_person_id(), null); end if;
+  s := _pay_app_step(p_cc);$x$);
+  -- ----- a submittal from the contractor is a to-do for the project manager until somebody reviews it -----
+  perform pg_temp.swap('capital_site_todo(jsonb)', $x$r.ball_in_court = 'District' and p.manager = current_person_id()$x$, $x$r.ball_in_court = 'District' and p.manager = current_person_id()
+  union all
+  select 'submittal:' || s.id, 'Look at a submittal: ' || s.title, concat_ws(' · ', s.id, 'spec ' || s.spec_section, p.name), s.due_on, '#/projects/rfis-and-submittals' from submittals s join capital_projects p on p.id = s.project
+   where s.org_id = current_org() and s.status = 'Submitted' and s.sent_by_contact is not null and p.manager = current_person_id()$x$);
+end $$;
+insert into project_files (project, cc, about, ref, document, added_by, added_at, org_id)
+  select c.project, c.id, 'pay_app', a.id, d.id, d.created_by, d.created_at, a.org_id
+    from documents d cross join lateral jsonb_array_elements(d.links) l join pay_apps a on a.id = l ->> 'id' and a.org_id = d.org_id join construction_contracts c on c.id = a.cc
+   where l ->> 'kind' = 'pay_app' on conflict do nothing;
+-- The website's lists read their tables themselves, so it asks for the files of all three at once
+create function project_paper_files() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not _capital_app_reads() then return jsonb_build_object('allowed', false, 'reason', 'Project files are for Construction staff.'); end if;
+  return jsonb_build_object('allowed', true, 'may_add', capital_staff(), 'files', (select coalesce(jsonb_object_agg(x.k, x.f), '{}') from (
+    select f.about || ':' || f.ref k, jsonb_agg(jsonb_build_object('title', coalesce(f.caption, d.title), 'path', d.storage_path, 'by', coalesce(p.full_name, 'the contractor')) order by f.added_at) f
+      from project_files f join documents d on d.id = f.document left join people p on p.id = f.added_by
+     where f.org_id = current_org() and f.about in ('question', 'submittal', 'pay_app') and d.storage_path is not null group by 1) x));
+end $$;
+revoke all on function project_paper_files() from public, anon, authenticated;
+grant execute on function project_paper_files() to authenticated;
+-- ---------------------------------------------------------------- end of construction
+
 select _hand_functions_to_app();

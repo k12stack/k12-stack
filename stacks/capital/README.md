@@ -31,8 +31,13 @@ Publishes `capital.project.created`, `capital.budget.set`, `capital.budget.trans
 | Pay applications | Entered from the contractor's application, certified by another Construction manager, approved by a director who did neither. No line bills past its scheduled value; retainage is held at the contract rate on work and stored materials. Approval creates an Accounts Payable invoice with its prompt-payment date (Gov't Code 2251.021, setting `prompt_pay_days`); AP approves and pays it like any invoice; paying it posts spending by cost code |
 | Retainage and closeout | Released at substantial completion or after final acceptance; final acceptance by the Superintendent's designee before final payment (CV(LOCAL)); the screens flag retainage still held after acceptance (2252.032(e)-(f)) |
 | RFIs and submittals | Ball in court, due dates, cost and schedule impact; submittal revisions |
+| Files (0783) | On a question, a submittal and a pay application, from the contractor and from staff (`project_files`; `project_paper_files()` for the website, `files` in each row for the phone). A submittal the contractor sends is a to-do for the project manager until it is reviewed |
 | Board report | `board_report_items`: change orders and budget adjustments by month, for the monthly information report CV(LOCAL) requires |
 | Public bond dashboard | `public_bond_dashboard(district)`: totals by proposition and project, no names; anyone can open it at `#/public/<district>` once that district's `public_bond_dashboard` setting is on (0352). A named district shows its own page or nothing |
+
+A change order may add days and no money (0783): approving it moves no budget and adds no line to bill against. The 25 percent tag (`change_pct`,
+`cap_applies`) counts as `co_cap_problem` does: from $1 million, approved changes less deducts; under it, only what came after the change order
+that crossed $1 million.
 
 ## The job site, contractors and the capital plan (0460 to 0479)
 These screens are described once by the server (`shared_screen`, 0450) and drawn by the website and the phone.
