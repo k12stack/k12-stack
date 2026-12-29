@@ -65,7 +65,7 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into o from purchase_orders where id = p_po for update;
   if o.id is null or o.status <> 'Issued' then return refuse('procurement.po.send', case when o.id is null then 'That order is not on the list. Open the list again.' else format('%s is %s, so it isn''t sent. Only an open order is.', p_po, lower(o.status)) end, p_po); end if;
-  if em !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then return refuse('procurement.po.send', 'Enter the email address where the vendor takes orders.', p_po); end if;
+  if em !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then return refuse('procurement.po.send', 'That is not a whole email address. Enter the one where the vendor takes orders, like orders@vendor.example.', p_po); end if;
   if exists (select 1 from people where lower(email) = em and active) then return refuse('procurement.po.send', 'That is a district employee''s address. Enter the vendor''s own.', p_po); end if;
   if exists (select 1 from po_sends s where s.po = p_po and s.to_email = em and s.ended_at is null and s.sent_at > now() - interval '10 minutes') then return jsonb_build_object('allowed', false, 'reason', 'One just went there. Wait ten minutes before you send another.'); end if;
   r := _send_order(p_po, p_name, em, false);

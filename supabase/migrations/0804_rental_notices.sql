@@ -72,9 +72,11 @@ create function _rental_told(p_id text) returns jsonb language sql stable securi
       cross join lateral (select case n.what when 'requested' then 'request received' when 'approved' then 'approved' when 'denied' then 'turned down' when 'cancelled' then 'cancelled'
         when 'balance' then 'balance due' when 'closed' then 'closed out' else 'money back' end word) w $$;
 create function rental_told_list() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := current_person_id(); staff boolean := coalesce(_rentals_app_staff(), false);   -- anyone else on staff: only the bookings they asked for, as on Requests
 begin
-  if not coalesce(_rentals_app_staff(), false) then return jsonb_build_object('allowed', false, 'reason', 'This list is for Facility Rentals staff.'); end if;
-  return jsonb_build_object('allowed', true, 'told', (select coalesce(jsonb_object_agg(x.reservation, _rental_told(x.reservation)), '{}') from (select reservation from rental_notices group by reservation order by max(at) desc limit 500) x));
+  if me is null and not staff then return jsonb_build_object('allowed', false, 'reason', 'This list is for district staff. A renter sees each booking on My bookings.'); end if;
+  return jsonb_build_object('allowed', true, 'told', (select coalesce(jsonb_object_agg(x.reservation, _rental_told(x.reservation)), '{}') from (select n.reservation from rental_notices n join reservations r on r.id = n.reservation
+    where staff or r.requested_by_staff = me group by n.reservation order by max(n.at) desc limit 500) x));
 end $$;
 
 -- ---------------------------------------------------------------- the notices

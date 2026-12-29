@@ -42,6 +42,8 @@ select t_ok(t_allowed(approve_reservation(:'r1')) and not t_allowed(approve_rese
 select t_ok(t_allowed(deny_reservation(:'r3', 'The gym floor is being refinished.')) and rn_mail('rentals:denied', '%Why: The gym floor is being refinished.%') = 1, 'Turning one down sends the reason');
 select t_ok(rental_told_list() -> 'told' -> :'r1' ->> 'words' like 'Emailed pat@example.org on % (approved)' and (rental_told_list() -> 'told' -> :'r3' ->> 'ok')::boolean, 'Staff see what was sent, and to whom');
 select t_ok(rentals_app_requests('Approved') -> 'requests' -> 0 -> 'told' ->> 'words' like 'Emailed pat@%', 'and so does the phone');
+select rn_as('00000000-0000-0000-0000-000000000011');
+select t_ok(rental_told_list() -> 'told' = '{}', 'Staff outside Rentals see only the bookings they asked for');
 select rn_as(:'RA');
 select t_ok(not t_allowed(rental_told_list()) and (select count(*) from rental_notices) = 0, 'A renter doesn''t read the staff list');
 
