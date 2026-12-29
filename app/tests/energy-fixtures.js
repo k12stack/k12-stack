@@ -3018,7 +3018,7 @@ export const ENERGY = {
     "proposed_by": null,
     "received_at": "2026-12-07T16:12:49.725324+00:00",
     "received_by": "Jordan Vale",
-    "storage_path": null
+    "storage_path": "00000000-0000-0000-0000-000000000001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf"
    }
   ],
   "allowed": true,
@@ -3535,6 +3535,7 @@ export const ENERGY = {
     "serves": "Rooms 101 to 118"
    }
   ],
+  "demo": true,
   "read_only": true,
   "can_manage": true,
   "connections": [

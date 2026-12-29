@@ -15,6 +15,7 @@ public enum EnergyScreens {
     /// Said beside every step that stays on the website.
     public static let onWebsite = "Open it on the website to do this."
     /// Said wherever the demo's simulated data shows.
+    public static let nothingOpen = "Nothing is open from the last check."
     public static let sampleNote = "These meters and bills come from a simulator, not from a utility or a building. They are sample data."
     /// Said on Equipment.
     public static let readOnly = "Nothing here, or anywhere in K12 Stack, can change a setpoint, a schedule or a switch in a building."
@@ -53,8 +54,14 @@ public enum EnergyScreens {
     }
 
     public static let protocols: [Pick] = [
-        Pick("bacnet_ip", "BACnet/IP"), Pick("modbus_tcp", "Modbus TCP"), Pick("mqtt", "MQTT"), Pick("simulator", "Simulator (sample data)"),
+        Pick("bacnet_ip", "BACnet/IP"), Pick("modbus_tcp", "Modbus TCP"), Pick("mqtt", "MQTT"),
     ]
+
+    /// The simulator is the demo district's own (0783); the server refuses it anywhere else.
+    public static func protocols(demo: Bool) -> [Pick] {
+        guard demo else { return protocols }
+        return protocols + [Pick("simulator", "Simulator (sample data)")]
+    }
 
     public static func protocolWords(_ code: String) -> String {
         switch code {
@@ -202,6 +209,8 @@ public enum EnergyScreens {
         public var atRisk: Double
         public var eui: Double?
         public var costPerSqft: Double?
+        /// Why there is no figure: no floor area, no readings, or a unit nobody knows (0783).
+        public var euiWhy: String?
 
         public var openWords: String {
             if open == 0 { return "Nothing open" }
@@ -210,7 +219,7 @@ public enum EnergyScreens {
         }
 
         public var useWords: String {
-            var out = eui.map { "\(EnergyScreens.trim($0)) kBtu per sq ft a year" } ?? "No floor area"
+            var out = eui.map { "\(EnergyScreens.trim($0)) kBtu per sq ft a year" } ?? euiWhy ?? "No floor area"
             if let costPerSqft { out += " · \(EnergyScreens.money(costPerSqft, cents: true)) per sq ft" }
             return out
         }
@@ -267,7 +276,7 @@ public enum EnergyScreens {
                 return SiteTile(id: id, label: s["label"]?.string ?? s["name"]?.string ?? "Building",
                                 open: Int(EnergyScreens.number(s["open"]) ?? 0), worst: Int(EnergyScreens.number(s["worst"]) ?? 0),
                                 atRisk: EnergyScreens.number(s["at_risk"]) ?? 0, eui: EnergyScreens.number(s["eui"]),
-                                costPerSqft: EnergyScreens.number(s["cost_per_sqft"]))
+                                costPerSqft: EnergyScreens.number(s["cost_per_sqft"]), euiWhy: EnergyScreens.filled(s["eui_why"]?.string))
             }
             costByCommodity = (json["cost_by_commodity"]?.array ?? []).map { c in
                 Cost(commodity: c["commodity"]?.string ?? "", cost: EnergyScreens.number(c["cost"]) ?? 0)
@@ -294,7 +303,7 @@ public enum EnergyScreens {
 
         /// What the screen says first: what needs attention, and who acts next.
         public var headline: String {
-            if exceptions.isEmpty { return "Nothing needs attention. The checks run every hour." }
+            if exceptions.isEmpty { return EnergyScreens.nothingOpen }
             let what = EnergyScreens.count(exceptions.count, "item needs", "items need")
             let money = atRisk > 0 ? " About \(EnergyScreens.money(atRisk)) a month is at stake, as an estimate." : ""
             return "\(what) attention, most important first.\(money) Energy Management staff work each one."
@@ -548,6 +557,7 @@ public enum EnergyScreens {
         public var reason: String?
         public var canManage: Bool
         public var canSetup: Bool
+        public var demo: Bool
         public var equipment: [Equipment]
         public var loose: [LoosePoint]
         public var connections: [Connection]
@@ -562,6 +572,7 @@ public enum EnergyScreens {
             reason = allowed ? nil : (EnergyScreens.filled(json["reason"]?.string) ?? EnergyScreens.notYours)
             canManage = json["can_manage"]?.bool ?? false
             canSetup = json["can_setup"]?.bool ?? false
+            demo = json["demo"]?.bool ?? false
             equipment = (json["equipment"]?.array ?? []).compactMap { Equipment(json: $0) }
             loose = (json["unmapped"]?.array ?? []).compactMap { p in
                 guard let id = p["id"]?.text else { return nil }
@@ -678,7 +689,7 @@ public enum EnergyScreens {
 
         public var problem: String? {
             if name.trimmingCharacters(in: .whitespaces).count < 2 { return "Give the connection a name." }
-            if protocolCode != "simulator", gateway.isEmpty { return "Choose the gateway that reads it. Only a simulator needs none." }
+            if protocolCode != "simulator", gateway.isEmpty { return "Choose the gateway that reads it." }
             if pollValue == nil { return "Read it between every 30 seconds and every hour (3600)." }
             return nil
         }
@@ -1037,6 +1048,13 @@ public enum EnergyScreens {
         public var receivedAt: Date?
         public var receivedBy: String?
         public var proposedBy: String?
+        public var path: String?
+
+        /// The document itself, to open on the phone.
+        public var file: RecordFile? {
+            guard let path else { return nil }
+            return RecordFile(json: .object(["title": .string(name), "path": .string(path)]))
+        }
 
         public var fieldsWords: String {
             switch proposedBy {
@@ -1081,7 +1099,7 @@ public enum EnergyScreens {
                 guard let id = i["id"]?.text else { return nil }
                 return Intake(id: id, name: EnergyScreens.filled(i["file_name"]?.string) ?? EnergyScreens.filled(i["document"]?.string) ?? "Bill document",
                               receivedAt: GameTickets.date(i["received_at"]?.string), receivedBy: EnergyScreens.filled(i["received_by"]?.string),
-                              proposedBy: EnergyScreens.filled(i["proposed_by"]?.string))
+                              proposedBy: EnergyScreens.filled(i["proposed_by"]?.string), path: EnergyScreens.filled(i["storage_path"]?.string))
             }
             expected = (json["expected"]?.array ?? []).map { e in
                 Expected(accountNumber: e["account_number"]?.text ?? "", provider: e["provider"]?.string ?? "",

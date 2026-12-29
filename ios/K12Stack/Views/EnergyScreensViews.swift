@@ -157,13 +157,13 @@ struct EnergyCommandCenterView: View {
                 }
                 .disabled(running)
             } footer: {
-                Text("The checks also run every hour on their own.")
+                Text("Each check looks at every bill, meter and piece of equipment again.")
             }
         }
         let shown = home.exceptions(at: campus)
         Section {
             if shown.isEmpty {
-                Text("Nothing needs attention. The checks run every hour.").foregroundStyle(.secondary)
+                Text(EnergyScreens.nothingOpen).foregroundStyle(.secondary)
             }
             ForEach(shown) { x in
                 NavigationLink {
@@ -637,7 +637,7 @@ struct EnergyEquipmentView: View {
     @ViewBuilder private func form(_ which: Sheet) -> some View {
         switch which {
         case .equipment: EnergyEquipmentForm(home: home, done: finished)
-        case .connection: EnergyConnectionForm(gateways: home?.activeGateways ?? [], done: finished)
+        case .connection: EnergyConnectionForm(gateways: home?.activeGateways ?? [], demo: home?.demo ?? false, done: finished)
         case let .name(point): EnergyPointForm(point: point, home: home, done: finished)
         }
     }
@@ -875,18 +875,19 @@ private struct EnergyPointForm: View {
 
 private struct EnergyConnectionForm: View {
     let gateways: [EnergyScreens.Gateway]
+    let demo: Bool
     let done: (String) -> Void
     @State private var draft = EnergyScreens.ConnectionDraft()
 
     var body: some View {
         EnergyForm(title: "Add a connection", call: .save_energy_connection, args: draft.args, missing: draft.problem,
-                   footer: "No passwords: they stay on the gateway. A simulator connection makes sample data and is labelled that way everywhere.",
+                   footer: demo ? "No passwords: they stay on the gateway. A simulator connection makes sample data and is labelled that way everywhere." : "No passwords: they stay on the gateway.",
                    saved: "Connection saved.", done: done) {
             Section {
                 TextField("Name, such as Founders High BACnet", text: $draft.name)
-                EnergyPicker(title: "Protocol", selection: $draft.protocolCode, picks: EnergyScreens.protocols)
+                EnergyPicker(title: "Protocol", selection: $draft.protocolCode, picks: EnergyScreens.protocols(demo: demo))
                 EnergyPicker(title: "Gateway", selection: $draft.gateway, picks: gateways.map { EnergyScreens.Pick($0.id, $0.name) },
-                             blank: "None (simulator only)")
+                             blank: demo ? "None (simulator only)" : "Choose a gateway")
                 TextField("Address, such as 10.20.0.5:47808/1201", text: $draft.address)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -1323,6 +1324,10 @@ struct EnergyBillsView: View {
                 Text("Documents waiting to be keyed")
             } footer: {
                 Text("A person checks each one against the document and enters it, on the website.")
+            }
+            let papers: [RecordFile] = home.intake.compactMap { $0.file }
+            if !papers.isEmpty {
+                RecordFilesSection(files: papers, header: "Open a document")
             }
         }
         Section {

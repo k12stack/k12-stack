@@ -199,4 +199,56 @@ end $$;
 grant execute on function change_blackout(uuid, date, date, text, text), remove_blackout(uuid), propose_cancel_refund(text, numeric, text) to authenticated;
 -- ---------------------------------------------------------------- end of rentals
 
+-- ---------------------------------------------------------------- energy
+-- Energy      A submeter is not added on top of the meter above it, a unit is converted when it is known and said to be unknown when
+--             it isn't, and a building with no readings has no figure instead of zero.
+-- kBtu in one of a meter's units, or null when the unit isn't known. The numbers are ENERGY STAR Portfolio Manager's (Technical
+-- Reference: Thermal Energy Conversions, August 2015, U.S. values, read December 28, 2026). A Texas gas bill's Mcf is a thousand cubic feet.
+create function _energy_kbtu(p_commodity text, p_unit text) returns numeric language sql immutable set search_path = public, pg_temp as $$
+  select case
+    when u in ('kbtu', 'kbtus') then 1 when u in ('mmbtu', 'mmbtus') then 1000
+    when p_commodity in ('electricity', 'other') and u in ('kwh', 'kwhr', 'kwhrs', 'kilowatthour', 'kilowatthours') then 3.412
+    when p_commodity in ('electricity', 'other') and u in ('mwh', 'megawatthour', 'megawatthours') then 3412
+    when p_commodity in ('natural_gas', 'steam') and u in ('therm', 'therms', 'thm') then 100
+    when p_commodity = 'natural_gas' then case when u in ('dekatherm', 'dekatherms', 'decatherm', 'decatherms', 'dth', 'dt') then 1000 when u in ('cf', 'cuft', 'cubicfoot', 'cubicfeet') then 1.026
+      when u in ('ccf', 'hcf') then 102.6 when u in ('mcf', 'kcf') then 1026 when u in ('mmcf') then 1026000 end
+    when p_commodity = 'propane' then case when u in ('gal', 'gals', 'gallon', 'gallons') then 92 when u in ('cf', 'cuft', 'cubicfoot', 'cubicfeet') then 2.516 end
+    when p_commodity = 'steam' then case when u in ('lb', 'lbs', 'pound', 'pounds') then 1.194 when u in ('klb', 'klbs') then 1194 end
+    when p_commodity = 'chilled_water' and u in ('tonhour', 'tonhours', 'tonhr', 'tonhrs') then 12 end
+  from (select lower(regexp_replace(coalesce(p_unit, ''), '[^a-zA-Z]', '', 'g')) u) x
+$$;
+revoke all on function _energy_kbtu(text, text) from public, anon, authenticated;
+do $$ begin
+  perform pg_temp.swap('energy_command_center()', $x$  with tz as (select _energy_tz() z),$x$, $x$  with recursive tz as (select _energy_tz() z),
+       -- Each meter's own readings, once: the last 30 days and the 30 before
+       reads as (select r.meter, sum(r.value) filter (where r.at > now() - interval '30 days') v30, count(*) filter (where r.at > now() - interval '30 days') n30,
+                   sum(r.value) filter (where r.at <= now() - interval '30 days') p30, count(*) filter (where r.at <= now() - interval '30 days') pn30
+                   from meter_readings r where r.at > now() - interval '60 days' group by r.meter),
+       -- Every meter above a submeter. What a submeter reads is already in the one above it
+       above as (select m.id as meter, m.parent as up, 1 as d from meters m where m.parent is not null
+                 union all select k.meter, m.parent, k.d + 1 from above k join meters m on m.id = k.up where m.parent is not null and k.d < 6),$x$);
+  perform pg_temp.swap('energy_command_center()', $x$       use30 as (select a.commodity, m.unit, sum(r.value) v, count(*) n from meter_readings r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account where r.at > now() - interval '30 days' group by 1, 2),
+       prev30 as (select a.commodity, sum(r.value) v, count(*) n from meter_readings r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account where r.at > now() - interval '60 days' and r.at <= now() - interval '30 days' group by 1),
+       site_use as (select ms.site, a.commodity, sum(r.value * ms.share) v from meter_readings r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account join meter_sites ms on ms.meter = m.id
+                     where r.at > now() - interval '30 days' group by 1, 2),$x$,
+   $x$       use30 as (select a.commodity, m.unit, sum(r.v30) v, sum(r.n30) n from reads r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account where r.n30 > 0
+                    and not exists (select 1 from above k join reads u on u.meter = k.up and u.n30 > 0 join meters um on um.id = k.up join utility_accounts ua on ua.id = um.account and ua.commodity = a.commodity where k.meter = m.id) group by 1, 2),
+       prev30 as (select a.commodity, m.unit, sum(r.p30) v, sum(r.pn30) n from reads r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account where r.pn30 > 0
+                    and not exists (select 1 from above k join reads u on u.meter = k.up and u.pn30 > 0 join meters um on um.id = k.up join utility_accounts ua on ua.id = um.account and ua.commodity = a.commodity where k.meter = m.id) group by 1, 2),
+       -- A submeter counts for a building only where no meter above it covers that building
+       site_use as (select ms.site, a.commodity, m.unit, sum(r.v30 * ms.share) v, sum(r.v30 * ms.share * _energy_kbtu(a.commodity, m.unit)) kbtu, bool_and(_energy_kbtu(a.commodity, m.unit) is not null) known
+                      from reads r join meters m on m.id = r.meter join utility_accounts a on a.id = m.account join meter_sites ms on ms.meter = m.id
+                     where r.n30 > 0 and not exists (select 1 from above k join reads u on u.meter = k.up and u.n30 > 0 join meter_sites us on us.meter = k.up and us.site = ms.site where k.meter = m.id) group by 1, 2, 3),
+       site_energy as (select site, sum(kbtu) kbtu, string_agg(distinct unit || ' (' || replace(commodity, '_', ' ') || ')', ', ') filter (where not known) unknown from site_use where commodity <> 'water' group by site),$x$);
+  perform pg_temp.swap('energy_command_center()', $x$left join prev30 p on p.commodity = u.commodity)$x$, $x$left join prev30 p on p.commodity = u.commodity and p.unit = u.unit)$x$);
+  perform pg_temp.swap('energy_command_center()', $x$(select round(v) from site_use u where u.site = s.id and u.commodity = 'electricity')$x$, $x$(select round(sum(u.kbtu) / 3.412) from site_use u where u.site = s.id and u.commodity = 'electricity' and u.known)$x$);
+  perform pg_temp.swap('energy_command_center()', $x$'eui', case when s.floor_area_sqft > 0 then round(((select coalesce(sum(case u.commodity when 'electricity' then u.v * 3.412 when 'natural_gas' then u.v * 100 end), 0) from site_use u where u.site = s.id) * 365.0 / 30) / s.floor_area_sqft, 1) end,$x$,
+    $x$'eui', case when s.floor_area_sqft > 0 then (select round((u.kbtu * 365.0 / 30) / s.floor_area_sqft, 1) from site_energy u where u.site = s.id and u.unknown is null) end,
+                 'eui_why', case when coalesce(s.floor_area_sqft, 0) <= 0 then 'No floor area' else coalesce((select 'Unit not known: ' || u.unknown from site_energy u where u.site = s.id and u.unknown is not null),
+                              case when not exists (select 1 from site_energy u where u.site = s.id) then 'No readings in 30 days' end) end,$x$);
+  -- The simulator is the demo's own: the form offers it there and nowhere else
+  perform pg_temp.swap('energy_equipment_overview()', $x$'read_only', true,$x$, $x$'read_only', true, 'demo', demo_mode(),$x$);
+end $$;
+-- ---------------------------------------------------------------- end of energy
+
 select _hand_functions_to_app();

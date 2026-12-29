@@ -25,6 +25,10 @@ Phase 1 (0163) is the foundation and the command center.
 `meter_readings` (interval data with a quality flag), `energy_exceptions`.
 
 Hierarchy: district › campus (location record) › building (`energy_sites`) › utility account › meter › submeter.
+
+**Use is counted once (0783).** A submeter's readings are not added on top of the meter above it, for the district or for a building that
+meter covers. Energy per square foot converts each meter's own unit (`_energy_kbtu`, ENERGY STAR Portfolio Manager's August 2015 figures:
+kWh 3.412, therm 100, Ccf 102.6, Mcf of a thousand cubic feet 1,026). A unit it doesn't know, or no readings in 30 days, gives no figure and says why.
 Equipment joins in phase 3.
 
 ## Functions

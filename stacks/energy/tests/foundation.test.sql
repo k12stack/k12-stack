@@ -133,3 +133,27 @@ end $$;
 reset role;
 select t_ok(exists (select 1 from events where name = 'energy.exception.raised') and exists (select 1 from events where name = 'energy.bill.received'), 'Exceptions and bills are announced as events');
 select t_ok(exists (select 1 from audit_log where action = 'energy.setup' and outcome = 'Denied'), 'Refusals are logged');
+-- 0783: a submeter is inside the meter above it, a unit is converted when it is known, and nothing is guessed when it isn't
+reset role;
+select round(sum(value)) as main_use from meter_readings r join meters m on m.id = r.meter where m.meter_number in ('M-A', 'M-B', 'M-C') and r.at > now() - interval '30 days' \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'EVA', false);
+create temp table sub0 as select energy_command_center() as j;
+select t_ok(t_allowed(save_meter('E-1', 'M-A1', 'kWh', '[{"site":"Main building","share":1}]', 'Chiller submeter', 1, 60, 'manual', 'M-A')), 'The chiller submeter serves the main building');
+select t_ok(t_allowed(load_meter_readings('M-A1', (select jsonb_agg(jsonb_build_object('at', at, 'value', 15)) from shape))), 'and its readings load');
+select t_ok((select (u ->> 'last_30')::numeric = :main_use from jsonb_array_elements(energy_command_center() -> 'use') u where u ->> 'commodity' = 'electricity'), 'The district''s use is the same: the submeter is already in the main meter');
+select t_ok((select a.v = b.v from (select s ->> 'eui' v from sub0, jsonb_array_elements(j -> 'sites') s where s ->> 'name' = 'Main building') a, (select s ->> 'eui' v from jsonb_array_elements(energy_command_center() -> 'sites') s where s ->> 'name' = 'Main building') b),
+  'and so is the building''s energy per square foot');
+reset role;
+select t_ok(_energy_kbtu('natural_gas', 'Mcf') = 1026 and _energy_kbtu('natural_gas', 'CCF') = 102.6 and _energy_kbtu('natural_gas', 'therms') = 100 and _energy_kbtu('electricity', 'MWh') = 3412 and _energy_kbtu('natural_gas', 'units') is null, 'Gas in therms, Ccf and Mcf is converted, and an unknown unit is unknown');
+set role authenticated;
+select t_ok(t_allowed(save_utility_account('Gulf Coast Electric', 'G-1', 'natural_gas')) and t_allowed(save_meter('G-1', 'M-G', 'Mcf', '[{"site":"Main building","share":1}]', 'Boiler gas', 1, 60)), 'A gas meter in Mcf');
+select t_ok(t_allowed(load_meter_readings('M-G', (select jsonb_agg(jsonb_build_object('at', at, 'value', 0.1)) from shape where at > now() - interval '10 days'))), 'with ten days of readings');
+reset role;
+select round(((select sum(r.value) from meter_readings r join meters m on m.id = r.meter where m.meter_number = 'M-G') * 1026 * 365.0 / 30) / 82000, 1) as gas_eui \gset
+set role authenticated;
+select t_ok((select abs((b.v)::numeric - (a.v)::numeric - :gas_eui) <= 0.1 from (select s ->> 'eui' v from sub0, jsonb_array_elements(j -> 'sites') s where s ->> 'name' = 'Main building') a, (select s ->> 'eui' v from jsonb_array_elements(energy_command_center() -> 'sites') s where s ->> 'name' = 'Main building') b),
+  'adds 1,026 kBtu for each Mcf, not 100');
+select t_ok(t_allowed(save_meter('G-1', 'M-G', 'dials', '[{"site":"Main building","share":1}]', 'Boiler gas', 1, 60)), 'The unit is changed to one nobody knows');
+select t_ok((select s ->> 'eui' is null and s ->> 'eui_why' = 'Unit not known: dials (natural gas)' from jsonb_array_elements(energy_command_center() -> 'sites') s where s ->> 'name' = 'Main building'), 'and the building says the unit is not known instead of a wrong figure');
+select t_ok((energy_equipment_overview() ->> 'demo')::boolean = false, 'A real district is not offered the simulator');

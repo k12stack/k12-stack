@@ -27,7 +27,7 @@ final class EnergyScreensTests: XCTestCase {
         "severity": "Low", "est_monthly_cost": 187, "confidence": 0.5, "priority": 12, "status": "Acknowledged", "sample": false,
         "site": "Lakeview Middle (demo)", "assigned_to": "Jordan Vale", "evidence": {"actual": 187.40}}],
      "sites": [{"id": "s1", "label": "Founders High (demo)", "open": 3, "worst": 67, "at_risk": 4980, "eui": 40.4, "cost_per_sqft": 1.13},
-               {"id": "s2", "label": "Pecan Grove Elementary (demo)", "open": 0, "worst": null, "at_risk": 0, "eui": null}]}
+               {"id": "s2", "label": "Pecan Grove Elementary (demo)", "open": 0, "worst": null, "at_risk": 0, "eui": null, "eui_why": "Unit not known: dials (natural gas)"}]}
     """#
 
     func testTheCommandCenterReadsAsTheWebsiteDoes() {
@@ -73,7 +73,9 @@ final class EnergyScreensTests: XCTestCase {
         XCTAssertEqual(home.sites[0].openWords, "3 open items · about $4,980 a month (estimate)")
         XCTAssertEqual(home.sites[0].useWords, "40.4 kBtu per sq ft a year · $1.13 per sq ft")
         XCTAssertEqual(home.sites[1].openWords, "Nothing open")
-        XCTAssertEqual(home.sites[1].useWords, "No floor area")
+        XCTAssertEqual(home.sites[1].useWords, "Unit not known: dials (natural gas)")
+        XCTAssertEqual(EnergyScreens.protocols(demo: false).map(\.value), ["bacnet_ip", "modbus_tcp", "mqtt"], "a real district is not offered the simulator")
+        XCTAssertEqual(EnergyScreens.protocols(demo: true).last?.value, "simulator")
         XCTAssertEqual(home.sites[1].tone, "ok")
     }
 
@@ -186,7 +188,7 @@ final class EnergyScreensTests: XCTestCase {
 
         var connection = EnergyScreens.ConnectionDraft()
         connection.name = "Founders BACnet"
-        XCTAssertEqual(connection.problem, "Choose the gateway that reads it. Only a simulator needs none.")
+        XCTAssertEqual(connection.problem, "Choose the gateway that reads it.")
         connection.protocolCode = "simulator"
         XCTAssertNotNil(connection.args)
         connection.poll = "10"

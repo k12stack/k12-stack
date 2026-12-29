@@ -16,6 +16,7 @@ const KIND = { overnight: 'Overnight use', weekend: 'Weekend use', missing_data:
   equip_no_data: 'Equipment silent', equip_after_hours: 'Running overnight', simultaneous_heat_cool: 'Heating and cooling', zone_off_setpoint: 'Off setpoint', sensor_stuck: 'Stuck sensor', over_budget: 'Over budget', drift: 'Creeping up' };
 const SEV = { Critical: 'bad', High: 'bad', Medium: 'warn', Low: '' };
 const SAMPLE = pill('Sample data', 'warn');
+const seeIt = i => i.storage_path ? ' <button type="button" class="ghost sm" id="seebill">Open the document</button>' : '';
 const sampleNote = 'These meters and bills come from a simulator, not from a utility or a building. They are sample data.';
 
 // One meter's load by hour. Hours with no reading are drawn as a gap and named; they are never joined up or shown as zero.
@@ -79,11 +80,11 @@ const pages = {
             <div class="small"><b>Likely cause:</b> ${esc(x.likely_cause || 'Not known')} <b>Next step:</b> ${esc(x.recommended_action || '')}</div>
             <div class="small muted">${esc(x.site || 'District')}${x.meter ? ' · meter ' + esc(x.meter) : ''}${x.equipment ? ' · ' + esc(x.equipment) : ''} · ${x.est_monthly_cost != null ? (x.evidence?.actual ? esc(money(x.est_monthly_cost)) + ' billed' : 'about ' + esc(money(x.est_monthly_cost)) + ' a month (estimate)') : 'cost not estimated'} · confidence ${Math.round(x.confidence * 100)}%${x.assigned_to ? ' · with ' + esc(x.assigned_to) : ''}</div></div>
           <div class="excact"><button class="sm" data-ev="${esc(x.id)}">Evidence</button>${o.can_work ? `${x.status === 'Open' ? ` <button class="sm" data-ack="${esc(x.id)}">Acknowledge</button>` : ''} <button class="sm primary" data-close="${esc(x.id)}">Close</button>` : ''}</div></div>`).join('')
-          : '<p class="muted">Nothing needs attention. The checks run every hour.</p>')) +
+          : `<p class="muted">Nothing is open from the last check. ${o.can_run ? 'Press Run the checks now to look again.' : 'Energy Management runs the checks.'}</p>`)) +
       card('Campuses', `<div class="tiles">${(o.sites || []).map(s => `<a class="tile ${s.worst >= 60 ? 'thigh' : s.open ? 'topen' : ''}" href="#/energy/command-center?site=${encodeURIComponent(s.label)}">
           <b>${esc(s.label)}</b><span>${s.open ? `${s.open} open · ${+s.at_risk ? 'about ' + esc(money(s.at_risk)) + ' a month (estimate)' : 'cost not estimated'}` : 'Nothing open'}</span>
-          <span class="small">${s.eui != null ? `${esc(s.eui)} kBtu per sq ft a year` : 'No floor area'}${s.cost_per_sqft != null ? ` · ${esc(money(s.cost_per_sqft, true))} per sq ft` : ''}</span></a>`).join('') || '<p class="muted">No sites set up yet. Add them on Accounts and meters.</p>'}</div>
-        <p class="small muted">Energy use per square foot is the last 30 days of interval data, scaled to a year. Colour follows the highest-priority open item; the words say the same.</p>`) +
+          <span class="small">${s.eui != null ? `${esc(s.eui)} kBtu per sq ft a year` : esc(s.eui_why || 'No floor area')}${s.cost_per_sqft != null ? ` · ${esc(money(s.cost_per_sqft, true))} per sq ft` : ''}</span></a>`).join('') || '<p class="muted">No sites set up yet. Add them on Accounts and meters.</p>'}</div>
+        <p class="small muted">Energy use per square foot is the last 30 days of interval data, scaled to a year. A submeter is not added on top of the meter above it. Colour follows the highest-priority open item; the words say the same.</p>`) +
       card('Cost by utility, last 12 months', table(o.cost_by_commodity || [], [{ h: 'Utility', v: c => commodity(c.commodity) }, { h: 'Cost', num: true, html: c => go('bills', esc(money(c.cost))) },
         { h: 'Share', html: c => share(c.cost, o.cost_12m, 101) }], { empty: 'No bills entered yet.', search: false }));
     bind('#run', 'click', () => act('run_energy_detectors', {}, r => `Checked. ${r.raised_or_refreshed} item${r.raised_or_refreshed === 1 ? '' : 's'} open or refreshed.`));
@@ -163,7 +164,7 @@ const pages = {
         { label: 'Entered in 30 days', value: go('bills', esc(money(o.month?.amount))), sub: `${o.month?.received ?? 0} bills` }]) +
       (intake.length ? `<div id="intake">${card('Documents waiting to be keyed', table(intake, [{ h: 'Document', html: i => `<b>${esc(i.file_name || i.document)}</b><div class="small muted">Received ${esc(day(i.received_at))}${i.received_by ? ' by ' + esc(i.received_by) : ''}</div>` },
         { h: 'Fields', html: i => i.proposed_by === 'agent' ? pill('Proposed by the agent', 'warn') + ' <span class="small">Check every field against the document.</span>' : i.proposed_by ? 'Started by a person' : 'Not started' },
-        { h: '', html: i => o.can_enter ? `<button class="sm primary" data-key="${esc(i.id)}">Check and enter</button> <button class="sm" data-rej="${esc(i.id)}">Not a bill</button>` : '' }], { search: false }))}</div>` : '') +
+        { h: '', html: i => `${i.storage_path ? `<button class="sm" data-open="${esc(i.id)}" aria-label="Open ${esc(i.file_name || i.document)}">Open</button> ` : '<span class="small muted">No copy of the file is stored.</span> '}` + (o.can_enter ? `<button class="sm primary" data-key="${esc(i.id)}">Check and enter</button> <button class="sm" data-rej="${esc(i.id)}">Not a bill</button>` : '') }], { search: false }))}</div>` : '') +
       `<div id="expected">${card('When each bill is expected', table(expected, [{ h: 'Account', html: e => `<b>${esc(e.account_number)}</b><div class="small muted">${esc(e.provider)}</div>` }, { h: 'Utility', v: e => commodity(e.commodity) },
         { h: 'Last bill ends', v: e => day(e.last_bill_ends) }, { h: 'Billed about every', v: e => `${e.cycle_days} days` }, { h: 'Next expected by', v: e => day(e.expected_by) },
         { h: 'Status', html: e => (+e.days_late > 0 ? pill(`${e.days_late} days late`, 'bad') : pill('On time', 'ok')) + (e.sample ? ' ' + SAMPLE : '') }], { empty: 'Enter one bill for an account and its next one is watched for.' }))}</div>` +
@@ -191,11 +192,14 @@ const pages = {
     bind('#up', 'click', () => formDialog('Upload a bill', [{ name: 'file', label: 'The bill (PDF or image)', type: 'file', accept: 'application/pdf,image/*', required: true, full: true }], 'Upload',
       async f => { try { const d = await fileDocument(f.file, { title: f.file.name, kind: 'utility_bill' }); await act('receive_bill_document', { p_document: d.id, p_file_name: f.file.name }, 'Received. It is waiting to be keyed.'); } catch (e) { toast(e.message, 'bad'); } },
       'The document is filed once. The same file a second time is refused, so a bill is not entered twice.'));
+    const openBill = async i => (await import('../shared-screen.js')).openFile({ path: i.storage_path });
+    bind('[data-open]', 'click', (e, b) => openBill(intake.find(x => x.id === b.dataset.open)));
     bind('[data-key]', 'click', (e, b) => { const i = intake.find(x => x.id === b.dataset.key);
       formDialog(`Check and enter: ${i.file_name || i.document}`, billFields(i.proposed || {}), 'Confirm and enter',
         f => act('confirm_bill_intake', { p_intake: i.id, p_fields: { account_number: f.account_number, invoice_number: f.invoice_number, period_start: f.period_start, period_end: f.period_end, amount: f.amount, usage: f.usage, demand: f.demand,
           due_on: f.due_on, estimated_read: !!f.est, lines: i.proposed?.lines || [] } }, r => +r.findings ? `Bill entered. ${r.findings} thing${+r.findings === 1 ? '' : 's'} to look at.` : 'Bill entered. Nothing unusual found.'),
-        i.proposed_by === 'agent' ? 'These values were proposed by the agent from the document. You are confirming them: check each one.' : 'Key the values from the document.'); });
+        i.proposed_by === 'agent' ? 'These values were proposed by the agent from the document. You are confirming them: check each one.' + seeIt(i) : 'Key the values from the document.' + seeIt(i));
+      bind('#seebill', 'click', () => openBill(i)); });
     bind('[data-rej]', 'click', (e, b) => formDialog('Not a bill', [{ name: 'note', label: 'Why', type: 'textarea', required: true, full: true }], 'Reject', f => act('reject_bill_intake', { p_intake: b.dataset.rej, p_note: f.note }, 'Rejected')));
     bind('[data-find]', 'click', (e, x) => { const b = bill(x.dataset.find);
       openDialog(`Checks on ${b.account_number}, ${day(b.period_start)} to ${day(b.period_end)}`, table(b.findings, [{ h: 'Finding', html: f => `<b>${esc(f.title)}</b><div class="small">${esc(f.description)}</div>` },
@@ -267,12 +271,12 @@ const pages = {
       'A gateway is a small program the district runs on its own network. The cloud never reaches into a building.'));
     bind('[data-revoke]', 'click', (e, b) => formDialog('Remove this gateway', [], 'Remove', () => act('revoke_energy_gateway', { p_id: b.dataset.revoke }, 'Removed. Its connections are switched off.'), 'It will be refused from now on. Readings already received are kept.'));
     bind('#nc', 'click', () => formDialog('Add a connection', [{ name: 'name', label: 'Name', required: true, placeholder: 'Founders High BACnet' },
-      { name: 'protocol', label: 'Protocol', type: 'select', options: [{ value: 'bacnet_ip', label: 'BACnet/IP' }, { value: 'modbus_tcp', label: 'Modbus TCP' }, { value: 'mqtt', label: 'MQTT' }, { value: 'simulator', label: 'Simulator (sample data)' }] },
-      { name: 'gateway', label: 'Gateway', type: 'select', blank: 'None (simulator only)', options: gws.filter(g => !g.revoked).map(g => ({ value: g.id, label: g.name })) },
+      { name: 'protocol', label: 'Protocol', type: 'select', options: [{ value: 'bacnet_ip', label: 'BACnet/IP' }, { value: 'modbus_tcp', label: 'Modbus TCP' }, { value: 'mqtt', label: 'MQTT' }, ...(o.demo ? [{ value: 'simulator', label: 'Simulator (sample data)' }] : [])] },
+      { name: 'gateway', label: 'Gateway', type: 'select', blank: o.demo ? 'None (simulator only)' : 'Choose a gateway', options: gws.filter(g => !g.revoked).map(g => ({ value: g.id, label: g.name })) },
       { name: 'address', label: 'Address', full: true, help: 'BACnet: 10.20.0.5:47808/1201. Modbus: 10.20.0.9:502/1;i:0,h:100. MQTT: 10.20.0.12:1883;bldg/#. No passwords: they stay on the gateway.' },
       { name: 'poll', label: 'Read every (seconds)', type: 'number', value: 300, min: 30 }], 'Save',
       f => act('save_energy_connection', { p_name: f.name, p_protocol: f.protocol, p_gateway: f.gateway || null, p_address: f.address || null, p_poll_seconds: +f.poll || 300 }, 'Connection saved'),
-      'A simulator connection makes sample data and is labelled that way everywhere.'));
+      o.demo ? 'A simulator connection makes sample data and is labelled that way everywhere.' : gws.some(g => !g.revoked) ? '' : 'Add a gateway first. A connection is read by one.'));
     bind('#ne', 'click', () => formDialog('Add equipment', [{ name: 'site', label: 'Building', type: 'select', options: (o.sites || []).map(s => ({ value: s.name + '|' + s.location_key, label: s.label })) },
       { name: 'name', label: 'Name', required: true, placeholder: 'RTU-3' }, { name: 'type', label: 'Kind', type: 'select', options: o.types || [] },
       { name: 'serves', label: 'What it serves', placeholder: 'Rooms 101 to 118' }, { name: 'asset', label: 'Asset key', help: 'Optional. The asset record Work Order keeps for it.' }], 'Save',
