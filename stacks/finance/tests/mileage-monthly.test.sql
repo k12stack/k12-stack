@@ -51,9 +51,10 @@ insert into expense_reports (traveler, account, mileage_month)
 select (case when extract(day from (:'today'::date)) >= 3 then 1 else 0 end) as due \gset
 select t_ok(submit_tracked_mileage_all() = :due, 'On or after the 3rd, last month''s report is sent');
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
--- The rest of the file needs it sent, whatever today is.
-update expense_reports set mileage_month = (date_trunc('month', (:'today'::date)) - interval '2 month')::date where id = :'er';
-update expense_lines set on_date = (date_trunc('month', (:'today'::date)) - interval '2 month')::date + 4 where report = :'er';
+-- The rest of the file needs it sent, whatever today is: the latest month whose day has come (0816; older ones wait for the person).
+select _tracked_mileage_due_month(:'today'::date) as due_month \gset
+update expense_reports set mileage_month = :'due_month' where id = :'er';
+update expense_lines set on_date = :'due_month'::date + 4 where report = :'er';
 select submit_tracked_mileage_all() >= 0;
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 select t_ok((select status = 'Submitted' and submitted_at is not null from expense_reports where id = :'er'), 'It is Submitted, as if Tom had sent it');
@@ -90,7 +91,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'TOM', false);
 select log_tracked_mileage((:'today'::date) - 1, 12, 'Warehouse run') ->> 'report' as er2 \gset
 reset role;
-update expense_reports set mileage_month = (date_trunc('month', (:'today'::date)) - interval '2 month')::date where id = :'er2';
+update expense_reports set mileage_month = :'due_month' where id = :'er2';
 select submit_tracked_mileage_all() >= 0;
 select set_config('k12.org', 'a0000000-0000-0000-0000-000000000001', false);
 set role authenticated;

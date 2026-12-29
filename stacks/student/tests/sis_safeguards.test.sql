@@ -167,6 +167,11 @@ select t_ok(t_allowed(open_sis_access_review(current_date + 1)), 'The Director o
 select t_ok(not t_allowed(confirm_sis_access((select id from sis_access_reviews), :'STUD', 'sis.export')), 'Nobody confirms their own access');
 select t_ok(t_allowed(confirm_sis_access((select id from sis_access_reviews), :'PRIN', 'sis.export')), 'They confirm the principal''s export permission');
 reset role;
+-- Nobody's access ends at a review nobody was warned about (0816): the first look says so and gives 14 more days.
+update sis_access_reviews set due = current_date - 1;
+select close_sis_access_reviews() as first \gset
+select t_ok(:first = 0 and (select closed_at is null and due > current_date from sis_access_reviews)
+            and (select count(*) from notifications where topic = 'student.access_review' and person = :'STUD') = 1, 'Past its date with nobody warned, the review waits and its opener is told');
 update sis_access_reviews set due = current_date - 1;
 select t_ok(close_sis_access_reviews() > 0, 'Past its due date the review closes');
 select t_ok(has_capability(:'PRIN', 'sis.export') and not has_capability(:'PRIN', 'sis.reveal'), 'Confirmed access stays; unconfirmed access lapses');
