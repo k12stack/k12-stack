@@ -109,7 +109,7 @@ final class CloseoutsTransfersTeamsTests: XCTestCase {
          "teams": [{"id": "t1", "name": "Runing club", "sport": "Running", "campus": "Riverbend", "campus_id": "c1", "year": "2026-27", "year_id": "y1", "status": "Active", "season_on": "2027-02-01", "coaches": [], "players": 3, "ready": 1}]}
         """#))
         guard let team = a.teams.first, let form = a.forms.first else { return XCTFail("the screen does not read") }
-        let closed = step(StudentRecordsScreens.changeTeamForm(team), ["sport": "Running", "name": "Running club", "status": "Closed"])
+        let closed = step(StudentRecordsScreens.changeTeamForm(team), ["sport": "Running", "name": "Running club", "status": "Closed", "season": ""])
         XCTAssertEqual(closed?.call, .save_athletic_team)
         XCTAssertEqual(closed?.args["p_id"]?.string, "t1")
         XCTAssertEqual(closed?.args["p_campus"]?.string, "c1")
