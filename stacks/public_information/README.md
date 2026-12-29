@@ -58,6 +58,8 @@ Phase 4 (0177) is what the office asks of each department and what each departme
   its law. It never makes one up.
 - **A visitor sees one request.** The public page shows where a request stands only to whoever holds its number and its follow code. A link to records opens only
   with a code sent to the requestor's email.
+- **The iPhone app** has the request page too (District pages, Public information requests, 0787): file a request, keep its number and follow code, and look up where it
+  stands. The records themselves open on the website, from the emailed link.
 - No model is used in this phase. The browser reads server functions, never a request table.
 
 ## Data (0174)

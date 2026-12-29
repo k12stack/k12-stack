@@ -75,10 +75,10 @@ struct SettingsView: View {
                         NavigationLink {
                             PortalHomeView()
                         } label: {
-                            Label("The district's Board pages", systemImage: "building.columns")
+                            Label("The district's public pages", systemImage: "building.columns")
                         }
                     } footer: {
-                        Text("What families, trustees and the public see: adopted policy, grievances and the trustee portal.")
+                        Text("What families, trustees and the public see: Board meetings, adopted policy, grievances, the trustee portal and public information requests.")
                     }
 
                     Section {

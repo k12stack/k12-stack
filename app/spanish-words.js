@@ -594,6 +594,15 @@ Agenda	Agenda
 Minutes, approved {d}	Actas, aprobadas el {d}
 Minutes are posted after the Board approves them.	Las actas se publican después de que la Mesa Directiva las aprueba.
 No agenda has been published yet.	Todavía no se ha publicado ninguna agenda.
+The district hasn't chosen where to publish Board agendas and minutes. Ask its Board office.	El distrito no ha elegido dónde publicar las agendas y actas de la Mesa Directiva. Pregunte en su oficina.
+The district keeps its agendas, minutes and recordings on its own website.	El distrito tiene sus agendas, actas y grabaciones en su propio sitio web.
+On the district's website	En el sitio web del distrito
+Board page	Página de la Mesa Directiva
+Meetings	Reuniones
+Minutes	Actas
+Minutes posted	Actas publicadas
+Recordings	Grabaciones
+Open the recording	Abrir la grabación
 Policies	Políticas
 Grievance	Quejas
 That page isn't here	Esa página no está aquí

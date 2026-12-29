@@ -161,6 +161,7 @@ above, or the counsel a district names; executive: a chief or the superintendent
   person filed as online. Never a draft, a packet, a question, a closed record or a caption. The district chooses where it lives with
   `governance_public_mode`: `portal` (here), `link` (to the address in `governance_public_url`, https only), or `unconfirmed` (the
   default: closed, and the command center asks for the choice). Decision G6 is the owner's; the default makes no choice for the district.
+  The iPhone app has the same page (District pages, Board meetings), from `public_board_screen`, which reads `public_board` (0787).
 - **An agenda that changes after the packet went out.** The packet stays what it was. Trustees and staff are told it is out of
   date (`agenda_changed`); a person withdraws it or publishes a new one.
 - **Who can read the staff screens.** The five staff reads answer only to `governance.view` (Board Services, chiefs and the

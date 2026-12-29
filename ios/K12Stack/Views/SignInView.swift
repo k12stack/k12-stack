@@ -72,12 +72,12 @@ struct SignInView: View {
                         NavigationLink {
                             PortalHomeView()
                         } label: {
-                            Label("Board policies, grievances and trustees", systemImage: "building.columns")
+                            Label("Board meetings, policies and records", systemImage: "building.columns")
                         }
                     } header: {
                         Text("Families, trustees and the public")
                     } footer: {
-                        Text("Read the policies the Board adopted, file a grievance or follow yours, or open the packet for the next meeting. No staff account is needed.")
+                        Text("Read the Board's agendas and policies, ask for the district's records, file a grievance or follow yours, or open the packet for the next meeting. No staff account is needed.")
                     }
                     if !model.demoPeople.isEmpty {
                         Section {
