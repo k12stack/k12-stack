@@ -106,7 +106,7 @@ final class CloseoutsTransfersTeamsTests: XCTestCase {
         let a = StudentRecordsScreens.AthleticsScreen(json: json(#"""
         {"allowed": true, "can_manage": true, "physical_days": 365, "campuses": [], "years": [],
          "forms": [{"key": "travel_card", "label": "Travel card", "days": 0, "active": true}, {"key": "old", "label": "Old form", "days": 30, "active": false}],
-         "teams": [{"id": "t1", "name": "Runing club", "sport": "Running", "campus": "Riverbend", "campus_id": "c1", "year": "2026-27", "year_id": "y1", "status": "Active", "coaches": [], "players": 3, "ready": 1}]}
+         "teams": [{"id": "t1", "name": "Runing club", "sport": "Running", "campus": "Riverbend", "campus_id": "c1", "year": "2026-27", "year_id": "y1", "status": "Active", "season_on": "2027-02-01", "coaches": [], "players": 3, "ready": 1}]}
         """#))
         guard let team = a.teams.first, let form = a.forms.first else { return XCTFail("the screen does not read") }
         let closed = step(StudentRecordsScreens.changeTeamForm(team), ["sport": "Running", "name": "Running club", "status": "Closed"])
@@ -115,6 +115,11 @@ final class CloseoutsTransfersTeamsTests: XCTestCase {
         XCTAssertEqual(closed?.args["p_campus"]?.string, "c1")
         XCTAssertEqual(closed?.args["p_year"]?.string, "y1")
         XCTAssertEqual(closed?.args["p_status"]?.string, "Closed")
+        XCTAssertEqual(closed?.args["p_season"]?.string, "", "a day left empty is taken off the team")
+        XCTAssertEqual(team.seasonOn, "2027-02-01")
+        XCTAssertTrue(team.line.contains("season starts"))
+        let moved = step(StudentRecordsScreens.changeTeamForm(team), ["sport": "Running", "name": "Running club", "status": "Active", "season": "2027-02-08"])
+        XCTAssertEqual(moved?.args["p_season"]?.string, "2027-02-08")
         XCTAssertEqual(a.forms.map(\.line), ["No end set", "Counts for 30 days · no longer asked for"])
         let retired = step(StudentRecordsScreens.changeAthleticForm(form), ["label": "Travel card", "days": "0", "active": "No longer"])
         XCTAssertEqual(retired?.args["p_key"]?.string, "travel_card")

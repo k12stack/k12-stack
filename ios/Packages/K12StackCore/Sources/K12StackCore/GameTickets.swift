@@ -84,6 +84,8 @@ public enum GameTickets {
     public struct Ticket: Sendable, Equatable, Identifiable, Hashable {
         public var id: String
         public var holder: String
+        /// Where to say the event moved or was cancelled, if the holder gave one.
+        public var email: String?
         public var kind: String
         public var serial: String
         public var issuedAt: Date?
@@ -95,6 +97,7 @@ public enum GameTickets {
             guard let id = json["id"]?.text, !id.isEmpty else { return nil }
             self.id = id
             holder = json["holder"]?.string ?? ""
+            email = GameTickets.filled(json["email"]?.string)
             kind = json["kind"]?.string ?? "Comp"
             serial = json["serial"]?.string ?? ""
             issuedAt = GameTickets.date(json["issued_at"]?.string)
@@ -312,11 +315,25 @@ public enum GameTickets {
         .object(["p_id": .string(id)])
     }
 
-    /// ticket_issue's arguments: a holder's name and 1 to 20 tickets.
-    public static func issueArgs(event: String, holder: String, count: Int) -> JSONValue? {
+    /// Said under the email box.
+    public static let emailHelp = "The email is optional. It is used only to say that the event moved or is cancelled."
+
+    /// ticket_issue's arguments: a holder's name and 1 to 20 tickets, and an email if they gave one.
+    public static func issueArgs(event: String, holder: String, count: Int, email: String = "") -> JSONValue? {
         let name = holder.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !event.isEmpty, name.count >= 2, (1...maxAtOnce).contains(count) else { return nil }
-        return .object(["p_event": .string(event), "p_holder": .string(name), "p_count": .number(Double(count))])
+        var args: [String: JSONValue] = ["p_event": .string(event), "p_holder": .string(name), "p_count": .number(Double(count))]
+        if !mail.isEmpty { args["p_email"] = .string(mail) }
+        return .object(args)
+    }
+
+    /// " 2 people with tickets will get an email.", or nothing when nobody does.
+    public static func toldWords(_ reply: JSONValue) -> String {
+        let told = Int(reply["told"]?.number ?? 0)
+        if told < 1 { return "" }
+        let who: String = told == 1 ? "1 person" : "\(told) people"
+        return " \(who) with tickets will get an email."
     }
 
     /// ticket_void's arguments: why, in a few words.

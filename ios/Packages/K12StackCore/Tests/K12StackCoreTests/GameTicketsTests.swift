@@ -160,6 +160,10 @@ final class GameTicketsTests: XCTestCase {
         XCTAssertNil(GameTickets.issueArgs(event: "e1", holder: "Garcia family", count: 21))
         let issue = GameTickets.issueArgs(event: "e1", holder: " Garcia family ", count: 2)
         XCTAssertEqual(issue, .object(["p_event": .string("e1"), "p_holder": .string("Garcia family"), "p_count": .number(2)]))
+        let mailed = GameTickets.issueArgs(event: "e1", holder: "Garcia family", count: 2, email: " garcia@example.org ")
+        XCTAssertEqual(mailed?["p_email"]?.string, "garcia@example.org")
+        XCTAssertEqual(GameTickets.toldWords(json(#"{"allowed": true, "told": 2}"#)), " 2 people with tickets will get an email.")
+        XCTAssertEqual(GameTickets.toldWords(json(#"{"allowed": true, "told": 0}"#)), "")
         XCTAssertNil(GameTickets.voidArgs(ticket: "t1", reason: "no"))
         XCTAssertEqual(GameTickets.voidArgs(ticket: "t1", reason: " Family can't come "),
                        .object(["p_ticket": .string("t1"), "p_reason": .string("Family can't come")]))

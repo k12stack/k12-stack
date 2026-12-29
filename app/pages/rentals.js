@@ -196,8 +196,8 @@ const pages = {
       { name: 'capacity', label: 'Seats', type: 'number', required: true, value: e.capacity || '', min: 1 },
       ...(e.id ? [{ name: 'status', label: 'Status', type: 'select', options: ['Open', 'Closed', 'Cancelled'], value: e.status }] : []),
       { name: 'note', label: 'Note on the pass', value: e.note || '', placeholder: 'Clear bag rule at every gate.' }],
-      'Save', f => act('ticket_event_save', { p_fields: { ...f, id: e.id || '', starts_at: districtIso(`${f.d}T${f.t}`) } }, 'Event saved'),
-      'Tickets here are handed out at no charge. Selling tickets waits until the district chooses its payment account.');
+      'Save', f => act('ticket_event_save', { p_fields: { ...f, id: e.id || '', starts_at: districtIso(`${f.d}T${f.t}`) } }, r => r.told ? `Event saved. ${r.told === 1 ? '1 person' : `${r.told} people`} with tickets will get an email.` : 'Event saved'),
+      `${e.id ? 'When the day, time, place or status changes, people who gave an email with their tickets are told. ' : ''}Tickets here are handed out at no charge. Selling tickets waits until the district chooses its payment account.`);
     main().innerHTML = head('Game tickets', 'Tickets for district events. Each one lets one person in once; the phone app adds it to Apple Wallet.',
         (L.can_manage ? '<button class="primary" id="new">New event</button> ' : '') + '<button class="ghost" id="scan">Check a code</button>') +
       table(L.events || [], [{ h: 'When', v: e => when(e.starts_at) }, { h: 'Event', html: e => `<b>${esc(e.title)}</b><div class="small muted">${esc(strip(e.campus_name))} · ${esc(e.venue)}</div>` },
@@ -213,14 +213,15 @@ const pages = {
       const e = E.event || {};
       openDialog(e.title, `<p class="muted">${esc(when(e.starts_at))} · ${esc(strip(e.campus_name))}, ${esc(e.venue)} · ${e.issued} of ${e.capacity} out, ${e.scanned} in</p>` +
         (E.can_manage ? `<p><button class="primary sm" id="give">Hand out tickets</button> <button class="ghost sm" id="edit">Change the event</button></p>` +
-          table(E.tickets || [], [{ h: 'Holder', k: 'holder' }, { h: 'Code', html: t => `<code>${esc(t.serial)}</code>` }, { h: 'Kind', k: 'kind' },
+          table(E.tickets || [], [{ h: 'Holder', html: t => `${esc(t.holder)}${t.email ? `<div class="small muted">${esc(t.email)}</div>` : ''}` }, { h: 'Code', html: t => `<code>${esc(t.serial)}</code>` }, { h: 'Kind', k: 'kind' },
             { h: 'Status', html: t => t.voided ? status('Voided') + `<div class="small muted">${esc(t.void_reason || '')}</div>` : t.scanned_at ? status('Completed') + ` <span class="small muted">in ${esc(when(t.scanned_at))}</span>` : status('Active') },
             { h: '', html: t => !t.voided && t.kind === 'Comp' ? `<button class="ghost sm" data-void="${t.id}">Void</button>` : '' }], { empty: 'No tickets out yet.' }) : ''),
         () => {
           bind('#edit', 'click', () => eventForm(e));
           bind('#give', 'click', () => formDialog('Hand out tickets', [{ name: 'h', label: 'Whose tickets', required: true, placeholder: 'Garcia family' },
-            { name: 'n', label: 'How many', type: 'number', value: '2', min: 1, max: 20 }], 'Hand out',
-            f => act('ticket_issue', { p_event: e.id, p_holder: f.h, p_count: +f.n }, r => `${r.tickets.length} ticket${r.tickets.length === 1 ? '' : 's'} handed out. The phone app adds them to Apple Wallet.`)));
+            { name: 'n', label: 'How many', type: 'number', value: '2', min: 1, max: 20 },
+            { name: 'm', label: 'Email (optional)', type: 'email', full: true, help: 'Used only to say that the event moved or is cancelled.' }], 'Hand out',
+            f => act('ticket_issue', { p_event: e.id, p_holder: f.h, p_count: +f.n, p_email: f.m || null }, r => `${r.tickets.length} ticket${r.tickets.length === 1 ? '' : 's'} handed out. The phone app adds them to Apple Wallet.`)));
           bind('[data-void]', 'click', (_, v) => formDialog('Void this ticket', [{ name: 'r', label: 'Why', required: true, placeholder: 'Family can’t come' }], 'Void',
             f => act('ticket_void', { p_ticket: v.dataset.void, p_reason: f.r }, 'Ticket voided')));
         });

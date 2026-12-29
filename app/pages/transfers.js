@@ -59,6 +59,7 @@ async function openTransfer(id, again) {
 // ---------------------------------------------------------------- Athletics
 const STATE = { 'On file': 'ok', Missing: 'bad', Expired: 'bad' }, GRADES = { Yes: 'ok', No: 'bad', 'Not known': 'warn' };
 const NOT_STATE = 'This is the district’s own checklist, not a ruling. State athletic rules are not read here: UNVERIFIED — LEGAL REVIEW REQUIRED.';
+const SEASON = v => ({ name: 'w', label: 'First day of the season', type: 'date', value: v || '', help: 'Families hear by email in the days before it if a form is missing. Leave it empty for no email.' });
 let openTeam = null;
 
 async function athleticsPage() {
@@ -66,7 +67,7 @@ async function athleticsPage() {
   const teams = list(r.teams), again = athleticsPage;
   main().innerHTML = head('Athletics', `Teams, who is on them, and what is on file for each student. ${NOT_STATE}`, r.can_manage ? '<button class="ghost" id="nform">Add a form</button> <button class="primary" id="nteam">Add a team</button>' : '') +
     (r.can_manage && !r.physical_days ? '<div class="notice">The district hasn’t said how many days a physical counts for, so none is ever shown as out of date. Student Services sets it on <a href="#/student_records/settings">Settings, Athletics</a>.</div>' : '') +
-    card('Teams', table(teams, [{ h: 'Team', html: t => `<b>${esc(t.name)}</b><div class="small muted">${esc(t.sport)} · ${esc(t.campus)}</div>` }, { h: 'School year', v: t => t.year }, { h: 'Coaches', v: t => list(t.coaches).join(', ') || 'None yet' },
+    card('Teams', table(teams, [{ h: 'Team', html: t => `<b>${esc(t.name)}</b><div class="small muted">${esc(t.sport)} · ${esc(t.campus)}</div>` }, { h: 'School year', html: t => esc(t.year) + (t.season_on ? `<div class="small muted">Starts ${esc(day(t.season_on))}</div>` : '') }, { h: 'Coaches', v: t => list(t.coaches).join(', ') || 'None yet' },
       { h: 'Students', num: true, v: t => t.players }, { h: 'Checklist complete', html: t => pill(`${t.ready} of ${t.players}`, t.ready === t.players ? 'ok' : 'warn') }, { h: 'Status', html: t => status(t.status) },
       { h: '', html: t => `<button class="ghost sm" data-team="${esc(t.id)}" aria-label="Open ${esc(t.name)}">Open</button>${r.can_manage ? ` <button class="ghost sm" data-chteam="${esc(t.id)}" aria-label="Change ${esc(t.name)}">Change</button>` : ''}` }], { empty: r.can_manage ? 'No teams yet. Add one.' : 'You are not on a team yet. A campus leader adds coaches.' })) +
     card('What the district asks for', table([{ label: 'Physical', days: r.physical_days, active: true }, ...list(r.forms)], [{ h: 'Item', html: f => `<b>${esc(f.label)}</b>` }, { h: 'Counts for', v: f => f.days ? `${f.days} days` : 'No end set' }, { h: 'Asked for', v: f => f.active ? 'Yes' : 'No longer' },
@@ -74,10 +75,10 @@ async function athleticsPage() {
       '<p class="small muted">For a physical, K12 Stack keeps that it is on file and its date. Never what it found: the paper stays with the people who keep it.</p>');
   bind('[data-team]', 'click', (e, b) => { openTeam = b.dataset.team; teamPage(openTeam); });
   bind('#nteam', 'click', () => formDialog('Add a team', [{ name: 'c', label: 'Campus', type: 'select', options: pick(list(r.campuses)) }, { name: 'y', label: 'School year', type: 'select', options: pick(list(r.years)) },
-    { name: 's', label: 'Sport or activity', required: true }, { name: 'n', label: 'Team name', required: true }], 'Add', f => send('save_athletic_team', { p_id: null, p_campus: f.c, p_year: f.y, p_sport: f.s, p_name: f.n }, 'Team added', again)));
+    { name: 's', label: 'Sport or activity', required: true }, { name: 'n', label: 'Team name', required: true }, SEASON()], 'Add', f => send('save_athletic_team', { p_id: null, p_campus: f.c, p_year: f.y, p_sport: f.s, p_name: f.n, p_season: f.w || '' }, 'Team added', again)));
   bind('[data-chteam]', 'click', (e, b) => { const t = teams.find(x => x.id === b.dataset.chteam);
-    formDialog('Change a team', [{ name: 's', label: 'Sport or activity', required: true, value: t.sport }, { name: 'n', label: 'Team name', required: true, value: t.name }, { name: 'st', label: 'Status', type: 'select', value: t.status, options: ['Active', 'Closed'] }], 'Save',
-      f => send('save_athletic_team', { p_id: t.id, p_campus: t.campus_id, p_year: t.year_id, p_sport: f.s, p_name: f.n, p_status: f.st }, 'Saved', again), `${esc(t.campus)}, ${esc(t.year)}. A closed team keeps its roster, and it can be opened again.`); });
+    formDialog('Change a team', [{ name: 's', label: 'Sport or activity', required: true, value: t.sport }, { name: 'n', label: 'Team name', required: true, value: t.name }, { name: 'st', label: 'Status', type: 'select', value: t.status, options: ['Active', 'Closed'] }, SEASON(t.season_on)], 'Save',
+      f => send('save_athletic_team', { p_id: t.id, p_campus: t.campus_id, p_year: t.year_id, p_sport: f.s, p_name: f.n, p_status: f.st, p_season: f.w || '' }, 'Saved', again), `${esc(t.campus)}, ${esc(t.year)}. A closed team keeps its roster, and it can be opened again.`); });
   bind('[data-chform]', 'click', (e, b) => { const x = list(r.forms).find(q => q.key === b.dataset.chform);
     formDialog('Change a form', [{ name: 'l', label: 'What the form is', required: true, value: x.label }, { name: 'd', label: 'Days it counts for', type: 'number', min: 0, value: String(x.days || 0), help: '0 means it does not run out.' },
       { name: 'a', label: 'Asked for', type: 'select', value: x.active ? 'Yes' : 'No longer', options: ['Yes', 'No longer'] }], 'Save',
