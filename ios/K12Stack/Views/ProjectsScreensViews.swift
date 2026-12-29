@@ -838,6 +838,11 @@ private struct CapitalChangeOrderView: View {
                 Section {
                     Label(co.next, systemImage: co.waiting ? "hourglass" : "checkmark.circle")
                         .foregroundStyle(capitalTone(co.tone))
+                    if let told = co.told {
+                        Label(told, systemImage: "envelope")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
                 } header: {
                     Text("Where it stands")
                 } footer: {
@@ -1005,6 +1010,11 @@ private struct CapitalPayAppView: View {
             GlassRows {
                 Section {
                     Text(pa.next)
+                    if let told = pa.told {
+                        Label(told, systemImage: "envelope")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
                     if let item = pa.decide, let label = pa.decideLabel {
                         NavigationLink(value: Route.decide(item)) {
                             Label(label, systemImage: "faceid")
@@ -1221,6 +1231,11 @@ private struct CapitalRFIView: View {
             GlassRows {
                 Section {
                     Text(rfi.next).foregroundStyle(rfi.overdue ? Color.red : Color.primary)
+                    if let told = rfi.told {
+                        Label(told, systemImage: "envelope")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
                 } header: {
                     Text("Who has the ball")
                 }
@@ -1338,6 +1353,11 @@ private struct CapitalSubmittalView: View {
             GlassRows {
                 Section {
                     Text(submittal.next).foregroundStyle(submittal.overdue ? Color.red : Color.primary)
+                    if let told = submittal.told {
+                        Label(told, systemImage: "envelope")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
                 } header: {
                     Text("Who has the ball")
                 }

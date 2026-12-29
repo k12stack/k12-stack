@@ -39,6 +39,17 @@ A change order may add days and no money (0783): approving it moves no budget an
 `cap_applies`) counts as `co_cap_problem` does: from $1 million, approved changes less deducts; under it, only what came after the change order
 that crossed $1 million.
 
+## Notices between Construction and contractors (0806)
+| When | Who is told |
+|---|---|
+| A question is answered (or its answer changes), or closed with none; a submittal is reviewed; a pay application is returned or approved | The person at the firm who sent it, by email. When their access has ended, or staff entered it, everyone at the firm who can sign in to that contract |
+| A change order is approved or rejected | Everyone at the firm who can sign in to that contract |
+| A contractor sends a question, a submittal or a pay application | The project's manager (`capital.contractor_sent`), by their own choices; with none named, whoever may certify |
+
+Nothing goes where contractor sign-in is off. `contractor_notices` keeps one row a person, so nothing goes twice; staff read the newest on each
+record, on the website and the phone (`_contractor_told`). `capital_notices_on` turns them all off. The answer to a question and staff's own
+note on a rejected change order are not in the email. Tests: `stacks/capital/tests/contractor_notices.test.sql`.
+
 ## The job site, contractors and the capital plan (0460 to 0479)
 These screens are described once by the server (`shared_screen`, 0450) and drawn by the website and the phone.
 | Part | Rule |
