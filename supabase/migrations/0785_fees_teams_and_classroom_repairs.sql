@@ -82,7 +82,7 @@ do $do$ declare f regprocedure := 'student_fees_screen(jsonb)'; begin
   perform pg_temp.swap(f, $x$where l.balance < 0 and x.status = 'enrolled' and x.campus = any (scope))::text, null, 'Find the student to see one')$x$,
     $x$where l.balance < 0 and x.campus = any (scope))::text, null, 'See the list', '{"screen": "Fees and lunch", "ref": "below-zero"}')$x$);
   perform pg_temp.swap(f, $x$else 'No student matches that.' end)));$x$, $x$else 'No student matches that.' end,
-      jsonb_build_object('footer', concat_ws(' ', _fee_shown(from_, shown, n), case when q <> '' and n > shown then 'Type more of the name to find the rest.' end))))
+      jsonb_build_object('footer', nullif(concat_ws(' ', _fee_shown(from_, shown, n), case when q <> '' and n > shown then 'Type more of the name to find the rest.' end), ''))))
       || case when q = '' then _fee_more(from_, shown, n, 'from/') else '[]'::jsonb end);$x$);
 end $do$;
 

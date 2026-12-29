@@ -1235,17 +1235,19 @@ public enum StudentRecordsScreens {
 
     public static func postForm(_ c: GradeClass, _ g: GradesScreen) -> Form? {
         guard let open = g.openID else { return nil }
+        let comments: [Field] = c.kids.map { (s: EnterClass.Student) -> Field in
+            let posted: String = s.grade.map { ", posted \(figure($0))" } ?? ""
+            return Field(s.id, s.name + posted, .longText, value: s.comment ?? "")
+        }
         return Form(c.posted > 0 ? "Post again: \(c.name)" : "Post grades: \(c.name)",
                     intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes. A comment is up to you: families read it on the report card.",
-                    fields: c.kids.map { s in
-                        Field(s.id, s.name + (s.grade.map { ", posted \(figure($0))" } ?? ""), .longText, value: s.comment ?? "")
-                    },
+                    fields: comments,
                     submit: c.posted > 0 ? "Post again" : "Post grades",
                     steps: { v in
                         // every comment is sent as it stands, so one that is cleared comes off the report card
-                        var comments: [String: JSONValue] = [:]
-                        for s in c.kids { comments[s.id] = .string(answer(v, s.id) ?? "") }
-                        return [Step(.post_class_grades, .object(["p_class": str(c.id), "p_period": str(open), "p_comments": .object(comments)]))]
+                        var said: [String: JSONValue] = [:]
+                        for s in c.kids { said[s.id] = .string(answer(v, s.id) ?? "") }
+                        return [Step(.post_class_grades, .object(["p_class": str(c.id), "p_period": str(open), "p_comments": .object(said)]))]
                     },
                     done: { reply in
                         let ungraded = int(reply["ungraded"])

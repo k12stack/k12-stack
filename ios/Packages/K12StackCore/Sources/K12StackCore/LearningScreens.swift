@@ -356,7 +356,7 @@ public enum LearningScreens {
     /// The mastery levels to choose from. The four words are the four-level scale's; any other scale is numbered, as on the website.
     public static func levelOptions(_ count: Int) -> [Option] {
         let top = max(2, count)
-        return (1...top).map { n in
+        return (1...top).map { (n: Int) -> Option in
             if top == 4 { return Option(String(n), levelWords(n)) }
             return Option(String(n), n == 1 ? "1 Lowest" : n == top ? "\(n) Highest" : "\(n)")
         }

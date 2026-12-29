@@ -27034,9 +27034,13 @@ export const SCREENS = {
     "value": "$119"
    },
    {
+    "open": {
+     "ref": "below-zero",
+     "screen": "Fees and lunch"
+    },
     "label": "Lunch accounts below zero",
     "value": "1",
-    "detail": "Find the student to see one"
+    "detail": "See the list"
    }
   ],
   "screen": "Fees and lunch",
