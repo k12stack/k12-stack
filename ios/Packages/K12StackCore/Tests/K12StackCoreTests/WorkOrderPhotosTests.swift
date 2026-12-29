@@ -8,6 +8,9 @@ final class WorkOrderPhotosTests: XCTestCase {
     func testOnlyPathsTheServerHandsOutAreUsed() {
         XCTAssertTrue(ServerRequests.isPhotoPath("\(org)/WO-1047/\(sha).jpg"))
         XCTAssertTrue(ServerRequests.isPhotoPath("\(org)/WO-1047/\(sha).heic"))
+        XCTAssertTrue(ServerRequests.isPhotoPath("\(org)/IT-2031/\(sha).jpg"))
+        XCTAssertFalse(ServerRequests.isPhotoPath("\(org)/IT-/\(sha).jpg"))
+        XCTAssertFalse(ServerRequests.isPhotoPath("\(org)/PO-2031/\(sha).jpg"))
         XCTAssertFalse(ServerRequests.isPhotoPath("\(org)/WO-1047/\(sha).exe"))
         XCTAssertFalse(ServerRequests.isPhotoPath("\(org)/WO-1047/../\(sha).jpg"))
         XCTAssertFalse(ServerRequests.isPhotoPath("\(org)/WO-/\(sha).jpg"))
@@ -48,6 +51,15 @@ final class WorkOrderPhotosTests: XCTestCase {
         XCTAssertEqual(down.url?.path, "/storage/v1/object/authenticated/work-order-photos/\(path)")
         XCTAssertNil(requests.uploadPhoto(Data(), path: "../secrets", accessToken: "t"))
         XCTAssertNil(requests.downloadPhoto(path: "\(org)/other/\(sha).jpg", accessToken: "t"))
+    }
+
+    func testATicketsPhotosUseTheTicketsCalls() {
+        XCTAssertEqual(WorkOrderPhotos.listCall("IT-2031"), .it_ticket_photos)
+        XCTAssertEqual(WorkOrderPhotos.pathCall("IT-2031"), .it_ticket_photo_path)
+        XCTAssertEqual(WorkOrderPhotos.addCall("IT-2031"), .add_it_ticket_photo)
+        XCTAssertEqual(WorkOrderPhotos.listCall("WO-1047"), .work_order_photos)
+        XCTAssertEqual(WorkOrderPhotos.pathCall("WO-1047"), .work_order_photo_path)
+        XCTAssertEqual(WorkOrderPhotos.addCall("WO-1047"), .add_work_order_photo)
     }
 
     func testHexIsLowerCase() {

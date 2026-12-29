@@ -1074,7 +1074,7 @@ final class AppModel {
     /// The photos kept on a work order, and whether this person may add one.
     func workOrderPhotos(_ id: String) async -> WorkOrderPhotos {
         do {
-            return WorkOrderPhotos(json: try await backend.call(.work_order_photos, WorkOrderPhotos.listArgs(id)))
+            return WorkOrderPhotos(json: try await backend.call(WorkOrderPhotos.listCall(id), WorkOrderPhotos.listArgs(id)))
         } catch {
             return WorkOrderPhotos(json: .object(["allowed": .bool(false), "reason": .string(Assistant.message(error))]))
         }
@@ -1089,19 +1089,19 @@ final class AppModel {
         return data
     }
 
-    /// Keeps a photo (already made ready by PhotoPrep) on a work order: asks where it goes, stores it there as the
+    /// Keeps a photo (already made ready by PhotoPrep) on a work order or a tech ticket: asks where it goes, stores it there as the
     /// person, then records it. Returns what stopped it, or nil when it was kept. Photos need a signal: they do not
     /// wait on the phone.
     func addPhoto(_ jpeg: Data, to id: String) async -> String? {
         guard jpeg.count <= WorkOrderPhotos.mostBytes else { return String(localized: "That photo is too large to keep.") }
         let sha = PhotoPrep.sha256(jpeg)
         do {
-            let place = try await backend.call(.work_order_photo_path, WorkOrderPhotos.pathArgs(id, sha256: sha))
+            let place = try await backend.call(WorkOrderPhotos.pathCall(id), WorkOrderPhotos.pathArgs(id, sha256: sha))
             guard place["allowed"]?.bool == true, let path = place["path"]?.string else {
                 return place["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
             }
             try await backend.uploadPhoto(jpeg, path: path)
-            let kept = try await backend.call(.add_work_order_photo,
+            let kept = try await backend.call(WorkOrderPhotos.addCall(id),
                                               WorkOrderPhotos.addArgs(id, path: path, sha256: sha, bytes: jpeg.count))
             if kept["allowed"]?.bool == false { return kept["reason"]?.string ?? String(localized: "K12 Stack did not allow that.") }
             photoCache[path] = jpeg

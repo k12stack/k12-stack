@@ -8,7 +8,7 @@ import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { paged } from '../paged.js';
 import { accessPanel } from './access.js';
-import { linksPage, offerGuides, thread } from '../staff-help.js';
+import { linksPage, offerGuides, thread, photoField, withPhoto } from '../staff-help.js';
 import invPages from './it-inventory.js';
 import netPages from './it-network.js';
 import cyberPages from './it-cyber.js';
@@ -71,9 +71,9 @@ async function newTicket(C) {
     { name: 'c', label: 'Category', type: 'select', options: cats }, { name: 'p', label: 'Priority', type: 'select', options: PRIORITIES, value: 'Medium' },
     { name: 'dev', label: 'Device (asset tag)', placeholder: 'Tag, name or room', help: 'Type part of it and choose. Leave it blank if it isn\'t about one device.' },
     ...(C.has('technology.ticket.create') ? [{ name: 'by', label: 'Requested by', placeholder: 'Leave blank if it\'s for you' }] : []),
-    ...(staff.length ? [{ name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff }] : [])],
-  'Open ticket', f => act('create_it_ticket', { p_title: f.t, p_detail: f.d || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
-    p_device_key: f.dev?.trim() || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. When it is due comes from its priority.`),
+    ...(staff.length ? [{ name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff }] : []), photoField],
+  'Open ticket', async f => withPhoto(await act('create_it_ticket', { p_title: f.t, p_detail: f.d || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
+    p_device_key: f.dev?.trim() || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. When it is due comes from its priority.`), f.photo),
   'Anyone can open a ticket for themselves. When it is due comes from the priority (a district setting). Type a name or work email that is one person on staff, and they see the ticket too.');
   offerGuides('technology'); findDevice($('#dlgform [name=dev]'));
 }
@@ -102,7 +102,7 @@ async function detail(id, C) {
     <div><span>Device</span>${dev ? `${esc(dev.key)} · ${esc(dev.data?.model || dev.name)}` : '—'}</div><div><span>Category</span>${esc(t.category)}</div>
     <div><span>Assigned</span>${esc(P[t.assigned_to] || 'Not dispatched')}</div><div><span>Requested</span>${esc(t.requester || '')} · ${ago(t.created_at)}</div>
     <div><span>Job cost</span><b>${money(+cost.labor_cost + +cost.supply_cost, true)}</b> <small>${num(cost.minutes)} min labor ${money(cost.labor_cost, true)} · supplies ${money(cost.supply_cost, true)}</small></div></div>
-    ${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.resolution ? `<p class="muted">Resolution: ${esc(t.resolution)}</p>` : t.note ? `<p class="muted">Latest note: ${esc(t.note)}</p>` : ''}
+    ${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.resolution ? `<p class="muted">Resolution: ${esc(t.resolution)}</p>` : t.note ? `<p class="muted">Latest note: ${esc(t.note)}</p>` : ''}<div id="wophotos"></div>
     ${assignRec ? rec(assignRec) + (assignRec.person ? `<div class="recact"><button class="primary sm" id="takeRec">Assign to ${esc(assignRec.verdict.replace('Assign to ', ''))}</button></div>` : '') : ''}
     ${deviceRec ? rec(deviceRec, 'Device') : ''}
     ${open ? `<h3>Update</h3><form class="grid2" id="upd">
@@ -127,6 +127,7 @@ async function detail(id, C) {
       <label>Qty<input name="q" type="number" value="1" min="1" style="min-width:70px"></label><button class="ghost">Take from stock</button></form>
       <p class="small muted">Taking a supply updates stock and the job cost. If stock falls to its reorder point, a restock request goes to the IT Director with a recommendation.</p>` : ''}`, d => {
     const again = () => detail(id, C);
+    import('../wo-job.js').then(m => m.showPhotos(id, d)).catch(() => {});
     d.querySelector('#takeRec')?.addEventListener('click', async () => { if (await act('update_it_ticket', { p_id: id, p_assign_to: assignRec.person }, 'Assigned')) again(); });
     d.querySelector('#upd')?.addEventListener('submit', async e => { e.preventDefault(); const f = formData(e.target);
       const r = await act('update_it_ticket', { p_id: id, p_status: f.s && f.s !== t.status ? f.s : null, p_priority: f.p && f.p !== t.priority ? f.p : null,

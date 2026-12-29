@@ -95,6 +95,7 @@ struct ITTicketView: View {
                     }
                 }
 
+                WorkOrderPhotosSection(id: ticket.id)
                 if !card.replies.isEmpty || card.mayReply {
                     TicketRepliesSection(replies: card.replies)
                 }

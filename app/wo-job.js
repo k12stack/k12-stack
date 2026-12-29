@@ -47,15 +47,17 @@ export const vendorHtml = j => !j.vendor_jobs || (!j.vendor_jobs.length && !j.ma
   ${j.may_send_vendor ? '<p><button class="ghost" id="tovendor">Send it to a vendor</button></p>' : ''}`;
 
 // ---------- photos on the work order (0235), the same ones the phone shows ----------
-export const photosHtml = (p, urls = {}) => !p?.allowed ? '' : `<h3>Photos</h3>${list(p.photos).length ? `<div class="wophotos">${p.photos.map(x => { const said = `Photo added ${when(x.at)}${x.mine ? ' by you' : ''}`;
-    return `<figure>${urls[x.path] ? (/\.heic$/i.test(x.path) ? `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener">Open the photo</a>` : `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.path])}" alt="${esc(said)}" loading="lazy"></a>`) : '<span class="small">This photo didn’t load. Open the work order again.</span>'}<figcaption class="small muted">${esc(said)}</figcaption></figure>`; }).join('')}</div>` : '<p class="muted">No photos yet.</p>'}
+export const photosHtml = (p, urls = {}, what = 'work order') => !p?.allowed ? '' : `<h3>Photos</h3>${list(p.photos).length ? `<div class="wophotos">${p.photos.map(x => { const said = `Photo added ${when(x.at)}${x.mine ? ' by you' : ''}`;
+    return `<figure>${urls[x.path] ? (/\.heic$/i.test(x.path) ? `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener">Open the photo</a>` : `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.path])}" alt="${esc(said)}" loading="lazy"></a>`) : `<span class="small">This photo didn’t load. Open the ${what} again.</span>`}<figcaption class="small muted">${esc(said)}</figcaption></figure>`; }).join('')}</div>` : '<p class="muted">No photos yet.</p>'}
   ${p.may_add && list(p.photos).length < p.most ? `<label class="full">Add a photo<input type="file" id="addphoto" accept="image/*"></label><p class="small muted">It is made smaller first, and where and when it was taken is left out. Up to ${num(p.most)}.</p>` : ''}`;
-async function showPhotos(id, d) {
+/** The photos on a work order, or on a tech ticket (0824), in the dialog's #wophotos. */
+export async function showPhotos(id, d) {
+  const tech = /^IT-/.test(id), what = tech ? 'ticket' : 'work order';
   const box = d.querySelector('#wophotos'); if (!box) return;
-  let p; try { p = await rpc('work_order_photos', { p_id: id }); } catch { box.innerHTML = '<p class="small muted">The photos didn’t load. Open the work order again.</p>'; return; }
+  let p; try { p = await rpc(tech ? 'it_ticket_photos' : 'work_order_photos', { p_id: id }); } catch { box.innerHTML = `<p class="small muted">The photos didn’t load. Open the ${what} again.</p>`; return; }
   const urls = {};
   await Promise.all(list(p?.photos).map(async x => { try { const { data } = await sb.storage.from('work-order-photos').createSignedUrl(x.path, 600); if (data?.signedUrl) urls[x.path] = data.signedUrl; } catch { /* its place says so */ } }));
-  box.innerHTML = photosHtml(p, urls);
+  box.innerHTML = photosHtml(p, urls, what);
   box.querySelector('#addphoto')?.addEventListener('change', async e => {
     const file = e.target.files?.[0]; if (!file) return;
     e.target.disabled = true;

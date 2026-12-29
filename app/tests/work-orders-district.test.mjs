@@ -74,6 +74,7 @@ test('photos on a work order show on the website, and adding one follows the ser
   const html = photosHtml(p, { 'o/WO-1/a.jpg': 'https://x/a', 'o/WO-1/b.heic': 'https://x/b' });
   assert.match(html, /<img src="https:\/\/x\/a" alt="Photo added [^"]+ by you"/); assert.match(html, /Open the photo/); assert.match(html, /id="addphoto"/);
   assert.match(photosHtml(p, {}), /didn’t load/);
+  assert.match(photosHtml(p, {}, 'ticket'), /Open the ticket again/);
   assert.doesNotMatch(photosHtml({ ...p, may_add: false }, {}), /addphoto/);
   assert.equal(photosHtml({ allowed: false }), '');
 });

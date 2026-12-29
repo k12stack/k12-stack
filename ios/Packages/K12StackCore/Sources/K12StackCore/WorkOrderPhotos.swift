@@ -1,6 +1,6 @@
 import Foundation
 
-/// Photos kept on a work order (Facilities 0235). The server says who may add one and how many it keeps; the
+/// Photos kept on a work order (Facilities 0235) or a tech ticket (Technology 0824). The server says who may add one and how many it keeps; the
 /// phone only shows that. Each photo is a path in the district's private bucket, read as the signed-in person.
 public struct WorkOrderPhotos: Equatable, Sendable {
     public struct Photo: Equatable, Sendable, Identifiable {
@@ -28,6 +28,12 @@ public struct WorkOrderPhotos: Equatable, Sendable {
             return Photo(path: path, at: item["at"]?.string ?? "", mine: item["mine"]?.bool ?? false)
         }
     }
+
+    /// What a number is: a tech ticket's photos have their own three calls.
+    public static func isTicket(_ id: String) -> Bool { id.hasPrefix("IT-") }
+    public static func listCall(_ id: String) -> ServerCall { isTicket(id) ? .it_ticket_photos : .work_order_photos }
+    public static func pathCall(_ id: String) -> ServerCall { isTicket(id) ? .it_ticket_photo_path : .work_order_photo_path }
+    public static func addCall(_ id: String) -> ServerCall { isTicket(id) ? .add_it_ticket_photo : .add_work_order_photo }
 
     public static func listArgs(_ id: String) -> JSONValue { .object(["p_id": .string(id)]) }
 

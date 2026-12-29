@@ -89,6 +89,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case work_order_photo_path
     case add_work_order_photo
     case work_order_photos
+    // The same three for a tech ticket (Technology 0824), kept in the same private bucket.
+    case it_ticket_photo_path
+    case add_it_ticket_photo
+    case it_ticket_photos
     // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
     case arrival_notices
     case set_arrival_notices
@@ -1842,11 +1846,11 @@ public struct ServerRequests: Sendable, Equatable {
     /// The one bucket the phone stores into or reads from (Facilities 0235), always as the signed-in person.
     public static let photoBucket = "work-order-photos"
 
-    /// A storage path the server handed out: "<org>/<WO-n>/<sha256>.<jpg|heic|png>", nothing else.
+    /// A storage path the server handed out: "<org>/<WO-n or IT-n>/<sha256>.<jpg|heic|png>", nothing else.
     public static func isPhotoPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 3, UUID(uuidString: String(parts[0])) != nil,
-              parts[1].hasPrefix("WO-"), parts[1].dropFirst(3).allSatisfy(\.isNumber), parts[1].count > 3 else { return false }
+              parts[1].hasPrefix("WO-") || parts[1].hasPrefix("IT-"), parts[1].dropFirst(3).allSatisfy(\.isNumber), parts[1].count > 3 else { return false }
         let file = parts[2].split(separator: ".")
         guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               ["jpg", "heic", "png"].contains(String(file[1])) else { return false }
