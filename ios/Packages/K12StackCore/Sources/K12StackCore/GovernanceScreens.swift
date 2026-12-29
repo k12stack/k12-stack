@@ -141,6 +141,8 @@ public enum GovernanceScreens {
         .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
         .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
         .set_outside_check,
+        // Procedures and an asset's upkeep (0820)
+        .save_work_procedure, .set_work_procedure_use, .save_asset_schedule, .end_asset_schedule,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -187,6 +189,8 @@ public enum GovernanceScreens {
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
+        "work_orders": ["Procedures"],
+        "technology": ["Procedures"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

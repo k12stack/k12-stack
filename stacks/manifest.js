@@ -147,6 +147,7 @@ export default {
           "Overview",
           "Work orders",
           "Assets and PM",
+          "Procedures",
           "Inspections",
           "Campus health",
           "Cleanliness",
@@ -157,7 +158,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["places", "hand_over_answers", "assets", "inspection_points", "records", "work_orders", "inventory"],
+      "importKinds": ["places", "hand_over_answers", "assets", "procedures", "upkeep_schedules", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],
@@ -786,6 +787,7 @@ export default {
           "Network",
           "Cybersecurity",
           "Team",
+          "Procedures",
           "Automations",
           "Links",
           "Import",

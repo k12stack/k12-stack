@@ -1,5 +1,6 @@
 // Information Technology Stack: tickets tied to time and supplies, purchasing in stages (Director, Finance, IT purchaser) with a
 // recommendation at every decision, the team map and access. Equipment and Supplies are in it-inventory.js.
+import { sharedPage } from '../shared-screen.js';
 import { main, esc, money, num, when, ago, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share, problem } from '../ui.js';
 import { unlessRefused } from '../parts.js';
 import { track } from '../progress.js';
@@ -370,5 +371,5 @@ const pages = {
         { h: 'Runs', num: true, v: r => r[2] ? count(r[2]) : '' }, { h: 'Last', v: r => r[2] && last(r[2]) ? ago(last(r[2])) : '' }]);
   },
 };
-Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage });
+Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage, Procedures: sharedPage('technology', 'Procedures') });
 export default pages;

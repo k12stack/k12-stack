@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { WORK_ORDERS as W } from './work-orders-fixtures.js';
-import { hoursText, minutesFrom, costText, jobHtml, photosHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
+import { hoursText, minutesFrom, costText, jobHtml, photosHtml, stepsHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
 import { listHtml } from '../wo-list.js';
 import { stockHtml, linesFrom } from '../wo-stock.js';
 import { registersHtml } from '../wo-registers.js';
@@ -75,4 +75,13 @@ test('photos on a work order show on the website, and adding one follows the ser
   assert.match(photosHtml(p, {}), /didn’t load/);
   assert.doesNotMatch(photosHtml({ ...p, may_add: false }, {}), /addphoto/);
   assert.equal(photosHtml({ allowed: false }), '');
+});
+
+test('a job shows its steps, who answered each, and what can still be put on it', () => {
+  const steps = [{ n: 1, text: 'Turn it off <now>', state: 'Done', by: 'Demo HVAC Technician', at: '2026-12-29T15:00:00Z' }, { n: 2, text: 'Swap the filters', state: 'Does not apply', by: 'Demo HVAC Technician', at: '2026-12-29T15:05:00Z' }, { n: 3, text: 'Turn it on', state: null }];
+  const html = stepsHtml({ checklist: { title: 'Change the filters', safety: ['Lock out the disconnect'], left: 1, may_answer: true, steps }, procedures: [] }); whole(html);
+  assert.match(html, /1 of 3 left/); assert.match(html, /data-step="1" checked/); assert.match(html, /Turn it off &lt;now&gt;/); assert.match(html, /Safety first/); assert.doesNotMatch(html, /id="putsteps"/);
+  const read = stepsHtml({ checklist: { title: 'x', safety: [], left: 1, may_answer: false, steps }, procedures: [] }); whole(read);
+  assert.doesNotMatch(read, /data-step/); assert.match(read, /Not answered/);
+  assert.equal(stepsHtml({ checklist: null, procedures: [] }), ''); assert.match(stepsHtml({ checklist: null, procedures: [{ id: 'p', title: 'Roof access' }] }), /id="putsteps"[\s\S]*Roof access/);
 });

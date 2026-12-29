@@ -83,6 +83,8 @@ struct WorkOrderView: View {
                     }
                 }
 
+                stepsSection(order, card)
+
                 WorkOrderPhotosSection(id: order.id)
 
                 Section {
@@ -164,6 +166,72 @@ struct WorkOrderView: View {
             Button("Assign") { Task { await assign(order) } }
             Button("Cancel", role: .cancel) { assignTo = nil }
         }
+    }
+
+    /// The job's steps (0820): a tap marks one done, a swipe or a long press says it doesn't apply. With no signal the
+    /// answers wait on the phone in order, ahead of closing it.
+    @ViewBuilder private func stepsSection(_ order: WorkOrder, _ card: WorkOrderCard) -> some View {
+        if let checklist = card.checklist {
+            Section {
+                ForEach(checklist.safety, id: \.self) { words in
+                    Label(words, systemImage: "exclamationmark.shield.fill").foregroundStyle(Color.orange)
+                }
+                ForEach(checklist.steps) { step in
+                    stepRow(order, step, mayAnswer: checklist.mayAnswer)
+                }
+            } header: {
+                Text(checklist.title)
+            } footer: {
+                Text(checklist.mayAnswer ? "\(checklist.leftWords). Hold a step to say it doesn't apply." : checklist.leftWords)
+            }
+        }
+        if !card.procedures.isEmpty {
+            Section {
+                Menu {
+                    ForEach(card.procedures) { procedure in
+                        Button(procedure.title) {
+                            Task { await run(.put_work_order_steps, WorkOrderArgs.putSteps(order.id, procedure: procedure.id), saying: "The steps are on \(order.id).") }
+                        }
+                    }
+                } label: {
+                    Label(card.checklist == nil ? "Put a procedure's steps on it" : "Use another procedure", systemImage: "list.number")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func stepRow(_ order: WorkOrder, _ step: WorkOrderChecklist.Step, mayAnswer: Bool) -> some View {
+        let symbol = step.isDone ? "checkmark.circle.fill" : (step.isSkipped ? "minus.circle" : "circle")
+        let said = step.isDone ? "Done" : (step.isSkipped ? "Does not apply" : "Not answered")
+        let label = VStack(alignment: .leading, spacing: 2) {
+            Label(step.words, systemImage: symbol)
+                .foregroundStyle(step.isDone ? Color.green : Color.primary)
+            if step.state != nil {
+                Text([said, step.by].compactMap { $0 }.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        if mayAnswer {
+            Button {
+                Task { await mark(order, step, step.state == nil ? "Done" : "Not done") }
+            } label: {
+                label
+            }
+            .accessibilityValue(said)
+            .contextMenu {
+                Button("Done") { Task { await mark(order, step, "Done") } }
+                Button("Does not apply") { Task { await mark(order, step, "Does not apply") } }
+                Button("Not done") { Task { await mark(order, step, "Not done") } }
+            }
+            .swipeActions {
+                Button("Does not apply") { Task { await mark(order, step, "Does not apply") } }
+            }
+        } else {
+            label.accessibilityElement(children: .combine)
+        }
+    }
+
+    private func mark(_ order: WorkOrder, _ step: WorkOrderChecklist.Step, _ state: String) async {
+        await run(.set_work_order_step, WorkOrderArgs.step(order.id, step.number, state: state), saying: state == "Done" ? "Step \(step.number) is done." : "Saved.")
     }
 
     @ViewBuilder private func walkThrough(_ order: WorkOrder, _ card: WorkOrderCard,

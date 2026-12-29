@@ -29505,6 +29505,193 @@ export const SCREENS = {
    }
   ]
  },
+ "technology/Procedures": {
+  "ref": null,
+  "intro": "How your district does each job, safely. Technicians are read the safety reminders and then the steps.",
+  "stack": "technology",
+  "title": "Procedures",
+  "screen": "Procedures",
+  "search": {
+   "q": null,
+   "prompt": "Find a procedure"
+  },
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_app": "technology"
+    },
+    "call": "save_work_procedure",
+    "done": "Saved.",
+    "label": "Write a procedure",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Such as Change rooftop unit filters.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Job",
+      "required": true
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Steps, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_safety",
+      "help": "Read first, before the steps.",
+      "kind": "long",
+      "name": "p_safety",
+      "label": "Safety reminders, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_keywords",
+      "help": "Separated by commas, so asking for it finds it.",
+      "kind": "text",
+      "name": "p_keywords",
+      "label": "Words people use for it",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "7c081df5-1bbc-45f9-bd59-60c93c531e96",
+      "open": {
+       "ref": "7c081df5-1bbc-45f9-bd59-60c93c531e96",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Projector or display not showing",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "f5c42699-3c95-4a92-921f-1d0371c3278a",
+      "open": {
+       "ref": "f5c42699-3c95-4a92-921f-1d0371c3278a",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Work in a network closet",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     }
+    ],
+    "empty": "None yet. Write the first one, or load a sheet of them in Import.",
+    "title": "In use"
+   }
+  ]
+ },
+ "work_orders/Procedures": {
+  "ref": null,
+  "intro": "How your district does each job, safely. Put one on an asset's schedule and every job opens with its steps to tick.",
+  "stack": "work_orders",
+  "title": "Procedures",
+  "screen": "Procedures",
+  "search": {
+   "q": null,
+   "prompt": "Find a procedure"
+  },
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_app": "work_orders"
+    },
+    "call": "save_work_procedure",
+    "done": "Saved.",
+    "label": "Write a procedure",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Such as Change rooftop unit filters.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Job",
+      "required": true
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Steps, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_safety",
+      "help": "Read first, before the steps.",
+      "kind": "long",
+      "name": "p_safety",
+      "label": "Safety reminders, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_keywords",
+      "help": "Separated by commas, so asking for it finds it.",
+      "kind": "text",
+      "name": "p_keywords",
+      "label": "Words people use for it",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "ea910a06-b48f-4733-9998-0e30f0e22599",
+      "open": {
+       "ref": "ea910a06-b48f-4733-9998-0e30f0e22599",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Reset a tripped breaker",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c",
+      "open": {
+       "ref": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Roof access",
+      "detail": "4 steps · 4 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "869220af-d169-423d-94b4-6e2060b80aca",
+      "open": {
+       "ref": "869220af-d169-423d-94b4-6e2060b80aca",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Rooftop unit not cooling",
+      "detail": "5 steps · 2 safety reminders",
+      "status": "Sample"
+     }
+    ],
+    "empty": "None yet. Write the first one, or load a sheet of them in Import.",
+    "title": "In use"
+   }
+  ]
+ },
  "projects/Drawings#": {
   "ref": "sheet:7c0c2175-4f01-49ab-9021-7c50684695a2",
   "note": null,

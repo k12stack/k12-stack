@@ -29,7 +29,12 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 `issue_part` records the part at stock cost and publishes `facilities.part.issued`. Procurement takes it out of stock in the same transaction. Short stock is refused. It comes from any place that holds it (0360).
 
 ## Assets and preventive maintenance
-Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each PM is due, one per asset at a time. Completing it sets the next PM.
+Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. An asset has as many `asset_schedules` as it needs (0820): a monthly filter, a yearly coil, or work due once. The one that came with the asset is `main`; the asset's own PM columns say the earliest date and are kept in step by triggers, so the Assets sheet and `save_asset` still work.
+The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each schedule is due, one per schedule at a time. Completing it moves that schedule on.
+
+**Steps (0820).** A schedule names a procedure or carries its own steps. Opening the job copies them to `work_order_checklists`, so a procedure changed later never changes a job already open. `set_work_order_step` marks one Done or Does not apply (the phone sends it later when there was no signal), and `put_work_order_steps` puts a procedure on any open job. A job with a step unanswered can't be closed while `wo_steps_required` is on.
+
+**Procedures (0277, 0820).** `work_procedures` holds how a job is done, safety reminders first. Managers write them on the Procedures screen of this stack, and Technology's on theirs; the Procedures and Upkeep schedules sheets load many.
 
 ## Inspections
 `inspection_templates` (from MWOS, with the rule behind each): fire extinguisher (30 days, NFPA 10), AED (30, TEC 38.017), exit and emergency lighting (30, NFPA 101), playground (7), HVAC filter (90), roof and gutters (180).
@@ -72,15 +77,15 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 | Listens for | Purpose |
 |---|---|
 | `finance.invoice.approved` | Put a vendor's invoice on the work order it was for (0360) |
-| `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
+| `procurement.stock.low` | Mark the part low on the Parts screen |
 | `capital.equipment.handed_over` | Take on the equipment a finished project hands over, with its warranty dates and preventive work (0471) |
 
 ## Photos on a work order (0235)
 The phone and the website show the same photos (`work_order_photos`), and whoever opened the work order, its technician or a Facilities
 manager adds one on either (`app/wo-job.js`, `app/photo-up.js`). The person who asked sees them on My requests.
 
-## Not yet ported from MWOS
-Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
+## Not built
+Preventive work by meter or hours, and an Android app. A dispatch map of technicians is in Technology only. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 
 ## Client and tests
-`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`.
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`. Upkeep and steps: `upkeep_steps.test.sql`.

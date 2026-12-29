@@ -534,6 +534,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .8e
 @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::after { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
 /* Photos on a work order */
+.wosteps { margin: 8px 0; padding-left: 24px; display: grid; gap: 10px; }
 .wophotos { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
 .wophotos figure { margin: 0; max-width: 180px; }
 .wophotos img { width: 180px; height: 135px; object-fit: cover; border-radius: 8px; display: block; }

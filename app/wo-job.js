@@ -65,6 +65,21 @@ async function showPhotos(id, d) {
   });
 }
 
+// ---------- the job's steps (0820), as they were when it opened ----------
+export const stepsHtml = c => { const k = c.checklist, offer = list(c.procedures), steps = list(k?.steps);
+  return !k && !offer.length ? '' : `<h3>Steps</h3>${!k ? '' : `<p class="small"><b>${esc(k.title)}</b>: ${k.left ? `${num(k.left)} of ${num(steps.length)} left` : 'every step is answered'}.</p>
+    ${list(k.safety).length ? `<div class="notice"><b>Safety first.</b><ul class="plain">${k.safety.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}<ol class="wosteps">${steps.map(s => `<li>${k.may_answer
+      ? `<label class="inline"><input type="checkbox" data-step="${s.n}" ${s.state === 'Done' ? 'checked' : ''}> ${esc(s.text)}</label> <button type="button" class="linkbtn small" data-skip="${s.n}" data-is="${esc(s.state || '')}" aria-label="${s.state === 'Does not apply' ? 'It does apply' : 'Does not apply'}: ${esc(s.text)}">${s.state === 'Does not apply' ? 'It does apply' : 'Does not apply'}</button>`
+      : esc(s.text)}${s.state ? ` ${s.state === 'Done' ? '' : pill('Does not apply')} <span class="small muted">${k.may_answer ? '' : s.state === 'Done' ? 'Done, ' : ''}${esc(s.by || '')} ${when(s.at)}</span>` : k.may_answer ? '' : ' <span class="small muted">Not answered</span>'}</li>`).join('')}</ol>`}
+  ${offer.length ? `<form id="putsteps" class="row"><label>${k ? 'Use another procedure' : 'Put a procedure\'s steps on it'}<select name="p">${opts(offer, '', p => p.title, p => p.id)}</select></label><button class="ghost">${k ? 'Change' : 'Add steps'}</button></form>` : ''}`; };
+async function wireSteps(id, d) {
+  const box = d.querySelector('#wosteps'); if (!box) return;
+  const send = async (fn, args) => { try { await rpc(fn, { p_id: id, ...args }); box.innerHTML = stepsHtml(await rpc('work_order_card', { p_id: id })); wireSteps(id, d); } catch (e) { toast(e.message, 'bad'); } };
+  box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('change', () => send('set_work_order_step', { p_step: +b.dataset.step, p_state: b.checked ? 'Done' : 'Not done' })));
+  box.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => send('set_work_order_step', { p_step: +b.dataset.skip, p_state: b.dataset.is === 'Does not apply' ? 'Not done' : 'Does not apply' })));
+  box.querySelector('#putsteps')?.addEventListener('submit', e => { e.preventDefault(); send('put_work_order_steps', { p_procedure: formData(e.target).p }); });
+}
+
 export const notesHtml = j => list(j.building_notes).map(n => `<div class="notice"><b>${esc(n.kind)}.</b> ${esc(n.words)}</div>`).join('');
 
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
@@ -72,7 +87,7 @@ export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${s
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
     <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
-  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wophotos"></div>
+  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wosteps">${stepsHtml(c)}</div><div id="wophotos"></div>
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>
     <label>Assign to<select name="a"><option value="">(no change)</option>${opts(list(j.team), '', t => `${t.name}${t.title ? `, ${t.title}` : ''}`, t => t.id)}</select></label>` : ''}
     <label>Estimated cost<input name="e" type="number" step="1" min="0"></label><label class="full">Note<input name="n" placeholder="What was done or found"></label>
@@ -88,7 +103,7 @@ export async function openJob(id) {
   let c, j;
   try { [c, j] = await Promise.all([rpc('work_order_card', { p_id: id }), rpc('work_order_job', { p_id: id })]); } catch (e) { toast(e.message, 'bad'); return; }
   openDialog(`${c.id} · ${c.title}`, jobHtml(c, j), d => {
-    wireTalk(d, j); showPhotos(id, d);
+    wireTalk(d, j); showPhotos(id, d); wireSteps(id, d);
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('submit', e => { e.preventDefault(); fn(formData(e.target)); });
     on('#upd', f => act('update_work_order', { p_id: id, p_status: f.s !== c.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p && f.p !== c.priority ? f.p : null, p_estimated_cost: f.e ? +f.e : null }, 'Work order updated'));
     on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? districtIso(f.w) : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));

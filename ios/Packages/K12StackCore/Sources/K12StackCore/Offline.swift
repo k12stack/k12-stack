@@ -10,7 +10,8 @@ import Foundation
 // A job site has the same trouble, so a daily report and a site item may wait too (0460): each carries its own client
 // reference, which the server uses to do it once. The report or item is never signed or closed while offline.
 //
-// Of everything else, only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note, so
+// Of everything else, only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note,
+// and marking a step sets its answer (0820), so
 // sending the same change twice leaves it the same; a new work order carries its own client reference, which the
 // server uses to return the one already made (_open_work_order, 0004). Approvals, money and anything else never
 // wait: they need a fresh look at the checks, so they say the phone is offline instead.
@@ -49,6 +50,10 @@ public enum Outbox {
         switch call {
         case .update_work_order:
             guard let id = args["p_id"]?.text, !id.isEmpty else { return false }
+            return true
+        case .set_work_order_step:
+            // Answering the same step the same way twice changes nothing (0820).
+            guard let id = args["p_id"]?.text, !id.isEmpty, args["p_step"]?.number != nil else { return false }
             return true
         case .create_work_order:
             // Without its own reference a new work order could be made twice when it is sent again.
@@ -250,6 +255,15 @@ public struct OfflineCopy: Codable, Sendable, Equatable {
         for change in pending where change.serverCall == .update_work_order && change.workOrder == id {
             if let status = change.args["p_status"]?.string { fields["status"] = .string(status) }
             if let note = change.args["p_note"]?.string { fields["note"] = .string(note) }
+        }
+        for change in pending where change.serverCall == .set_work_order_step && change.workOrder == id {
+            guard case var .object(checklist)? = fields["checklist"], var steps = checklist["steps"]?.array,
+                  let number = change.args["p_step"]?.number, let state = change.args["p_state"]?.string,
+                  let at = steps.firstIndex(where: { $0["n"]?.number == number }), case var .object(step) = steps[at] else { continue }
+            step["state"] = state == "Not done" ? JSONValue.null : JSONValue.string(state)
+            steps[at] = .object(step)
+            checklist["steps"] = .array(steps)
+            fields["checklist"] = .object(checklist)
         }
         return .object(fields)
     }

@@ -5,7 +5,7 @@
 // not in OFFERED has no Download button, and the server refuses it (_list_download_offered, 0368).
 export const PRIVATE = {
   core: ['Overview', 'People', 'Settings', 'Sign-in', 'Security', 'Backups', 'Reporting', 'Access', 'Integrations', 'Connections', 'Outside tools', 'Portals', 'Signatures', 'Import', 'Audit'],
-  work_orders: ['Asbestos and pests', 'Settings', 'Import'],
+  work_orders: ['Procedures', 'Asbestos and pests', 'Settings', 'Import'],
   facility_rentals: ['Requests', 'Calendar', 'Payments', 'Game tickets', 'Settings', 'Import', 'Book a venue', 'My bookings'],
   projects: ['Daily reports', 'Site items', 'Drawings', 'Site meetings', 'Materials', 'Contractors', 'Schedule', 'Closeout', 'Project cash', 'Capital plan', 'Facility plan', 'Settings', 'Import'],
   energy: ['Equipment', 'Settings', 'Import'],
@@ -18,7 +18,7 @@ export const PRIVATE = {
   learning: ['My classes', 'Course pages', 'Master courses', 'Easy for everyone', 'Family messages', 'Class notices', 'Gradebook', 'Grade work', 'Picture sign-in', 'Quizzes', 'District tests', 'Rubrics', 'Grading alerts', 'Falling behind', 'Progress notices', 'Class lists and grades', 'Library', 'Campus', 'Notice tracker', 'Eligibility', 'TEKS coverage', 'Material reviews', 'Class tools', 'Outside tools', 'Live class', 'Rosters', 'Connections', 'TEKS', 'Courses', 'Settings', 'Import'],
   student_records: ['Students', 'Families', 'Enrollment', 'Next year', 'Transfers', 'Enrollment outlook', 'Attendance areas', 'Attendance', 'Scheduling', 'Report cards', 'Discipline', 'Special programs', 'Athletics', 'School events', 'Check-out', 'Compare', 'Fees and lunch', 'Data protection', 'Settings', 'Import'],
   elevate: ['Overview', 'My appraisal', 'Command center', 'Visits', 'Calendar', 'Growth plan', 'Resources', 'Student growth', 'Calibration', 'Instruction', 'Frameworks', 'Assignments', 'Incentive allotment', 'Reports', 'Rules', 'Settings', 'Import'],
-  technology: ['Overview', 'Tickets', 'My work', 'Check-out', 'Network', 'Cybersecurity', 'Team', 'Automations', 'Links', 'Import', 'Settings'],
+  technology: ['Overview', 'Tickets', 'My work', 'Check-out', 'Network', 'Cybersecurity', 'Team', 'Procedures', 'Automations', 'Links', 'Import', 'Settings'],
   governance: ['Command center', 'Workspace', 'Meeting briefing', 'Recordings', 'Closed sessions', 'Closed papers', 'Packets', 'Trustee questions', 'Grievances', 'Public page', 'Records', 'Legal holds', 'Limits to confirm', 'Settings', 'Import'],
   public_information: ['Overview', 'Requests', 'Discovery', 'Review', 'Release', 'Department work', 'Legal', 'Connectors', 'Settings', 'Import'],
   communications: ['Overview', 'Compose', 'Messages', 'Alerts', 'Audiences', 'Settings', 'Import'],

@@ -1787,4 +1787,21 @@ KINDS = [
     col("category", False, "text", "One of your coding rules, so the account fills in by itself.", "Office supplies"),
     col("contract", False, "text", "The contract or bid it comes from.", "RFP 26-014"),
     col("good_through", False, "date YYYY-MM-DD", "Blank means until you change it.", "2027-06-30")]},
+ {"kind": "procedures", "title": "Procedures", "who": "Managers in Maintenance and Technology",
+  "description": "How your district does a job safely, one row each. A row with a name already on file replaces it.",
+  "columns": [
+    col("title", True, "text", "The job.", "Change rooftop unit filters"),
+    col("department", False, "Maintenance | Technology", "Blank means Maintenance.", "Maintenance"),
+    col("steps", True, "text", "Put | between steps, or one on each line.", "Turn off the unit | Take out the old filters | Put in new ones"),
+    col("safety", False, "text", "Read first. Put | between them.", "Lock out the disconnect | Follow the roof steps"),
+    col("keywords", False, "text", "Words people use for it, separated by commas.", "filter, rooftop, rtu")]},
+ {"kind": "upkeep_schedules", "title": "Upkeep schedules", "who": "Maintenance managers",
+  "description": "What each asset needs and how often: an asset can have several. Load Assets first, and Procedures if you use them. A row with a name already on that asset replaces it.",
+  "columns": [
+    col("asset_key", True, "asset tag", "", "RTU-3"),
+    col("name", True, "text", "The work.", "Change the filters"),
+    col("every_days", False, "whole number", "Blank means once, on next_on.", "90"),
+    col("next_on", False, "date YYYY-MM-DD", "Blank counts from today.", "2027-01-15"),
+    col("procedure", False, "text", "One from Procedures, by its name. Its steps go on each job.", "Change rooftop unit filters"),
+    col("steps", False, "text", "Or write steps here. Put | between them.", "")]},
 ]

@@ -34,6 +34,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_work_orders
     case work_order_card
     case update_work_order
+    // The steps on a job, and the procedures and schedules they come from (0820)
+    case set_work_order_step
+    case put_work_order_steps
+    case save_work_procedure
+    case set_work_procedure_use
+    case save_asset_schedule
+    case end_asset_schedule
     case issue_part
     case approve_absence
     case deny_absence
