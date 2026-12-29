@@ -334,7 +334,7 @@ final class LearningScreensTests: XCTestCase {
     }
 
     func testLibraryFormsUseTheWebsitesOwnCalls() {
-        let lib = LearningScreens.Library(json: json(#"{"allowed": true, "items": [{"id": "i1", "title": "Unit 2", "kind": "unit", "tier": "district", "status": "active", "owner": "Grace Kim"}], "agreements": [{"id": "g1", "mine": true, "status": "offered", "description": "Write lessons.", "offered_by": "Dr. Grant"}]}"#))
+        let lib = LearningScreens.Library(json: json(#"{"allowed": true, "items": [{"id": "i1", "title": "Unit 2", "kind": "unit", "tier": "district", "status": "active", "owner": "Grace Kim"}], "agreements": [{"id": "g1", "mine": true, "status": "offered", "description": "Write lessons.", "offered_by": "Dr. Grant", "can_end": true}, {"id": "g2", "mine": false, "status": "active", "description": "Choose books.", "teacher": "Lena Ortiz", "offered_by": "Dr. Grant", "can_end": true}]}"#))
         let i = lib.items[0]
         XCTAssertEqual(call(LearningScreens.forkForm(i), [:])?.call, .fork_curriculum_item)
         let use = call(LearningScreens.useForm(i, classes: [LearningScreens.Option("m3", "Math 3")]), ["c": "m3"])
@@ -345,6 +345,14 @@ final class LearningScreensTests: XCTestCase {
         let ret = call(LearningScreens.returnForm(i), ["n": "Add a lab."])
         XCTAssertEqual(ret?.call, .decide_curriculum_item)
         XCTAssertEqual(ret?.args["p_decision"]?.string, "return")
+        let retire = call(LearningScreens.retireForm(i), ["n": "Replaced by the new unit."])
+        XCTAssertEqual(retire?.call, .retire_curriculum_item)
+        XCTAssertEqual(retire?.args["p_note"]?.string, "Replaced by the new unit.")
+        XCTAssertFalse(i.canRetire, "The server says who may take a material off the list")
+        let end = call(LearningScreens.endAgreementForm(lib.agreements[0]), [:])
+        XCTAssertEqual(end?.call, .end_supplemental_agreement)
+        XCTAssertEqual(end?.args["p_id"]?.string, "g1")
+        XCTAssertEqual(lib.running.map(\.id), ["g2"], "One still to sign is answered, not ended")
         let sign = call(LearningScreens.signForm(lib.agreements[0]), ["n": "Demo Teacher"])
         XCTAssertEqual(sign?.call, .respond_supplemental_agreement)
         XCTAssertEqual(sign?.args["p_accept"]?.bool, true)

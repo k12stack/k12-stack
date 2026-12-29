@@ -193,7 +193,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `eligible_for_disposition`
 - `employee_id_of`
 - `end_legal_role`
-- `end_supplemental_agreement`
 - `end_vendor_access`
 - `end_vendor_prices`
 - `enroll_in_school`
@@ -441,7 +440,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `resolve_sync_conflict`
 - `restrict_contact`
 - `retainage_held`
-- `retire_curriculum_item`
 - `return_inbox_invoice`
 - `review_contracts`
 - `review_court_order`

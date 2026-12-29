@@ -458,6 +458,17 @@ pts	pts
 Late work turned in online loses {n}% of the points a day, {n2}% at most, unless you take nothing off.	Un trabajo entregado tarde en línea pierde {n}% de los puntos al día, hasta {n2}%, a menos que decidas no quitar nada.
 Letters: {x}.	Letras: {x}.
 Averages count only grades you've entered. "Not graded yet" and "Turned in" never count as zero.	Los promedios solo cuentan las calificaciones que pusiste. "Sin calificar todavía" y "Entregado" nunca cuentan como cero.
+Supplemental agreements	Acuerdos suplementarios
+Agreement	Acuerdo
+Dates	Fechas
+Waiting for the teacher	Espera al docente
+End it	Terminarlo
+End this agreement	Terminar este acuerdo
+Ended	Terminado
+It stops today. Work already asked for under it stays on the list. A new agreement can be offered later.	Termina hoy. El trabajo que ya se pidió sigue en la lista. Más adelante se puede ofrecer otro acuerdo.
+Take it off the list	Quitarlo de la lista
+Taken off the list	Quitado de la lista
+Nobody finds it in the library any more. Copies people made, and work already given to a class, stay as they are.	Ya nadie lo encuentra en la biblioteca. Las copias que se hicieron y el trabajo que ya se dio a una clase quedan como están.
 Averages count the grades you've entered, and missing work counts as zero. "Not graded yet" and "Turned in" never count as zero.	Los promedios cuentan las calificaciones que pusiste, y el trabajo que falta cuenta como cero. "Sin calificar todavía" y "Entregado" nunca cuentan como cero.
 1 Lowest	1 El más bajo
 {n} Highest	{n} El más alto

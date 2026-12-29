@@ -214,7 +214,7 @@ final class ServerTests: XCTestCase {
             "set_read_aloud", "set_family_language", "check_class_words", "save_file_words", "note_file_text", "fix_class_words", "preview_quiz", "check_quiz_preview", "quiz_editor", "save_quiz", "my_question_banks",
             "question_bank", "save_question_bank", "retire_question_bank", "save_questions", "retire_question",
             "release_grades", "draft_progress_notices", "update_progress_notice", "record_handwritten_notice", "exempt_progress_notice", "draft_twelve_week_notices",
-            "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "decide_curriculum_item", "finish_development_request",
+            "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "retire_curriculum_item", "end_supplemental_agreement", "decide_curriculum_item", "finish_development_request",
             "respond_supplemental_agreement", "save_curriculum_item", "request_material_development", "offer_supplemental_agreement", "record_materials_certification", "decide_material_review",
             "complete_material_review", "record_review_petition", "decide_lti_scores", "add_lti_link", "remove_lti_link", "lti_begin_launch",
             "oneroster_import", "set_course_weight", "add_plan_item", "add_program_event", "add_transfer_credit", "attendance_overview", "attendance_roll",

@@ -860,6 +860,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case fork_curriculum_item
     case use_curriculum_item
     case submit_curriculum_item
+    case retire_curriculum_item
+    case end_supplemental_agreement
     case decide_curriculum_item
     case finish_development_request
     case respond_supplemental_agreement

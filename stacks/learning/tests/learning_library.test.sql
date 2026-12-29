@@ -240,3 +240,17 @@ select t_ok((select string_agg(code, ',' order by code) from _course_standards((
   'A high school course gets its own TEKS by course title, not every course that shares its grades');
 select t_ok(exists (select 1 from _course_standards((select id from courses where code = 'MATH7')) where code = '111.28.b.3.A'),
   'A grade-level course still gets its grade''s TEKS');
+
+-- ===== A material off the list, and an agreement ended early (0785) =====
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'TLMS', false);
+select t_ok(not (curriculum_item(:'unit') #>> '{item,can_retire}')::boolean and not t_allowed(retire_curriculum_item(:'unit')), 'A teacher isn''t offered to take a District Approved material off the list, and can''t');
+select set_config('request.jwt.claim.sub', :'ADIR', false);
+select t_ok((curriculum_item(:'unit') #>> '{item,can_retire}')::boolean, 'The office that approves is');
+select t_ok(t_allowed(retire_curriculum_item(:'unit', 'Replaced by the new unit')), 'It takes it off');
+select t_ok(not exists (select 1 from jsonb_array_elements(curriculum_library() -> 'items') i where i ->> 'id' = :'unit'), 'and the library no longer lists it');
+select set_config('request.jwt.claim.sub', :'TCH', false);
+select t_ok((select a ->> 'can_end' from jsonb_array_elements(curriculum_library() -> 'agreements') a where a ->> 'id' = :'agr') = 'true', 'The teacher sees the agreement can be ended');
+select t_ok(t_allowed(end_supplemental_agreement(:'agr')), 'and ends it');
+select t_ok((select a ->> 'status' || '/' || (a ->> 'can_end') from jsonb_array_elements(curriculum_library() -> 'agreements') a where a ->> 'id' = :'agr') = 'ended/false', 'It shows as ended');
+reset role;

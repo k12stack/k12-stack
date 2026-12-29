@@ -4,6 +4,8 @@
 -- before, and every download is written down (0543).
 -- Classes: the gradebook tells the teacher whether missing work counts as zero (lms_missing_as_zero) and how many mastery levels the
 -- district uses (lms_mastery_levels), so the page can say so and the grade box offers those levels.
+-- District materials (0079): the library says who may take a material off the list and who may end a supplemental agreement early, so
+-- the screens can offer both. The functions that do it already checked.
 -- Functions only: no table, no column, no row, no timed job. Checks: stacks/student/tests/fees_lists.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
@@ -88,6 +90,17 @@ do $do$ begin
     $x$    'missing_zero', coalesce((select (value #>> '{}')::boolean from settings where key = 'lms_missing_as_zero'), false),
     'levels', coalesce((select (value #>> '{}')::int from settings where key = 'lms_mastery_levels'), 4),
     'letters', (select nullif(value$x$);
+end $do$;
+
+-- ------------------------------------------------------------------ district materials
+do $do$ begin
+  perform pg_temp.swap('_item_json(curriculum_items)', $x$'can_approve', i.status = 'pending' and _can_approve(i, i.requested_tier))$x$,
+    $x$'can_approve', i.status = 'pending' and _can_approve(i, i.requested_tier),
+    -- as retire_curriculum_item decides it
+    'can_retire', i.status in ('active', 'returned') and case when i.tier = 'personal' then i.owner = current_person_id()
+      when i.owner = current_person_id() then has_capability(current_person_id(), 'learning.content.manage') else _can_approve(i, i.tier) end)$x$);
+  perform pg_temp.swap('curriculum_library(text,text)', $x$'ends_on', a.ends_on, 'status', a.status,$x$,
+    $x$'ends_on', a.ends_on, 'status', a.status, 'can_end', a.status in ('offered', 'active') and a.ends_on >= current_date,$x$);
 end $do$;
 
 select _hand_functions_to_app();
