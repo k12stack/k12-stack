@@ -4,12 +4,12 @@ import { esc, num, table, toast } from './ui.js';
 import { partFailed } from './parts.js';
 
 /** load({ q, offset, show }) answers { rows, total }. `show` is a list of { value, label } drawn as buttons above the list. */
-export function paged(host, { load, cols, placeholder = 'Search', show = [], first = show[0]?.value, size = 50, empty = 'Nothing here.', rowAttr = null, ready = null, bar = '' }) {
+export function paged(host, { load, cols, placeholder = 'Search', show = [], first = show[0]?.value, size = 50, empty = 'Nothing here.', rowAttr = null, ready = null, bar = '', q = '' }) {
   if (!host) return { reload() {} };
-  const at = { q: '', offset: 0, show: first };
+  const at = { q, offset: 0, show: first };
   let turn = 0;
   host.innerHTML = `${show.length ? `<div class="chips pgshow" role="group" aria-label="Show">${show.map(s => `<button type="button" class="chip${s.value === at.show ? ' on' : ''}" data-show="${esc(s.value)}" aria-pressed="${s.value === at.show}">${esc(s.label)}</button>`).join('')}</div>` : ''}
-    <div class="tbar" role="search"><label class="tq"><span class="tsr">${esc(placeholder)}</span><input type="search" data-pgq placeholder="${esc(placeholder)}"></label>
+    <div class="tbar" role="search"><label class="tq"><span class="tsr">${esc(placeholder)}</span><input type="search" data-pgq value="${esc(q)}" placeholder="${esc(placeholder)}"></label>
       <span class="tcount small muted" data-pgn aria-live="polite"></span>${bar}</div><div data-pgrows aria-busy="true"></div>
     <p class="formactions pgnav" hidden><button type="button" class="ghost sm" data-pg="-1">Earlier rows</button> <button type="button" class="ghost sm" data-pg="1">More rows</button></p>`;
   const el = s => host.querySelector(s);

@@ -273,11 +273,11 @@ const MAY_CALL = [
   'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
-  'technology_app_automations', 'equipment_search', 'save_device', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
+  'technology_app_automations', 'equipment_search', 'save_device', 'it_device', 'change_device', 'it_find_devices', 'it_tickets_page', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',
   'adopt_replacement_plan', 'archive_replacement_plan', 'receive_po', 'approve_department_requisition', 'return_department_requisition', 'team_locations',
   'net_overview', 'net_search', 'net_ups_list', 'net_node', 'net_ack', 'net_open_ticket',
   'net_set_maintenance', 'net_discovery_state', 'net_save_discovery_config', 'net_revoke_collector', 'net_demo_discover', 'net_discovered_list',
-  'net_apply_discovered', 'cyber_overview', 'cyber_run_audit', 'cyber_set_applies', 'cyber_record_evidence', 'cyber_log_incident',
+  'net_apply_discovered', 'net_save_sites', 'net_place_discovered', 'net_save_ups', 'cyber_overview', 'cyber_run_audit', 'cyber_set_applies', 'cyber_record_evidence', 'cyber_log_incident',
   'cyber_incident_step', 'cyber_record_training', 'cyber_update_staff_training', 'cyber_people_options', 'cyber_save_settings', 'cyber_save_app',
   'cyber_save_metric', 'cyber_clear_prohibited', 'cyber_audit_run',
   // Batch 6 screens: Business and Finance, to read (0297)
@@ -286,7 +286,7 @@ const MAY_CALL = [
   'my_numbers', 'save_my_number',
   // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
   // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
-  'public_board_screen', 'public_districts', 'public_portals', 'public_sign_in_ways', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
+  'public_board_screen', 'public_districts', 'public_portals', 'public_sign_in_ways', 'public_request_page', 'public_request_submit', 'public_request_status', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',
   'add_my_grievance_file', 'approve_destruction', 'approve_legal_change', 'ask_trustee_question', 'assign_grievance', 'assign_legal_role',
   'board_paper', 'cancel_destruction', 'classify_records', 'confirm_copy_destroyed', 'decide_district_grievance', 'end_legal_role',
   'enter_grievance', 'enter_grievance_appeal', 'execute_destruction', 'extend_hold_scope', 'file_closed_paper', 'file_public_grievance',

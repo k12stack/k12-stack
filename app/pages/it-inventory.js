@@ -1,8 +1,9 @@
 // IT inventory: equipment (devices and network gear in one list), supplies with a recommended action for each,
 // and replacement plans that turn age, warranty, repairs and criticality into a year-by-year spend.
-import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, toast, $, rec, stackOn, problem, say } from '../ui.js';
+import { main, esc, money, big, num, day, sel, rpc, act, bind, pill, table, tableFixed, kpis, head, card, formDialog, openDialog, closeDialog, redraw, toast, $, rec, stackOn, problem, say } from '../ui.js';
 import { unlessRefused } from '../parts.js';
 import '../it-style.js';
+import { paged } from '../paged.js';
 
 const campus = n => String(n || '').replace(' (demo)', '');
 async function caps() { return new Set(await unlessRefused(rpc('my_capabilities', { p_app: 'technology' }), [])); }
@@ -22,10 +23,21 @@ const PAGE = 50;
 async function equipmentPage() {
   const C = await caps();
   main().innerHTML = head('Equipment', 'Every device and every piece of network gear in one list: age against expected life, warranty, repairs and what it costs to replace. The priority score feeds the replacement plan.',
-    '<button class="ghost" id="every">Find it on every list</button>' + (C.has('technology.device.manage') ? ' <button class="primary" id="add">Add a device</button>' : '')) + '<div id="eqbody"><p class="muted">Loading…</p></div>';
+    '<button class="ghost" id="every">Find it on every list</button> <button class="ghost" id="other">Retired and undated</button>' + (C.has('technology.device.manage') ? ' <button class="primary" id="add">Add a device</button>' : '')) + '<div id="eqbody"><p class="muted">Loading…</p></div>';
   bind('#add', 'click', () => addDevice());
   bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Maintenance's equipment too (0369)
+  bind('#other', 'click', () => otherDevices());
   await drawEquipment(C);
+}
+
+// Equipment ages what has a purchase date and is in use. The rest is here (0786).
+function otherDevices() {
+  openDialog('Devices not in the list', '<p class="muted">Retired devices, and ones with no purchase date, which can\'t be aged or planned. Open one to change it.</p><div id="oth"></div>', d =>
+    paged(d.querySelector('#oth'), { size: 20, placeholder: 'Asset tag, name, serial or place', empty: 'None.', show: [{ value: 'Retired', label: 'Retired' }, { value: 'No purchase date', label: 'No purchase date' }],
+      load: ({ q, offset, show }) => rpc('it_find_devices', { p_q: q || null, p_show: show, p_limit: 20, p_offset: offset }),
+      cols: [{ h: 'Device', html: r => `<button type="button" class="linkbtn" data-dev="${esc(r.tag)}">${esc(r.tag)}</button> ${esc(r.name)}<div class="small muted">${[r.model, r.serial].filter(Boolean).map(esc).join(' · ')}</div>` },
+        { h: 'Where', v: r => campus(r.site) }, { h: 'Status', html: r => `${esc(r.status)}${r.retired_on ? `<div class="small muted">${day(r.retired_on)}</div>` : ''}` }],
+      ready: box => box.querySelectorAll('[data-dev]').forEach(b => b.addEventListener('click', () => deviceDialog(b.dataset.dev))) }));
 }
 
 async function drawEquipment(C) {
@@ -77,14 +89,49 @@ async function equipmentDetail(r, C) {
     const { nodeDialog } = await import('./it-network.js');
     return nodeDialog(r.ref);
   }
-  openDialog(`${r.tag} · ${r.name}`, `<div class="facts">
-    <div><span>Category</span>${esc(r.category)}</div><div><span>Where</span>${esc(campus(r.site))}${r.assigned ? ' · ' + esc(r.assigned) : ''}</div>
-    <div><span>Model</span>${esc(r.model || '—')}</div><div><span>Serial</span>${esc(r.serial || '—')}</div>
-    <div><span>Purchased</span>${day(r.purchased)}</div><div><span>Expected life</span>${r.life_years} years, due FY${r.due_fy}</div>
-    <div><span>Warranty</span>${r.warranty_ends ? day(r.warranty_ends) : 'None'}</div><div><span>Status</span>${esc(r.status)}</div>
-    <div><span>Repairs so far</span>${money(r.repairs)}</div><div><span>Replacement</span>${money(r.replacement_cost)}</div>
-    <div><span>Priority</span><b>${Math.round(r.score)}</b> of 100</div><div><span>Condition</span>${pill(r.flag, FLAG_TONE[r.flag] || '')}</div></div>
-    <p class="small muted">Repairs come from tickets on this device: labor time and supplies used.</p>`);
+  if (r.source === 'network') return showDevice(r, r);
+  deviceDialog(r.tag, r);
+}
+
+const CATEGORIES = ['Chromebook', 'Laptop', 'Desktop', 'Tablet', 'Classroom AV', 'Printing', 'Phone', 'Network'];
+const DEVICE_STATUS = ['In service', 'In repair', 'Spare', 'Lost'];
+/** One device: what it is, and for whoever may, changing it, moving it, retiring it or putting it back (0786). r is its row in Equipment. */
+export async function deviceDialog(tag, r = null) {
+  let d; try { d = await rpc('it_device', { p_tag: tag }); } catch (e) { return toast(e.message, 'bad'); }
+  if (d?.allowed === false) return toast(d.reason, 'bad');
+  if (d?.tag) showDevice(d, r);
+}
+
+function showDevice(d, r) {
+  const gone = ['Retired', 'Disposed'].includes(d.status);
+  const save = (changes, why, ok) => act('change_device', { p_tag: d.tag, p_changes: changes, p_why: why || null }, ok);
+  openDialog(`${d.tag} · ${d.name}`, `<div class="facts">
+    <div><span>Category</span>${esc(d.category || 'Device')}</div><div><span>Where</span>${esc(campus(d.site || d.location))}${d.assigned ? ' · ' + esc(d.assigned) : ''}</div>
+    <div><span>Model</span>${esc(d.model || '—')}</div><div><span>Serial</span>${esc(d.serial || '—')}</div>
+    <div><span>Purchased</span>${d.purchased ? day(d.purchased) : 'No date yet'}</div><div><span>Expected life</span>${d.life_years} years${r ? `, due FY${r.due_fy}` : ''}</div>
+    <div><span>Warranty</span>${d.warranty_ends ? day(d.warranty_ends) : 'None'}</div><div><span>Status</span>${esc(d.status)}${d.checked_out ? ', checked out to a student' : ''}</div>
+    ${r ? `<div><span>Repairs so far</span>${money(r.repairs)}</div>` : ''}<div><span>Replacement</span>${money(d.replacement_cost ?? d.cost)}</div>
+    ${r ? `<div><span>Priority</span><b>${Math.round(r.score)}</b> of 100</div><div><span>Condition</span>${pill(r.flag, FLAG_TONE[r.flag] || '')}</div>` : ''}
+    ${d.open_tickets == null ? '' : `<div><span>Open tickets</span>${num(d.open_tickets)}</div>`}</div>
+    ${gone ? `<p>Retired${d.retired_on ? ` ${day(d.retired_on)}` : ''}${d.retired_why ? `: ${esc(d.retired_why)}` : ''}.</p>` : ''}
+    <p class="small muted">Repairs come from tickets on this device: labor time and supplies used.</p>
+    ${d.may_change ? `<p class="formactions">${gone ? '<button class="ghost" id="back">Put it back in service</button>' : '<button class="ghost" id="retire">Retire it</button> <button class="primary" id="edit">Change or move it</button>'}</p>` : ''}`, box => {
+    box.querySelector('#edit')?.addEventListener('click', () => editDevice(d, save));
+    box.querySelector('#back')?.addEventListener('click', () => save({ status: 'In service' }, null, `${d.tag} is back in service`));
+    box.querySelector('#retire')?.addEventListener('click', () => formDialog(`Retire ${d.tag}`, [{ name: 'w', label: 'Why', required: true, full: true, placeholder: 'Broken and not worth fixing, sold, recycled or replaced' }], 'Retire it',
+      f => save({ status: 'Retired' }, f.w, `${d.tag} is retired`), 'It leaves Equipment, the replacement plan and check-out. Its tickets stay, and it can be put back.'));
+  });
+}
+
+function editDevice(d, save) {
+  formDialog(`Change ${d.tag}`, [
+    { name: 'name', label: 'Name', value: d.name, required: true }, { name: 'category', label: 'Category', type: 'select', value: d.category, options: [...new Set([d.category, ...CATEGORIES].filter(Boolean))] },
+    { name: 'location', label: 'Campus', type: 'select', value: d.location, options: d.locations.map(l => ({ value: l.key, label: campus(l.name) })) }, { name: 'assigned', label: 'Assigned to', value: d.assigned, placeholder: 'Room, cart or person' },
+    { name: 'status', label: 'Status', type: 'select', value: d.status, options: [...new Set([d.status, ...DEVICE_STATUS])] }, { name: 'model', label: 'Model', value: d.model }, { name: 'serial', label: 'Serial', value: d.serial },
+    { name: 'purchased', label: 'Purchased', type: 'date', value: d.purchased }, { name: 'warranty_ends', label: 'Warranty ends', type: 'date', value: d.warranty_ends }, { name: 'cost', label: 'Cost', type: 'number', step: '0.01', min: 0, value: d.cost },
+    { name: 'replacement_cost', label: 'Replacement cost', type: 'number', step: '0.01', min: 0, value: d.replacement_cost }, { name: 'life_years', label: 'Expected life (years)', type: 'number', min: 1, value: d.life_years },
+    { name: 'why', label: 'Note for the record', full: true }], 'Save changes',
+  ({ why, ...f }) => save(f, why, `${d.tag} is up to date`), 'What changed, from what and by whom, is kept on record.');
 }
 
 async function addDevice() {
@@ -96,9 +143,17 @@ async function addDevice() {
     { name: 'm', label: 'Model' }, { name: 's', label: 'Serial' }, { name: 'a', label: 'Assigned to', placeholder: 'Room, cart or person' },
     { name: 'p', label: 'Purchased', type: 'date', required: true }, { name: 'w', label: 'Warranty ends', type: 'date' }, { name: 'cost', label: 'Cost', type: 'number' },
     { name: 'rep', label: 'Replacement cost', type: 'number' }, { name: 'life', label: 'Expected life (years)', type: 'number', value: '4' }],
-  'Save device', f => act('save_device', { p_key: f.k, p_name: f.n, p_category: f.c, p_location_key: f.l, p_model: f.m || null, p_serial: f.s || null, p_assigned: f.a || null,
-    p_purchased: f.p || null, p_warranty_ends: f.w || null, p_cost: f.cost ? +f.cost : null, p_replacement_cost: f.rep ? +f.rep : null, p_life_years: f.life ? +f.life : 4, p_status: 'In service' }, 'Device saved'),
-  'Network gear is added by discovery in the network module; add classroom and staff devices here.');
+  'Save device', f => saveDevice(f.k, () => rpc('save_device', { p_key: f.k, p_name: f.n, p_category: f.c, p_location_key: f.l, p_model: f.m || null, p_serial: f.s || null, p_assigned: f.a || null,
+    p_purchased: f.p || null, p_warranty_ends: f.w || null, p_cost: f.cost ? +f.cost : null, p_replacement_cost: f.rep ? +f.rep : null, p_life_years: f.life ? +f.life : 4, p_status: 'In service' })),
+  'Add classroom and staff devices here. Switches, access points and battery backups come from discovery, on Network.');
+}
+// A tag already on file is refused, with the way to the device it belongs to
+async function saveDevice(tag, send) {
+  let why; try { await send(); closeDialog(); toast('Device saved', 'ok'); return redraw(); } catch (e) { why = e.message; }
+  const form = $('#dlgform'); if (!form) return toast(why, 'bad');
+  form.querySelector('.dupe')?.remove();
+  form.insertAdjacentHTML('beforeend', `<p class="full dupe" role="alert">${esc(why)}${/is already on file/.test(why) ? ` <button type="button" class="linkbtn" id="opendupe">Open ${esc(tag)}</button>` : ''}</p>`);
+  $('#opendupe')?.addEventListener('click', () => deviceDialog(tag));
 }
 
 // ---------------------------------------------------------------- Supplies

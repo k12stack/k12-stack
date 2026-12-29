@@ -247,11 +247,11 @@ final class ServerTests: XCTestCase {
             "student_schedule", "suggest_schedule", "place_student",
             "staff_courses_overview", "staff_course_edit", "save_staff_course", "set_staff_course_status", "staff_course_people", "my_staff_courses", "staff_course", "start_staff_course", "do_course_step",
             "technology_app_overview", "technology_app_supplies", "technology_app_replacement", "technology_app_plan_lines", "technology_app_purchasing", "technology_app_team",
-            "technology_app_automations", "equipment_search", "save_device", "request_restock", "adjust_it_stock", "create_replacement_plan",
+            "technology_app_automations", "equipment_search", "save_device", "it_device", "change_device", "it_find_devices", "it_tickets_page", "request_restock", "adjust_it_stock", "create_replacement_plan",
             "adopt_replacement_plan", "archive_replacement_plan", "receive_po", "approve_department_requisition", "return_department_requisition", "team_locations",
             "net_overview", "net_search", "net_ups_list", "net_node", "net_ack", "net_open_ticket",
             "net_set_maintenance", "net_discovery_state", "net_save_discovery_config", "net_revoke_collector", "net_demo_discover", "net_discovered_list",
-            "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
+            "net_apply_discovered", "net_save_sites", "net_place_discovered", "net_save_ups", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
             "business_app_screen", "my_numbers", "save_my_number",
@@ -313,7 +313,7 @@ final class ServerTests: XCTestCase {
             "backup_overview",
             "reply_it_ticket", "close_my_ticket", "find_guides", "guides_for_request", "read_guide", "mark_guide", "guide_desk", "save_guide",
             "decide_guides", "retire_guide", "staff_directory", "save_staff_contact", "leave_out_of_directory", "my_links", "links_kept", "save_link",
-            "public_board_screen", "public_districts", "public_portals", "public_sign_in_ways", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
+            "public_board_screen", "public_districts", "public_portals", "public_sign_in_ways", "public_request_page", "public_request_submit", "public_request_status", "acknowledge_hold", "add_grievance_file", "add_hold_custodians",
             "add_my_grievance_file", "approve_destruction", "approve_legal_change", "ask_trustee_question", "assign_grievance", "assign_legal_role",
             "board_paper", "cancel_destruction", "classify_records", "confirm_copy_destroyed", "decide_district_grievance", "end_legal_role",
             "enter_grievance", "enter_grievance_appeal", "execute_destruction", "extend_hold_scope", "file_closed_paper", "file_public_grievance",
@@ -346,7 +346,8 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(made.url?.path, "/rest/v1/rpc/public_board_screen")
         XCTAssertNil(made.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(requests.publicRPC(.governance_app_screen, args: .null))
-        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways])
+        XCTAssertEqual(ServerCall.allCases.filter(\.isPublic), [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways,
+                                                                .public_request_page, .public_request_submit, .public_request_status])
         // A young child's view holds nobody's sign-in either (0692), and only its own two file services take it
         let child = try XCTUnwrap(requests.publicRPC(.public_picture_today, args: json(#"{"p_session": "s"}"#)))
         XCTAssertNil(child.value(forHTTPHeaderField: "Authorization"))

@@ -31,7 +31,7 @@ const { sites, nodes, links } = this.topo;
 const R = 0.0058; this.R = R;
 const rad = s => s.kind === 'Data center' ? R * 1.25 : s.kind === 'Admin' ? R * 0.62 : s.level === 'High' ? R * 1.1 : s.level === 'Middle' ? R * 0.95 : R * 0.82;
 const lat0 = 29.6, k = Math.cos(lat0 * Math.PI / 180);
-const geo = sites.map(s => ({ x: (s.lng + 95.62) * k, y: -(s.lat - lat0), r: rad(s) }));
+const geo = sites.map(s => ({ x: s.lng == null ? 0 : (s.lng + 95.62) * k, y: s.lat == null ? 0 : -(s.lat - lat0), r: rad(s) }));   // a place with no coordinates sits in the middle
 let P;
 if (this.mode === 'rings') {
   // Schematic: the data center in the middle, campuses on rings by level, each ring in compass order around the data
@@ -191,11 +191,11 @@ hover(px, py) {
 const i = this.nodeAt(px, py), si = i == null ? this.siteAt(px, py) : null;
 if (i == null && si == null) { this.tip.hidden = true; this.hov = null; return; }
 this.hov = i;
-const col = s => s === 'Up' ? this.pal.ok : s === 'Degraded' ? this.pal.warn : this.pal.bad;
+const col = s => s === 'Up' ? this.pal.ok : s === 'Not checked' ? this.pal.maint : s === 'Degraded' ? this.pal.warn : this.pal.bad;
 if (i != null) { const n = this.topo.nodes[i]; const s = STATUS[this.status.get(i)];
   this.tip.innerHTML = `<b>${esc(n[6])}</b>${esc(KIND[n[2]])} · ${esc(campus(this.topo.sites[n[1]].name))}${n[5] ? ' · ' + esc(n[5]) : ''}<br><span style="color:${col(s)}">${esc(s)}</span>${this.onBattery.has(i) ? ` · <span style="color:${this.pal.bad}">on battery</span>` : ''}`; }
-else { const s = this.topo.sites[si]; const nd = this.siteBad[si], wn = this.siteWarn[si];
-  this.tip.innerHTML = `<b>${esc(si === 0 ? 'Data center' : campus(s.name))}</b>${nd ? `<span style="color:${this.pal.bad}">${nd} down or unreachable</span>` : wn ? `<span style="color:${this.pal.warn}">${wn} degraded</span>` : `<span style="color:${this.pal.ok}">All ${this.bySite[si].length} devices up</span>`}${this.siteBatt[si] ? ` · <span style="color:${this.pal.bad}">UPS on battery</span>` : ''}<br>${this.open(si) ? 'Click a device for details' : 'Click to zoom in'}`; }
+else { const s = this.topo.sites[si]; const nd = this.siteBad[si], wn = this.siteWarn[si], nu = this.bySite[si].filter(j => this.status.get(j) === 'N').length;
+  this.tip.innerHTML = `<b>${esc(s.kind === 'Data center' ? 'Data center' : campus(s.name))}</b>${nd ? `<span style="color:${this.pal.bad}">${nd} down or unreachable</span>` : wn ? `<span style="color:${this.pal.warn}">${wn} degraded</span>` : nu ? `<span>${nu} device${nu === 1 ? '' : 's'}, not checked</span>` : `<span style="color:${this.pal.ok}">All ${this.bySite[si].length} devices up</span>`}${this.siteBatt[si] ? ` · <span style="color:${this.pal.bad}">UPS on battery</span>` : ''}<br>${this.open(si) ? 'Click a device for details' : 'Click to zoom in'}`; }
 this.tip.style.left = px + 'px'; this.tip.style.top = py + 'px'; this.tip.hidden = false;
 }
 click(px, py) {
@@ -218,7 +218,7 @@ this.raf = requestAnimationFrame(this.loop);
 }
 // one device: a plate, the kind's icon, and a status mark when something is wrong
 icon(c, k, x, y, z, s, batt) {
-const P = this.pal, bad = s === 'D', unr = s === 'X', deg = s === 'G', mnt = s === 'M';
+const P = this.pal, bad = s === 'D', unr = s === 'X', deg = s === 'G', mnt = s === 'M' || s === 'N';
 const fg = bad ? P.bad : unr ? P.unr : deg ? P.warn : batt ? P.bad : mnt ? P.maint : k === 'A' ? P.soft : P.node;
 const p = pathOf(k);
 c.fillStyle = P.plate; c.strokeStyle = fg; c.lineWidth = Math.max(1, z / 12);
@@ -233,7 +233,7 @@ else if (unr) { c.strokeStyle = P.unr; c.lineWidth = Math.max(1.2, m / 3); c.set
 }
 // a small marker for crowded zoom levels: shape tells the kind, color only means trouble
 dot(c, k, x, y, z, s, batt) {
-const P = this.pal, col = s === 'D' ? P.bad : s === 'X' ? P.unr : s === 'G' ? P.warn : batt ? P.bad : s === 'M' ? P.maint : k === 'A' ? P.soft : P.node;
+const P = this.pal, col = s === 'D' ? P.bad : s === 'X' ? P.unr : s === 'G' ? P.warn : batt ? P.bad : s === 'M' || s === 'N' ? P.maint : k === 'A' ? P.soft : P.node;
 c.fillStyle = col;
 if (s === 'D') { c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - z, y - z); c.lineTo(x + z, y + z); c.moveTo(x + z, y - z); c.lineTo(x - z, y + z); c.stroke(); return; }
 if (s === 'G') { c.beginPath(); c.moveTo(x, y - z * 1.2); c.lineTo(x + z * 1.1, y + z * 0.8); c.lineTo(x - z * 1.1, y + z * 0.8); c.closePath(); c.fill(); return; }
@@ -347,7 +347,7 @@ for (let i = 0; i < nodes.length; i++) {
   if (k === 'A' && this.hideAP && st === 'U') continue;
   const x = this.sx(this.nx[i]), y = this.sy(this.ny[i]); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
   const z = zsize(k, this.sp[si].r * s);
-  if (this.problemsOnly && st === 'U' && !batt) c.globalAlpha = 0.2;
+  if (this.problemsOnly && (st === 'U' || st === 'N') && !batt) c.globalAlpha = 0.2;
   if (z >= 11) this.icon(c, k, x, y, z, st, batt); else this.dot(c, k, x, y, z / 2.4, st, batt);
   c.globalAlpha = 1;
 }

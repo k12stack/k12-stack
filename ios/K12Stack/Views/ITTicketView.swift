@@ -159,7 +159,7 @@ struct ITTicketView: View {
             Button("Make it \(newPriority ?? "")") { Task { await setPriority(ticket) } }
             Button("Cancel", role: .cancel) { newPriority = nil }
         } message: {
-            Text("The response deadline follows the new priority.")
+            Text("When it is due follows the new priority.")
         }
         .confirmationDialog("Mark \(ticket.id) \(newStatus ?? "")?",
                             isPresented: Binding(get: { newStatus != nil }, set: { if !$0 { newStatus = nil } }),
@@ -463,6 +463,12 @@ struct ITTicketsView: View {
             // hours, green with time to do it.
             Group {
                 if let list = model.itTickets {
+                    Section {
+                        NavigationLink { TechnologyTicketsView() } label: {
+                            Label("Search every ticket", systemImage: "magnifyingglass")
+                        }
+                        .listRowBackground(RowPane())
+                    }
                     if list.open.isEmpty {
                         Section {
                             Text("No tickets are assigned to you right now.")

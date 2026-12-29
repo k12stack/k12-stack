@@ -159,7 +159,7 @@ async function spending(d) {
 // Only what a person published, the Board approved, or the district filed as online. A closed section, draft minutes,
 // a packet and a trustee's question are never on it. Where the district links to its own site, this page is a signpost.
 const usd = n => (+n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const clock = t => String(t || '').slice(0, 5);
+const clock = t => { const [h, m] = String(t || '').split(':').map(Number); return Number.isInteger(h) && Number.isInteger(m) ? `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : ''; };
 const https = u => /^https:\/\/\S+$/.test(u || '') ? u : null;
 async function board(d) {
   await import('./gov-style.js');

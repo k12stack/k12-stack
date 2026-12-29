@@ -147,9 +147,9 @@ public enum TechnologyScreens {
             sla = TechnologyScreens.text(json["sla"]) ?? ""
         }
 
-        /// "Founders High · Critical · past its response time".
+        /// "Founders High · Critical · past due".
         public var detailWords: String {
-            [campus, priority, sla == "Breached" ? "past its response time" : (sla == "At risk" ? "response time at risk" : "")]
+            [campus, priority, sla == "Breached" ? "past due" : (sla == "At risk" ? "due soon" : "")]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }
 
@@ -236,7 +236,7 @@ public enum TechnologyScreens {
         }
 
         public var openWords: String { "\(notDispatched) not dispatched" }
-        public var responseWords: String { "\(atRisk) at risk" }
+        public var responseWords: String { "\(atRisk) due soon" }
     }
 
     /// A purchase on the Overview: what, how much, and where it stands.
@@ -286,8 +286,8 @@ public enum TechnologyScreens {
         }
     }
 
-    /// The website's New ticket form. Anyone may open one for themselves.
-    public static func newTicketForm(_ f: TicketForm) -> Form {
+    /// The website's New ticket form. Anyone may open one for themselves. `device` is the tag of the device it was opened from.
+    public static func newTicketForm(_ f: TicketForm, device: String = "") -> Form {
         var fields: [Field] = [
             Field("title", "Problem", required: true, help: "For example: Projector in Room 104 won't turn on"),
             Field("detail", "Details", .longText),
@@ -296,10 +296,10 @@ public enum TechnologyScreens {
             Field("category", "Category", .choice(f.categories.map { Option($0) }), value: f.categories.first),
             Field("priority", "Priority", .choice(f.priorities.map { Option($0) }), required: true, value: "Medium"),
         ]
-        if !f.devices.isEmpty { fields.append(Field("device", "Device (asset tag)", .choice(f.devices))) }
+        fields.append(Field("device", "Device (asset tag)", help: "The tag on the sticker, exactly. Equipment finds it by name or room. Leave it blank if it isn't about one device.", value: device))
         if f.canRequestFor { fields.append(Field("by", "Requested by", help: "Leave it blank if it's for you.")) }
         if !f.staff.isEmpty { fields.append(Field("to", "Assign to", .choice(f.staff), help: "Leave it blank to dispatch it later.")) }
-        return Form("New ticket", intro: "Anyone can open a ticket for themselves. The response time is set by its priority, a district setting.",
+        return Form("New ticket", intro: "Anyone can open a ticket for themselves. When it is due comes from its priority, a district setting.",
                     fields: fields, submit: "Open ticket", steps: { v in
             guard let title = answer(v, "title") else { return nil }
             return [Step(.create_it_ticket, .object([
@@ -307,7 +307,7 @@ public enum TechnologyScreens {
                 "p_priority": .string(answer(v, "priority") ?? "Medium"), "p_location_key": opt(v, "campus"), "p_room": opt(v, "room"),
                 "p_device_key": opt(v, "device"), "p_requester": opt(v, "by"), "p_channel": .string("iPhone app"), "p_assign_to": opt(v, "to"),
             ]))]
-        }, done: { r in "\(TechnologyScreens.text(r["id"]) ?? "The ticket") opened. The response time is set by its priority." })
+        }, done: { r in "\(TechnologyScreens.text(r["id"]) ?? "The ticket") opened. When it is due comes from its priority." })
     }
 
     // MARK: - Equipment
@@ -463,7 +463,7 @@ public enum TechnologyScreens {
 
     /// The website's Add a device form (save_device). Network gear is added by discovery instead.
     public static func addDeviceForm(locations: [Option]) -> Form {
-        Form("Add a device", intro: "Network gear is added by discovery in Network; add classroom and staff devices here.", fields: [
+        Form("Add a device", intro: "Add classroom and staff devices here. Switches, access points and battery backups come from discovery, on Network.", fields: [
             Field("tag", "Asset tag", required: true), Field("name", "Name", required: true),
             Field("category", "Category", .choice(deviceCategories.map { Option($0) }), required: true, value: "Chromebook"),
             Field("location", "Campus", .choice(locations)), Field("model", "Model"), Field("serial", "Serial"),
@@ -481,6 +481,151 @@ public enum TechnologyScreens {
                 "p_replacement_cost": numberArg(v, "replacement"), "p_life_years": .number(Double(life)), "p_status": .string("In service"),
             ]))]
         }, done: { _ in "Device saved." })
+    }
+
+    // MARK: - One device (it_device, change_device and it_find_devices, 0786)
+
+    public struct Device: Sendable, Equatable {
+        public var allowed: Bool
+        public var reason: String?
+        public var mayChange: Bool
+        public var tag: String
+        public var name: String
+        public var category: String
+        public var location: String
+        public var site: String
+        public var model: String
+        public var serial: String
+        public var assigned: String
+        public var purchased: String
+        public var warrantyEnds: String
+        public var cost: Double?
+        public var replacementCost: Double?
+        public var lifeYears: Int
+        public var status: String
+        public var retiredOn: String
+        public var retiredWhy: String
+        public var checkedOut: Bool
+        public var openTickets: Int
+        public var locations: [Option]
+
+        public init(json: JSONValue) {
+            func t(_ key: String) -> String { TechnologyScreens.text(json[key]) ?? "" }
+            allowed = json["allowed"]?.bool ?? false
+            reason = TechnologyScreens.text(json["reason"])
+            mayChange = TechnologyScreens.flag(json["may_change"])
+            tag = t("tag")
+            name = t("name")
+            category = t("category")
+            location = t("location")
+            site = TechnologyScreens.plain(t("site"))
+            model = t("model")
+            serial = t("serial")
+            assigned = t("assigned")
+            purchased = t("purchased")
+            warrantyEnds = t("warranty_ends")
+            cost = TechnologyScreens.number(json["cost"])
+            replacementCost = TechnologyScreens.number(json["replacement_cost"])
+            lifeYears = max(1, TechnologyScreens.int(json["life_years"]))
+            status = t("status")
+            retiredOn = t("retired_on")
+            retiredWhy = t("retired_why")
+            checkedOut = TechnologyScreens.flag(json["checked_out"])
+            openTickets = TechnologyScreens.int(json["open_tickets"])
+            locations = (json["locations"]?.array ?? []).compactMap { row in
+                guard let key = TechnologyScreens.text(row["key"]) else { return nil }
+                return Option(key, TechnologyScreens.plain(TechnologyScreens.text(row["name"]) ?? key))
+            }
+        }
+
+        public var isRetired: Bool { status == "Retired" || status == "Disposed" }
+        public var place: String { [site, assigned].filter { !$0.isEmpty }.joined(separator: " · ") }
+        public var statusWords: String { checkedOut ? status + ", checked out to a student" : status }
+    }
+
+    /// A device in a list the server searched.
+    public struct FoundDevice: Sendable, Equatable, Identifiable, Hashable {
+        public var tag: String
+        public var name: String
+        public var detail: String
+        public var id: String { tag }
+
+        init?(json: JSONValue) {
+            guard let tag = TechnologyScreens.text(json["tag"]) else { return nil }
+            self.tag = tag
+            name = TechnologyScreens.text(json["name"]) ?? tag
+            let place = TechnologyScreens.plain(TechnologyScreens.text(json["site"]))
+            let parts: [String] = [place, TechnologyScreens.text(json["assigned"]) ?? "", TechnologyScreens.text(json["serial"]) ?? "", TechnologyScreens.text(json["status"]) ?? ""]
+            detail = parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    public struct FoundDevices: Sendable, Equatable {
+        public var allowed: Bool
+        public var reason: String?
+        public var total: Int
+        public var rows: [FoundDevice]
+
+        public init(json: JSONValue) {
+            allowed = json["allowed"]?.bool ?? false
+            reason = TechnologyScreens.text(json["reason"])
+            total = TechnologyScreens.int(json["total"])
+            rows = (json["rows"]?.array ?? []).compactMap { FoundDevice(json: $0) }
+        }
+    }
+
+    /// The devices Equipment leaves out: retired ones, and ones with no purchase date to age.
+    public static let otherLists = ["Retired", "No purchase date"]
+    public static let otherPageSize = 50
+
+    public static func findArgs(_ search: String, show: String, page: Int = 0) -> JSONValue {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(["p_q": words.isEmpty ? .null : .string(words), "p_show": .string(show),
+                        "p_limit": .number(Double(otherPageSize)), "p_offset": .number(Double(page * otherPageSize))])
+    }
+
+    public static let deviceStatuses = ["In service", "In repair", "Spare", "Lost"]
+
+    static func changeArgs(_ tag: String, _ changes: [String: JSONValue], why: JSONValue = .null) -> JSONValue {
+        .object(["p_tag": .string(tag), "p_changes": .object(changes), "p_why": why])
+    }
+
+    /// The website's Change form. What is cleared is sent empty, so it is cleared on file too.
+    public static func changeDeviceForm(_ d: Device) -> Form {
+        func plainNumber(_ n: Double?) -> String { n.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "" }
+        let categories: [String] = deviceCategories.contains(d.category) || d.category.isEmpty ? deviceCategories : [d.category] + deviceCategories
+        let statuses: [String] = deviceStatuses.contains(d.status) ? deviceStatuses : [d.status] + deviceStatuses
+        return Form("Change \(d.tag)", intro: "What changed, from what and by whom, is kept on record.", fields: [
+            Field("name", "Name", required: true, value: d.name),
+            Field("category", "Category", .choice(categories.map { Option($0) }), value: d.category),
+            Field("location", "Campus", .choice(d.locations), required: true, value: d.location),
+            Field("assigned", "Assigned to", help: "Room, cart or person", value: d.assigned),
+            Field("status", "Status", .choice(statuses.map { Option($0) }), required: true, value: d.status),
+            Field("model", "Model", value: d.model), Field("serial", "Serial", value: d.serial),
+            Field("purchased", "Purchased", .date, value: d.purchased), Field("warranty_ends", "Warranty ends", .date, value: d.warrantyEnds),
+            Field("cost", "Cost", .number, value: plainNumber(d.cost)), Field("replacement_cost", "Replacement cost", .number, value: plainNumber(d.replacementCost)),
+            Field("life_years", "Expected life (years)", .number, value: String(d.lifeYears)), Field("why", "Note for the record"),
+        ], submit: "Save changes", steps: { v in
+            guard answer(v, "name") != nil else { return nil }
+            var changes: [String: JSONValue] = [:]
+            for key in ["name", "category", "location", "assigned", "status", "model", "serial", "purchased", "warranty_ends"] { changes[key] = opt(v, key) }
+            for key in ["cost", "replacement_cost", "life_years"] { changes[key] = numberArg(v, key) }
+            return [Step(.change_device, changeArgs(d.tag, changes, why: opt(v, "why")))]
+        }, done: { _ in "\(d.tag) is up to date." })
+    }
+
+    public static func retireDeviceForm(_ d: Device) -> Form {
+        Form("Retire \(d.tag)", intro: "It leaves Equipment, the replacement plan and check-out. Its tickets stay, and it can be put back.",
+             fields: [Field("why", "Why", required: true, help: "Broken and not worth fixing, sold, recycled or replaced")], submit: "Retire it", steps: { v in
+            guard let why = answer(v, "why") else { return nil }
+            return [Step(.change_device, changeArgs(d.tag, ["status": .string("Retired")], why: .string(why)))]
+        }, done: { _ in "\(d.tag) is retired." })
+    }
+
+    public static func restoreDeviceForm(_ d: Device) -> Form {
+        Form("Put \(d.tag) back in service", submit: "Put it back", steps: { _ in
+            [Step(.change_device, changeArgs(d.tag, ["status": .string("In service")]))]
+        }, done: { _ in "\(d.tag) is back in service." })
     }
 
     // MARK: - Supplies
@@ -1011,7 +1156,8 @@ public enum TechnologyScreens {
         public var tone: String { down > 0 || onBattery > 0 ? "bad" : (degraded > 0 ? "warn" : "ok") }
         /// "42 devices · 466 clients · 1 down".
         public var words: String {
-            var parts = [TechnologyScreens.count(nodes, "device", "devices"), TechnologyScreens.count(clients, "client", "clients")]
+            var parts = [TechnologyScreens.count(nodes, "device", "devices")]
+            if clients > 0 { parts.append(TechnologyScreens.count(clients, "client", "clients")) }
             if down > 0 { parts.append("\(down) down") }
             if degraded > 0 { parts.append("\(degraded) degraded") }
             if onBattery > 0 { parts.append("\(onBattery) on battery") }
@@ -1028,10 +1174,11 @@ public enum TechnologyScreens {
         public var capacityVA: Int
         public var loadPct: Double
         public var protects: Int
-        public var ageMonths: Int
+        /// Nil until its battery's install date is entered.
+        public var ageMonths: Int?
         public var lifeMonths: Int
         public var healthPct: Int
-        public var projectedMin: Int
+        public var projectedMin: Int?
         public var selfTest: String
         public var rec: Rec?
 
@@ -1046,10 +1193,10 @@ public enum TechnologyScreens {
             loadPct = TechnologyScreens.number(json["load_pct"]) ?? 0
             let e = json["eval"]
             protects = TechnologyScreens.int(e?["protects"])
-            ageMonths = TechnologyScreens.int(e?["age_months"])
+            ageMonths = TechnologyScreens.number(e?["age_months"]).map { Int($0) }
             lifeMonths = TechnologyScreens.int(json["battery_life_months"])
             healthPct = TechnologyScreens.int(e?["health_pct"])
-            projectedMin = TechnologyScreens.int(e?["projected_min"] ?? json["proj"])
+            projectedMin = (TechnologyScreens.number(e?["projected_min"]) ?? TechnologyScreens.number(json["proj"])).map { Int($0) }
             selfTest = TechnologyScreens.text(json["self_test_result"]) ?? ""
             rec = Rec(json: e?["rec"])
         }
@@ -1063,8 +1210,8 @@ public enum TechnologyScreens {
             var parts: [String] = []
             if loadPct > 0 { parts.append("\(Int(loadPct.rounded()))% load") }
             if protects > 0 { parts.append(TechnologyScreens.count(protects, "device", "devices")) }
-            if lifeMonths > 0 { parts.append("battery \(ageMonths) of \(lifeMonths) months, \(healthPct)%") }
-            parts.append("about \(TechnologyScreens.count(projectedMin, "minute", "minutes"))")
+            if lifeMonths > 0 && ageMonths != nil { parts.append("battery \(ageMonths ?? 0) of \(lifeMonths) months, \(healthPct)%") }
+            parts.append(projectedMin.map { "about \(TechnologyScreens.count($0, "minute", "minutes"))" } ?? "runtime not reported")
             return parts.joined(separator: " · ")
         }
     }
@@ -1091,6 +1238,8 @@ public enum TechnologyScreens {
         public var allowed: Bool
         public var reason: String?
         public var demo: Bool
+        /// Something is checking whether the devices are up. A district's own list from discovery isn't watched (0786).
+        public var watched: Bool
         public var canManage: Bool
         public var health: Double
         public var availability: Double
@@ -1117,6 +1266,7 @@ public enum TechnologyScreens {
             allowed = json["allowed"]?.bool ?? false
             reason = TechnologyScreens.text(json["reason"])
             demo = TechnologyScreens.flag(json["demo"])
+            watched = json["watched"]?.bool ?? demo
             canManage = TechnologyScreens.flag(json["can_manage"])
             health = TechnologyScreens.number(json["health"]) ?? 0
             availability = TechnologyScreens.number(json["availability"]) ?? 0
@@ -1166,7 +1316,8 @@ public enum TechnologyScreens {
             "\(upsTotal) UPS · \(upsOnBattery) on battery · \(upsLow) under 10 minutes · \(upsDue) batteries due"
         }
 
-        public static let demoWords = "Demo: a simulated poller changes the network every few seconds on the website. In a district, a small poller on the district network (SNMP and ping) writes the same data; nothing leaves the district."
+        public static let demoWords = "Sample data: this demo network is made up and changes every few seconds. In a district, the collector finds and lists your gear; K12 Stack doesn't check yet whether each device is up."
+        public static let notWatched = "K12 Stack keeps the list your collector finds. It doesn't check whether the devices are up, so there is no health, uptime or alert to show."
     }
 
     public struct NetDevice: Sendable, Equatable, Identifiable, Hashable {
@@ -1212,7 +1363,7 @@ public enum TechnologyScreens {
             [kind, [vendor, model].filter { !$0.isEmpty }.joined(separator: " "), ip].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         public var loadWords: String {
-            if kind == "Access point" { return TechnologyScreens.count(clients ?? 0, "client", "clients") }
+            if kind == "Access point" { return clients.map { TechnologyScreens.count($0, "client", "clients") } ?? "" }
             return cpu.map { "CPU \(Int($0.rounded()))%" } ?? ""
         }
     }
@@ -1222,6 +1373,7 @@ public enum TechnologyScreens {
         switch status {
         case "Up": return "ok"
         case "Degraded", "Maintenance": return "warn"
+        case "Not checked": return ""
         default: return "bad"
         }
     }
@@ -1259,7 +1411,8 @@ public enum TechnologyScreens {
         public var total: Int
         public var protected: Int
         public var onBattery: Int
-        public var minRuntime: Int
+        /// Nil when no unit reports its runtime.
+        public var minRuntime: Int?
         public var medianRuntime: Int
         public var replace: Int
         public var replaceCost: Double
@@ -1275,7 +1428,7 @@ public enum TechnologyScreens {
             total = TechnologyScreens.int(s?["total"])
             protected = TechnologyScreens.int(s?["protected"])
             onBattery = TechnologyScreens.int(s?["on_battery"])
-            minRuntime = TechnologyScreens.int(s?["min_runtime"])
+            minRuntime = TechnologyScreens.number(s?["min_runtime"]).map { Int($0) }
             medianRuntime = TechnologyScreens.int(s?["median_runtime"])
             replace = TechnologyScreens.int(s?["replace"])
             replaceCost = TechnologyScreens.number(s?["replace_cost"]) ?? 0
@@ -1354,6 +1507,9 @@ public enum TechnologyScreens {
         public var upsID: String?
         public var upsMinutes: Int?
         public var upsSelf: Bool
+        public var upsCapacity: Int?
+        public var upsBattery: String
+        public var upsLife: Int
         public var upsRec: Rec?
         public var protects: [String]
         public var lifecycle: Rec?
@@ -1407,6 +1563,9 @@ public enum TechnologyScreens {
             let selfUPS = json["ups_self"].flatMap { $0.isNull ? nil : $0 }
             let ups = selfUPS ?? json["ups"].flatMap { $0.isNull ? nil : $0 }
             upsSelf = selfUPS != nil
+            upsCapacity = TechnologyScreens.number(selfUPS?["capacity_va"]).map { Int($0) }
+            upsBattery = TechnologyScreens.text(selfUPS?["battery_installed"]) ?? ""
+            upsLife = TechnologyScreens.number(selfUPS?["battery_life_months"]).map { Int($0) } ?? 48
             upsHost = TechnologyScreens.text(json["ups"]?["hostname"])
             upsID = TechnologyScreens.text(json["ups"]?["id"])
             upsMinutes = ups.flatMap { TechnologyScreens.number($0["projected_min"]) }.map { Int($0) }
@@ -1434,6 +1593,8 @@ public enum TechnologyScreens {
         public var tone: String { TechnologyScreens.statusTone(status) }
         public var openEvents: [NodeEvent] { events.filter(\.actionable) }
         public var inMaintenance: Bool { status == "Maintenance" }
+        /// Found by discovery, and nothing asks whether it is up.
+        public var notChecked: Bool { status == "Not checked" }
         public var placeWords: String {
             [kind, site, closet, rack.isEmpty ? "" : "rack \(rack)"].filter { !$0.isEmpty }.joined(separator: " · ")
         }
@@ -1456,14 +1617,27 @@ public enum TechnologyScreens {
              done: { r in "\(TechnologyScreens.text(r["id"]) ?? "A ticket") opened for the help desk." })
     }
 
+    /// What a battery unit can't say about itself (net_save_ups).
+    public static func upsForm(_ node: Node) -> Form {
+        Form("Battery and size", intro: "For \(node.hostname). With these, Power says when to plan the next battery.", fields: [
+            Field("va", "Size (VA)", .number, help: "On the label, such as 1500.", value: node.upsCapacity.map { String($0) }),
+            Field("on", "Battery installed", .date, value: node.upsBattery),
+            Field("life", "Battery life (months)", .number, required: true, value: String(node.upsLife)),
+        ], submit: "Save", steps: { v in
+            guard let life = amount(v["life"]) else { return nil }
+            return [Step(.net_save_ups, .object(["p_node": .string(node.id), "p_capacity_va": numberArg(v, "va"),
+                                                 "p_battery_installed": opt(v, "on"), "p_battery_life_months": .number(life.rounded())]))]
+        })
+    }
+
     public static func maintenanceForm(_ node: Node) -> Form {
         let on = !node.inMaintenance
         return Form(on ? "Put in maintenance" : "Take out of maintenance",
-                    intro: on ? "While it's in maintenance, its alerts are paused." : "It goes back into monitoring and raises alerts again.",
+                    intro: on ? "While it's in maintenance, its alerts are paused." : "It goes back to how it was before.",
                     submit: on ? "Put in maintenance" : "Take out of maintenance",
                     confirm: on ? "Pause alerts for \(node.hostname)?" : nil,
                     steps: { _ in [Step(.net_set_maintenance, .object(["p_node": .string(node.id), "p_on": .bool(on)]))] },
-                    done: { _ in on ? "In maintenance. Its alerts are paused." : "Back in monitoring." })
+                    done: { _ in on ? "In maintenance. Its alerts are paused." : "Out of maintenance." })
     }
 
     public struct Collector: Sendable, Equatable, Identifiable, Hashable {
@@ -1479,6 +1653,14 @@ public enum TechnologyScreens {
     public struct PendingCode: Sendable, Equatable, Hashable {
         public var name: String
         public var expires: String
+    }
+
+    /// One of the district's campuses or buildings, and whether it is on the network map.
+    public struct NetPlace: Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var name: String
+        public var onMap: Bool
+        public var isCenter: Bool
     }
 
     public struct Discovery: Sendable, Equatable {
@@ -1500,6 +1682,8 @@ public enum TechnologyScreens {
         public var runSource: String
         public var finished: String
         public var pending: Int
+        public var places: [NetPlace]
+        public var sites: [Option]
 
 
         public init(json: JSONValue) {
@@ -1530,9 +1714,42 @@ public enum TechnologyScreens {
             runSource = TechnologyScreens.text(lr?["source"]) ?? ""
             finished = TechnologyScreens.text(lr?["finished_at"]) ?? TechnologyScreens.text(lr?["started_at"]) ?? ""
             pending = TechnologyScreens.int(json["pending"])
+            places = (json["places"]?.array ?? []).compactMap { row in
+                guard let id = TechnologyScreens.text(row["id"]) else { return nil }
+                return NetPlace(id: id, name: TechnologyScreens.plain(TechnologyScreens.text(row["name"])), onMap: TechnologyScreens.flag(row["on"]),
+                                isCenter: TechnologyScreens.flag(row["center"]))
+            }
+            sites = (json["sites"]?.array ?? []).compactMap { row in
+                guard let id = TechnologyScreens.text(row["id"]) else { return nil }
+                return Option(id, TechnologyScreens.plain(TechnologyScreens.text(row["name"])))
+            }
         }
 
-        public static let how = "Set the address ranges to scan. A collector, a small program on a server inside the district, pings each range, asks the devices that answer for their name, model, serial and firmware (SNMP), and which switch port they're on (LLDP). You review what it found: new devices go on the map only when you add them. SNMP passwords stay on the collector and never come to K12 Stack."
+        public static let how = "Set the address ranges to scan. A collector, a small program on a server inside the district, pings each range, asks the devices that answer for their name, model, serial and firmware (SNMP), and which switch port they're on (LLDP). You review what it found: new devices go on the map only when you add them. SNMP passwords stay on the collector and never come to K12 Stack; what it finds is sent over HTTPS. Discovery lists your gear. It doesn't watch it: a device it finds reads Not checked."
+    }
+
+    /// The campuses and buildings on the network map (net_save_sites). Each one not there yet is offered, answered Yes.
+    public static func placesForm(_ d: Discovery) -> Form {
+        let off = d.places.filter { !$0.onMap }
+        var fields: [Field] = [Field("center", "Where is the main network room?", .choice(d.places.map { Option($0.id, $0.name) }),
+                                     help: "Leave it blank if it isn't one of these.", value: d.places.first { $0.isCenter }?.id)]
+        fields += off.map { Field("p_" + $0.id, "Add \($0.name)", .yesNo, value: "Yes") }
+        return Form("Places on the map", intro: "Found devices are placed at one of your campuses or buildings.", fields: fields, submit: "Put them on the map", steps: { v in
+            let ids: [String] = off.map(\.id).filter { answer(v, "p_" + $0) == "Yes" }
+            return [Step(.net_save_sites, .object(["p_locations": .array(ids.map { .string($0) }), "p_center": opt(v, "center")]))]
+        }, done: { r in "\(int(r["added"])) added to the map." })
+    }
+
+    public static let deviceKinds = ["Core", "Distribution", "Access switch", "Router", "Firewall", "Wireless controller", "Access point", "UPS", "Server"]
+
+    /// Where the picked new devices are and what they are (net_place_discovered). A blank answer leaves what was found.
+    public static func placeFoundForm(_ ids: [String], sites: [Option]) -> Form {
+        Form("Set campus or kind", intro: "For \(count(ids.count, "device", "devices")). Only new devices change.", fields: [
+            Field("site", "Campus", .choice(sites), help: "Blank leaves it as found."), Field("kind", "Kind", .choice(deviceKinds.map { Option($0) }), help: "Blank leaves it as found."),
+        ], submit: "Set", steps: { v in
+            guard answer(v, "site") != nil || answer(v, "kind") != nil else { return nil }
+            return [Step(.net_place_discovered, .object(["p_ids": .array(ids.sorted().map { .string($0) }), "p_site": opt(v, "site"), "p_kind": opt(v, "kind")]))]
+        }, done: { r in "Set for \(int(r["set"])). Now apply them." })
     }
 
     /// The website's What to scan form (net_save_discovery_config): ranges one per line, or separated by commas.
@@ -1584,8 +1801,12 @@ public enum TechnologyScreens {
         public var parentPort: String
         public var changes: [String]
 
-        /// A new device whose kind or campus is unknown can't be added from the review: add it by hand in Equipment.
-        public var selectable: Bool { !(change == "New" && (kind.isEmpty || siteID == nil)) }
+        /// A new device needs a campus and a kind before it can be added.
+        public var needs: String {
+            guard change == "New" else { return "" }
+            if kind.isEmpty && siteID == nil { return "Choose its campus and kind" }
+            return kind.isEmpty ? "Choose its kind" : (siteID == nil ? "Choose its campus" : "")
+        }
 
         public var changeWords: String { change == "Missing" ? "Didn't answer" : change }
         public var tone: String { change == "New" ? "ok" : (change == "Missing" ? "bad" : "warn") }
@@ -1644,7 +1865,7 @@ public enum TechnologyScreens {
     public static func appliedWords(_ r: JSONValue, ignore: Bool) -> String {
         if ignore { return "Ignored \(int(r["ignored"]))." }
         let skipped = int(r["skipped"])
-        return "Added \(int(r["added"])), updated \(int(r["updated"])).\(skipped > 0 ? " \(skipped) skipped." : "")"
+        return "Added \(int(r["added"])), updated \(int(r["updated"])).\(skipped > 0 ? " \(skipped) still need a campus or a kind." : "")"
     }
 
     // MARK: - Cybersecurity
@@ -1653,7 +1874,7 @@ public enum TechnologyScreens {
                                     "Internet safety (CIPA)", "Technical safeguards"]
     /// The checks that take a document as evidence.
     public static let evidenceChecks: Set<String> = ["policy", "tcf_align", "tcf_assessment", "training_cert", "ir_plan", "covered_policy",
-                                                     "cipa_policy", "cipa_education", "device_rules", "ferpa_notice"]
+                                                     "cipa_policy", "cipa_education", "device_rules", "ferpa_notice", "covered_devices"]
     /// Where each check is worked, on this screen.
     public static let goesTo: [String: String] = [
         "coordinator": "Training", "coord_cyber": "Training", "coord_ai": "Training", "trustee_cyber": "Training", "staff_training": "Training",
@@ -1669,6 +1890,7 @@ public enum TechnologyScreens {
         switch s {
         case "Due": return "Due later"
         case "N/A": return "Does not apply"
+        case "Not entered": return "Nothing entered yet"
         default: return s
         }
     }
@@ -1676,14 +1898,14 @@ public enum TechnologyScreens {
     public static func statusTone(cyber s: String) -> String {
         switch s {
         case "Not met": return "bad"
-        case "At risk": return "warn"
+        case "At risk", "Not entered": return "warn"
         case "Met", "Due": return "ok"
         default: return ""
         }
     }
 
     static func rank(_ s: String) -> Int {
-        ["Not met": 0, "At risk": 1, "Due": 2, "Met": 3, "N/A": 4][s] ?? 5
+        ["Not met": 0, "Not entered": 1, "At risk": 2, "Due": 3, "Met": 4, "N/A": 5][s] ?? 6
     }
 
     public struct Evidence: Sendable, Equatable, Hashable {
@@ -2033,10 +2255,10 @@ public enum TechnologyScreens {
         }
 
         public var scoreWords: String { String(format: "%.1f", score) }
-        public var notMet: Int { results.filter { $0.status == "Not met" }.count }
+        public var notMet: Int { results.filter { $0.status == "Not met" || $0.status == "Not entered" }.count }
         /// Not met and at risk, worst first.
         public var fixFirst: [Requirement] {
-            results.filter { $0.status == "Not met" || $0.status == "At risk" }
+            results.filter { ["Not met", "Not entered", "At risk"].contains($0.status) }
                 .sorted { (TechnologyScreens.rank($0.status), $0.required ? 0 : 1, $0.due ?? "9") < (TechnologyScreens.rank($1.status), $1.required ? 0 : 1, $1.due ?? "9") }
         }
         /// With a deadline in the next 300 days that isn't met yet, soonest first.

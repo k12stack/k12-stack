@@ -1066,6 +1066,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case technology_app_automations
     case equipment_search
     case save_device
+    case it_device
+    case change_device
+    case it_find_devices
+    case it_tickets_page
     case request_restock
     case adjust_it_stock
     case create_replacement_plan
@@ -1088,6 +1092,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case net_demo_discover
     case net_discovered_list
     case net_apply_discovered
+    case net_save_sites
+    case net_place_discovered
+    case net_save_ups
     case cyber_overview
     case cyber_run_audit
     case cyber_set_applies
@@ -1495,6 +1502,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case public_portals
     // The ways a district's students sign in, asked before anyone has (0690)
     case public_sign_in_ways
+    // A public information request, filed and followed with no sign-in (0372)
+    case public_request_page
+    case public_request_submit
+    case public_request_status
     case acknowledge_hold
     case add_grievance_file
     case add_hold_custodians
@@ -1542,7 +1553,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case link_trustee_account
 
     /// The few functions a person may read with no sign-in: a district's public pages.
-    public var isPublic: Bool { [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways].contains(self) }
+    private static let publicPages: Set<ServerCall> = [.public_board_screen, .public_districts, .public_portals, .public_sign_in_ways,
+                                                        .public_request_page, .public_request_submit, .public_request_status]
+    public var isPublic: Bool { Self.publicPages.contains(self) }
     /// The doors of the picture view for young children (0692). The app never sends anybody's sign-in with one of these.
     public var isForChildren: Bool { rawValue.hasPrefix("public_picture_") }
 }

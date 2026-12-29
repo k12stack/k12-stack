@@ -159,7 +159,7 @@ struct TechnologyOverviewView: View {
             if !o.allowed {
                 TEClosed(text: o.reason ?? "The Technology overview isn't open to you.")
             } else {
-                TEIntro(text: "Open tickets, response times, supplies and purchases waiting on a decision. Every decision comes with a recommendation and its reasons.")
+                TEIntro(text: "Open tickets, what is past due, supplies and purchases waiting on a decision. Every decision comes with a recommendation and its reasons.")
                 Section {
                     Button {
                         ask(SafetyAction(TechnologyScreens.newTicketForm(o.ticketForm)))
@@ -169,11 +169,14 @@ struct TechnologyOverviewView: View {
                     NavigationLink(value: Route.tickets) {
                         Label("My tickets", systemImage: "wrench.and.screwdriver")
                     }
+                    NavigationLink { TechnologyTicketsView() } label: {
+                        Label("Every ticket", systemImage: "magnifyingglass")
+                    }
                 }
                 Section("Right now") {
                     TEFigure(label: "Open tickets", value: "\(o.open)", sub: o.openWords)
                     TEFigure(label: "Critical and high", value: "\(o.urgent)", tone: o.urgent > 0 ? "warn" : "")
-                    TEFigure(label: "Past response time", value: "\(o.pastResponse)", sub: o.responseWords, tone: o.pastResponse > 0 ? "bad" : "")
+                    TEFigure(label: "Past due", value: "\(o.pastResponse)", sub: o.responseWords, tone: o.pastResponse > 0 ? "bad" : "")
                     TEFigure(label: "Purchases waiting on IT", value: "\(o.waitingDirector)", sub: "Director approval", tone: o.waitingDirector > 0 ? "warn" : "ok")
                     TEFigure(label: "Supplies at reorder point", value: "\(o.lowSupplies)", tone: o.lowSupplies > 0 ? "warn" : "ok")
                     TEFigure(label: "Resolved", value: "\(o.resolved)", tone: "ok")
@@ -230,6 +233,9 @@ struct TechnologyEquipmentView: View {
                         AssetFindView()
                     } label: {
                         Label("Find it on every list", systemImage: "magnifyingglass")
+                    }
+                    NavigationLink { TechnologyOtherDevicesView() } label: {
+                        Label("Retired and undated", systemImage: "archivebox")
                     }
                 }
                 if form?.canManageDevices == true, let form {
@@ -327,6 +333,15 @@ private struct TechnologyEquipmentDetailView: View {
                 } footer: {
                     Text("Repairs come from tickets on this device: labor time and supplies used.")
                 }
+                if !row.isNetwork {
+                    Section {
+                        NavigationLink { TechnologyDeviceView(tag: row.tag) } label: {
+                            Label("Change, move or retire it", systemImage: "pencil")
+                        }
+                    } footer: {
+                        Text("Or open a ticket about it.")
+                    }
+                }
                 if row.isNetwork {
                     Section {
                         NavigationLink { TechnologyNodeView(id: row.ref) } label: {
@@ -341,6 +356,156 @@ private struct TechnologyEquipmentDetailView: View {
         .glassList()
         .navigationTitle(row.tag)
         .navigationBarTitleDisplayMode(.inline)
+        .privacySensitive()
+    }
+}
+
+/// One device: what it is, and for whoever may, changing it, moving it, retiring it or putting it back (0786).
+struct TechnologyDeviceView: View {
+    let tag: String
+    @State private var form: TechnologyScreens.TicketForm?
+
+    var body: some View {
+        SafetyPage(tag, closed: "This device isn't open to you.", load: { () async throws -> TechnologyScreens.Device? in
+            if form == nil {
+                form = try? TechnologyScreens.Overview(json: await teCall(.technology_app_overview)).ticketForm
+            }
+            return TechnologyScreens.Device(json: try await teCall(.it_device, .object(["p_tag": .string(tag)])))
+        }) { d, ask in
+            if !d.allowed {
+                TEClosed(text: d.reason ?? "This device isn't open to you.")
+            } else {
+                Section(d.name) {
+                    LabeledContent("Category", value: d.category.isEmpty ? "Device" : d.category)
+                    LabeledContent("Where", value: d.place)
+                    LabeledContent("Status", value: d.statusWords)
+                    LabeledContent("Model", value: d.model.isEmpty ? "—" : d.model)
+                    LabeledContent("Serial", value: d.serial.isEmpty ? "—" : d.serial)
+                    LabeledContent("Purchased", value: d.purchased.isEmpty ? "No date yet" : TechnologyScreens.day(d.purchased))
+                    LabeledContent("Warranty ends", value: d.warrantyEnds.isEmpty ? "None" : TechnologyScreens.day(d.warrantyEnds))
+                    LabeledContent("Expected life", value: "\(d.lifeYears) years")
+                    LabeledContent("Open tickets", value: "\(d.openTickets)")
+                }
+                if d.isRetired {
+                    Section("Retired") {
+                        TERow(title: d.retiredWhy.isEmpty ? "No reason on file" : d.retiredWhy, detail: d.retiredOn.isEmpty ? "" : TechnologyScreens.day(d.retiredOn))
+                    }
+                }
+                if !d.isRetired, let form {
+                    Section {
+                        Button {
+                            ask(SafetyAction(TechnologyScreens.newTicketForm(form, device: d.tag)))
+                        } label: {
+                            Label("New ticket for this device", systemImage: "plus.circle")
+                        }
+                    }
+                }
+                if d.mayChange {
+                    Section {
+                        if d.isRetired {
+                            Button("Put it back in service") { ask(SafetyAction(TechnologyScreens.restoreDeviceForm(d))) }
+                        } else {
+                            Button("Change or move it") { ask(SafetyAction(TechnologyScreens.changeDeviceForm(d))) }
+                            Button("Retire it", role: .destructive) { ask(SafetyAction(TechnologyScreens.retireDeviceForm(d))) }
+                        }
+                    }
+                }
+            }
+        }
+        .privacySensitive()
+    }
+}
+
+/// Retired devices, and ones with no purchase date, which Equipment can't age (it_find_devices, 0786).
+struct TechnologyOtherDevicesView: View {
+    @State private var show = "Retired"
+    @State private var search = ""
+    @State private var words = ""
+    @State private var page = 0
+
+    var body: some View {
+        SafetyPage("Not in Equipment", key: "\(show)|\(words)|\(page)", closed: "The device list isn't open to you.", load: { () async throws -> TechnologyScreens.FoundDevices? in
+            TechnologyScreens.FoundDevices(json: try await teCall(.it_find_devices, TechnologyScreens.findArgs(words, show: show, page: page)))
+        }) { found, _ in
+            if !found.allowed {
+                TEClosed(text: found.reason ?? "The device list isn't open to you.")
+            } else {
+                TEIntro(text: "Retired devices, and ones with no purchase date, which can't be aged or planned. Open one to change it.")
+                Section {
+                    Picker("Show", selection: $show) {
+                        ForEach(TechnologyScreens.otherLists, id: \.self) { l in Text(l).tag(l) }
+                    }
+                }
+                Section {
+                    if found.rows.isEmpty { Text("None.").foregroundStyle(.secondary) }
+                    ForEach(found.rows) { d in
+                        NavigationLink { TechnologyDeviceView(tag: d.tag) } label: {
+                            TERow(title: "\(d.tag) · \(d.name)", detail: d.detail)
+                        }
+                    }
+                } header: {
+                    Text("\(found.total) devices")
+                }
+                Section {
+                    HStack {
+                        Button("Previous") { page -= 1 }.disabled(page == 0).buttonStyle(.borderless)
+                        Spacer()
+                        Button("Next") { page += 1 }.disabled((page + 1) * TechnologyScreens.otherPageSize >= found.total).buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+        .searchable(text: $search, prompt: "Asset tag, name, serial or place")
+        .onSubmit(of: .search) { words = search; page = 0 }
+        .onChange(of: search) { _, now in if now.isEmpty, !words.isEmpty { words = ""; page = 0 } }
+        .onChange(of: show) { page = 0 }
+        .privacySensitive()
+    }
+}
+
+/// Every ticket this person may see, searched and paged on the server (it_tickets_page, 0786).
+struct TechnologyTicketsView: View {
+    @State private var filter = ITTicketFilter()
+    @State private var search = ""
+
+    var body: some View {
+        SafetyPage("Every ticket", key: filter.key, closed: "Tickets aren't open to you.", load: { () async throws -> ITTicketPage? in
+            ITTicketPage(json: try await teCall(.it_tickets_page, filter.args))
+        }) { page, _ in
+            if !page.allowed {
+                TEClosed(text: page.reason ?? "Tickets aren't open to you.")
+            } else {
+                Section {
+                    Picker("Show", selection: $filter.show) {
+                        ForEach(ITTicketFilter.lists, id: \.self) { l in Text(l).tag(l) }
+                    }
+                    Picker("Campus", selection: $filter.campus) {
+                        Text("All campuses").tag("")
+                        ForEach(page.campuses) { c in Text(c.name).tag(c.id) }
+                    }
+                }
+                Section {
+                    if page.rows.isEmpty { Text("No tickets match.").foregroundStyle(.secondary) }
+                    ForEach(page.rows) { ticket in
+                        NavigationLink(value: Route.ticket(ticket.id)) { ITTicketRow(ticket: ticket) }
+                    }
+                } header: {
+                    Text("\(page.total) tickets · page \(filter.page + 1) of \(filter.pages(page.total))")
+                }
+                Section {
+                    HStack {
+                        Button("Previous") { filter.page -= 1 }.disabled(filter.page == 0).buttonStyle(.borderless)
+                        Spacer()
+                        Button("Next") { filter.page += 1 }.disabled(filter.page + 1 >= filter.pages(page.total)).buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+        .searchable(text: $search, prompt: "Words, a reply, the fix, a tag or a name")
+        .onSubmit(of: .search) { filter.search = search; filter.page = 0 }
+        .onChange(of: search) { _, now in if now.isEmpty, !filter.search.isEmpty { filter.search = ""; filter.page = 0 } }
+        .onChange(of: filter.show) { filter.page = 0 }
+        .onChange(of: filter.campus) { filter.page = 0 }
         .privacySensitive()
     }
 }
@@ -702,6 +867,17 @@ struct TechnologyNetworkView: View {
             if !o.allowed {
                 TEClosed(text: o.reason ?? "Network health is visible to the Network Administrator and the IT Director. Ask the IT Director to allow \"See network health\" for you in Team.")
             } else {
+                if o.demo {
+                    TEIntro(text: TechnologyScreens.NetOverview.demoWords)
+                }
+                if !o.watched {
+                    Section("Not watched yet") {
+                        TEFigure(label: "Devices on the map", value: "\(o.total)", sub: "at \(o.sitesCount) places")
+                        TEFigure(label: "Battery units", value: "\(o.upsTotal)")
+                        Text(TechnologyScreens.NetOverview.notWatched).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if o.watched {
                 Section("Health") {
                     TEFigure(label: "Health", value: "\(TechnologyScreens.figure(o.health))%", tone: o.health >= 98 ? "ok" : (o.health >= 94 ? "warn" : "bad"))
                     TEFigure(label: "Devices", value: o.upWords, sub: o.problemWords, tone: o.down > 0 ? "bad" : "ok")
@@ -710,14 +886,15 @@ struct TechnologyNetworkView: View {
                     TEFigure(label: "Power", value: "\(o.upsOnBattery) on battery", sub: o.upsWords, tone: o.upsOnBattery > 0 ? "bad" : "")
                     TEFigure(label: "Campuses", value: "\(o.sitesCount)", sub: TechnologyScreens.count(o.clients, "client", "clients") + " connected")
                 }
+                }
                 Section {
                     NavigationLink { TechnologyNetDevicesView(site: "", siteName: "") } label: { Label("Find a device", systemImage: "magnifyingglass") }
                     NavigationLink { TechnologyUPSView() } label: { Label("Power and UPS", systemImage: "bolt.batteryblock") }
-                    NavigationLink { TechnologyNetMapView(sites: o.sites) } label: { Label("Campus map", systemImage: "map") }
+                    NavigationLink { TechnologyNetMapView(sites: o.sites, watched: o.watched) } label: { Label("Campus map", systemImage: "map") }
                     NavigationLink { TechnologyDiscoveryView() } label: { Label("Discover", systemImage: "dot.radiowaves.left.and.right") }
                 }
                 Section {
-                    if o.incidents.isEmpty { Text("No open alerts.").foregroundStyle(.secondary) }
+                    if o.incidents.isEmpty { Text(o.watched ? "No open alerts." : "Not watched yet, so no alerts are raised.").foregroundStyle(.secondary) }
                     ForEach(o.incidents) { a in
                         VStack(alignment: .leading, spacing: 6) {
                             NavigationLink { TechnologyNodeView(id: a.node) } label: {
@@ -759,15 +936,12 @@ struct TechnologyNetworkView: View {
                         }
                     }
                 }
-                Section("Campuses, problems first") {
+                Section(o.watched ? "Campuses, problems first" : "Campuses") {
                     ForEach(o.sitesProblemsFirst) { s in
                         NavigationLink { TechnologyNetDevicesView(site: s.id, siteName: s.name) } label: {
                             TERow(title: s.name, detail: s.words, tone: s.problems > 0 ? s.tone : "")
                         }
                     }
-                }
-                if o.demo {
-                    TEIntro(text: TechnologyScreens.NetOverview.demoWords)
                 }
             }
         }
@@ -776,6 +950,7 @@ struct TechnologyNetworkView: View {
 
 private struct TechnologyNetMapView: View {
     let sites: [TechnologyScreens.NetSite]
+    var watched: Bool = true
     @State private var camera: MapCameraPosition = .automatic
 
     var body: some View {
@@ -786,7 +961,7 @@ private struct TechnologyNetMapView: View {
                         ForEach(sites.filter { $0.lat != nil && $0.lng != nil }) { s in
                             Marker(s.name, systemImage: s.problems > 0 ? "exclamationmark.triangle.fill" : "building.2",
                                    coordinate: CLLocationCoordinate2D(latitude: s.lat ?? 0, longitude: s.lng ?? 0))
-                                .tint(teTone(s.tone))
+                                .tint(teTone(watched ? s.tone : ""))
                         }
                     }
                     .frame(height: 380)
@@ -794,7 +969,8 @@ private struct TechnologyNetMapView: View {
                     .listRowInsets(EdgeInsets())
                     .accessibilityLabel("Map of \(sites.count) campuses")
                 } footer: {
-                    Text("Each campus in red or amber has something down, degraded or on battery. Open a campus below for its devices.")
+                    Text(watched ? "Each campus in red or amber has something down, degraded or on battery. Open a campus below for its devices."
+                                 : "K12 Stack doesn't check whether these devices are up. Open a campus below for its devices.")
                 }
                 Section {
                     ForEach(sites.sorted { $0.name < $1.name }) { s in
@@ -883,7 +1059,8 @@ private struct TechnologyUPSView: View {
                 Section {
                     TEFigure(label: "UPS units", value: "\(u.total)", sub: "powering \(u.protected) devices")
                     TEFigure(label: "On battery now", value: "\(u.onBattery)", tone: u.onBattery > 0 ? "bad" : "ok")
-                    TEFigure(label: "Shortest runtime", value: "\(u.minRuntime) min", sub: "median \(u.medianRuntime) min", tone: u.minRuntime < 10 ? "bad" : "warn")
+                    TEFigure(label: "Shortest runtime", value: u.minRuntime.map { "\($0) min" } ?? "None reported", sub: u.minRuntime == nil ? "" : "median \(u.medianRuntime) min",
+                             tone: (u.minRuntime ?? 99) < 10 ? "bad" : (u.minRuntime == nil ? "" : "warn"))
                     TEFigure(label: "Replace battery now", value: "\(u.replace)", sub: "about \(TechnologyScreens.money(u.replaceCost))", tone: u.replace > 0 ? "bad" : "ok")
                     TEFigure(label: "Batteries due in 6 months", value: "\(u.plan)", sub: "about \(TechnologyScreens.money(u.planCost))", tone: u.plan > 0 ? "warn" : "ok")
                 } footer: {
@@ -925,7 +1102,7 @@ struct TechnologyNodeView: View {
                 TEClosed(text: n.reason ?? "Network health is visible to the Network Administrator and the IT Director.")
             } else {
                 Section {
-                    TERow(title: n.hostname, detail: "\(n.status) since \(TechnologyScreens.day(n.statusSince))", more: n.placeWords, tone: n.tone)
+                    TERow(title: n.hostname, detail: n.notChecked ? "Not checked" : "\(n.status) since \(TechnologyScreens.day(n.statusSince))", more: n.placeWords, tone: n.tone)
                     if n.path.count > 1 {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Path to the core").font(.footnote).foregroundStyle(.secondary)
@@ -934,13 +1111,18 @@ struct TechnologyNodeView: View {
                                     Text(hop.hostname).fontWeight(.semibold)
                                 } else {
                                     NavigationLink { TechnologyNodeView(id: hop.id) } label: {
-                                        Text("\(hop.hostname) · \(hop.status)").foregroundStyle(hop.status == "Up" ? Color.primary : Color.red)
+                                        Text("\(hop.hostname) · \(hop.status)").foregroundStyle(hop.status == "Up" || hop.status == "Not checked" ? Color.primary : Color.red)
                                     }
                                 }
                             }
                         }
                     }
                 }
+                if n.notChecked {
+                    Section {
+                        Text("Found by discovery. K12 Stack doesn't check whether it is up, so there is no uptime to show.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else {
                 Section {
                     LabeledContent("24 hours", value: n.uptimeWords(n.uptime24))
                     LabeledContent("7 days", value: n.uptimeWords(n.uptime7))
@@ -950,6 +1132,7 @@ struct TechnologyNodeView: View {
                     Text("Uptime")
                 } footer: {
                     Text("Uptime counts outages of this device and of anything between it and the core.")
+                }
                 }
                 if n.canManage && !n.openEvents.isEmpty {
                     Section("Open alerts") {
@@ -976,6 +1159,9 @@ struct TechnologyNodeView: View {
                             }
                         }
                         if let rec = n.upsRec { TERecView(rec: rec, title: "UPS") }
+                        if n.upsSelf && n.canManage {
+                            Button("Battery and size") { ask(SafetyAction(TechnologyScreens.upsForm(n))) }
+                        }
                         if !n.protects.isEmpty {
                             Text("Powers \(n.protects.count) devices: \(n.protects.prefix(8).joined(separator: ", "))\(n.protects.count > 8 ? "…" : "")")
                                 .font(.footnote).foregroundStyle(.secondary)
@@ -998,7 +1184,7 @@ struct TechnologyNodeView: View {
                     }
                 }
                 Section("Last 30 days") {
-                    if n.events.isEmpty { Text("No outages in 30 days.").foregroundStyle(.secondary) }
+                    if n.events.isEmpty { Text(n.notChecked ? "Nothing recorded." : "No outages in 30 days.").foregroundStyle(.secondary) }
                     ForEach(n.events) { e in
                         TERow(title: e.kind + (e.upstream ? " (upstream: \(e.hostname))" : ""), detail: e.message,
                               more: "\(TechnologyScreens.day(e.started))\(e.ended == nil ? " · ongoing" : "")")
@@ -1025,6 +1211,17 @@ private struct TechnologyDiscoveryView: View {
                 TEClosed(text: d.reason ?? "Discovery isn't open to you.")
             } else {
                 TEIntro(text: TechnologyScreens.Discovery.how)
+                Section("Places on the map") {
+                    if d.places.isEmpty {
+                        Text("No campuses are on file yet. Load your schools and buildings on Import.").foregroundStyle(.secondary)
+                    } else {
+                        LabeledContent("On the map", value: "\(d.sites.count)")
+                        if d.sites.isEmpty { Text("Start here. A found device goes on the map at one of your campuses, so choose them first.").font(.footnote) }
+                        if d.canManage {
+                            Button("Choose places") { ask(SafetyAction(TechnologyScreens.placesForm(d))) }
+                        }
+                    }
+                }
                 Section {
                     LabeledContent("Ranges", value: d.ranges.isEmpty ? "None yet" : d.ranges.joined(separator: ", "))
                     LabeledContent("Skip", value: d.exclude.isEmpty ? "None" : d.exclude.joined(separator: ", "))
@@ -1070,7 +1267,7 @@ private struct TechnologyDiscoveryView: View {
                         LabeledContent("Changed", value: "\(d.changedCount)")
                         LabeledContent("Didn't answer", value: "\(d.missingCount)")
                         LabeledContent(d.runSource == "Sample" ? "Sample run" : "Finished", value: TechnologyScreens.day(d.finished))
-                        NavigationLink { TechnologyDiscoveryReviewView(run: run, canManage: d.canManage) } label: {
+                        NavigationLink { TechnologyDiscoveryReviewView(run: run, canManage: d.canManage, sites: d.sites) } label: {
                             Text("Review what was found (\(d.pending) waiting)")
                         }
                     } else {
@@ -1085,6 +1282,8 @@ private struct TechnologyDiscoveryView: View {
 private struct TechnologyDiscoveryReviewView: View {
     let run: String
     let canManage: Bool
+    var sites: [TechnologyScreens.Option] = []
+    @State private var action: SafetyAction?
     @State private var change: String?
     @State private var list: TechnologyScreens.FoundList?
     @State private var problem: String?
@@ -1110,31 +1309,31 @@ private struct TechnologyDiscoveryReviewView: View {
                         if list.rows.isEmpty { Text("Everything found matches the map. Nothing to review.").foregroundStyle(.secondary) }
                         ForEach(list.rows) { x in
                             Button {
-                                guard canManage, x.selectable else { return }
+                                guard canManage else { return }
                                 if picked.contains(x.id) { picked.remove(x.id) } else { picked.insert(x.id) }
                             } label: {
                                 HStack(alignment: .firstTextBaseline) {
                                     if canManage {
                                         Image(systemName: picked.contains(x.id) ? "checkmark.circle.fill" : "circle")
-                                            .foregroundStyle(x.selectable ? Color.accentColor : Color.secondary)
+                                            .foregroundStyle(Color.accentColor)
                                     }
-                                    TERow(title: x.hostname, detail: "\(x.changeWords) · \(x.meaning)",
+                                    TERow(title: x.hostname, detail: [x.changeWords, x.meaning, x.needs].filter { !$0.isEmpty }.joined(separator: " · "),
                                           more: [x.kind.isEmpty ? "Unknown kind" : x.kind, [x.vendor, x.model].filter { !$0.isEmpty }.joined(separator: " "),
                                                  x.site, x.closet, x.ip].filter { !$0.isEmpty }.joined(separator: " · "), tone: x.tone)
                                 }
                             }
                             .accessibilityAddTraits(picked.contains(x.id) ? .isSelected : [])
                             .buttonStyle(.plain)
-                            .disabled(canManage && !x.selectable)
                         }
                     } footer: {
                         if canManage {
-                            Text("Apply adds new devices to the map with their uplink, updates changed ones, and turns off monitoring for devices that didn't answer. A new device whose kind or campus is unknown is added by hand in Equipment.")
+                            Text("Apply adds new devices to the map with their uplink, updates changed ones, and notes the ones that didn't answer. A new device needs a campus and a kind first.")
                         }
                     }
                     if canManage && !list.rows.isEmpty {
                         Section {
-                            Button("Select all") { picked = Set(list.rows.filter(\.selectable).map(\.id)) }
+                            Button("Select all") { picked = Set(list.rows.map(\.id)) }
+                            Button("Set campus or kind") { action = SafetyAction(TechnologyScreens.placeFoundForm(Array(picked), sites: sites)) }.disabled(picked.isEmpty || working)
                             Button("Apply \(picked.count) selected") { confirming = false }.disabled(picked.isEmpty || working)
                             Button("Ignore \(picked.count) selected") { confirming = true }.disabled(picked.isEmpty || working)
                         }
@@ -1149,6 +1348,7 @@ private struct TechnologyDiscoveryReviewView: View {
         .glassList()
         .navigationTitle("Review what was found")
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(TEActionHost(action: $action, note: $note, reload: { await load() }))
         .task(id: change) { await load() }
         .confirmationDialog(confirming == true ? "Ignore \(picked.count) devices?" : "Apply \(picked.count) changes to the map?",
                             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible) {
@@ -1257,7 +1457,7 @@ private struct TECyberOverview: View {
         } header: {
             Text("Texas and federal requirements")
         } footer: {
-            Text("Every requirement that applies to the district, checked against the district's own records each time you open this screen. Running an audit saves a dated copy for the board.")
+            Text("The Texas and federal requirements K12 Stack tracks, checked against the district's own records each time you open this screen. Running an audit saves a dated copy for the board.")
         }
         if !c.openIncidents.isEmpty {
             Section("Open incidents") {
@@ -1308,7 +1508,7 @@ private struct TECyberRequirements: View {
             }
             Picker("Status", selection: $status) {
                 Text("All").tag("")
-                ForEach(["Not met", "At risk", "Due", "Met", "N/A"], id: \.self) { Text(TechnologyScreens.statusWords($0)).tag($0) }
+                ForEach(["Not met", "Not entered", "At risk", "Due", "Met", "N/A"], id: \.self) { Text(TechnologyScreens.statusWords($0)).tag($0) }
             }
             Picker("Type", selection: $kind) {
                 Text("All").tag("")

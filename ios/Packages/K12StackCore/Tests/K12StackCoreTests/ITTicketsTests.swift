@@ -30,7 +30,7 @@ final class ITTicketsTests: XCTestCase {
         let ticket = try XCTUnwrap(read.ticket)
         XCTAssertEqual(ticket.id, "IT-1843")
         XCTAssertEqual(ticket.place, "Founders High (demo), IDF 2")
-        XCTAssertEqual(ticket.deadline, "Response deadline soon")
+        XCTAssertEqual(ticket.deadline, "Due soon")
         XCTAssertEqual(ticket.tone, "warn")
         XCTAssertNotNil(ticket.dueAt, "Postgres's long fractions still read as a date")
         XCTAssertTrue(ticket.mine)

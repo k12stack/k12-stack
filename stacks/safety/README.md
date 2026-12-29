@@ -51,8 +51,10 @@ one to what proves it was done. Merge 1 is phases 1 to 3; merge 2 is phases 4 to
   public verification sheet answers the nine items of TEC 37.108(c-2) from the records and holds no door, finding or
   name. A principal makes the binder and the drill log for their own campus; the superintendent's reads are logged.
 
-Not built, from the design's phase 9: native phone screens, offline door inspection and Siri. The screens work in
-the phone's browser.
+The iPhone app has its own screens for this stack (0275, 0287). Still on the website only: the door register and who may walk
+the doors, past weeks and the reason for a missed one, the twice-yearly maintenance check, sending a problem to
+Maintenance again or marking it not a deficiency, and recording the yearly certification.
+Not built, from the design's phase 9: offline door inspection and Siri.
 
 ## Rules
 
@@ -161,5 +163,5 @@ screen that rests on one says it is not confirmed.
 ## Not built
 
 Visitor management, a tip line and alerting are left out of v1 (owner's defaults). Training counts are entered by
-staff; reading them from Human Resources is left for later. Phone screens, Siri and offline
-copies are left out: no Texas source asks for them.
+staff; reading them from Human Resources is left for later. Siri and offline copies are left out: no Texas
+source asks for them.

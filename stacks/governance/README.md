@@ -161,6 +161,7 @@ above, or the counsel a district names; executive: a chief or the superintendent
   person filed as online. Never a draft, a packet, a question, a closed record or a caption. The district chooses where it lives with
   `governance_public_mode`: `portal` (here), `link` (to the address in `governance_public_url`, https only), or `unconfirmed` (the
   default: closed, and the command center asks for the choice). Decision G6 is the owner's; the default makes no choice for the district.
+  The iPhone app has the same page (District pages, Board meetings), from `public_board_screen`, which reads `public_board` (0787).
 - **An agenda that changes after the packet went out.** The packet stays what it was. Trustees and staff are told it is out of
   date (`agenda_changed`); a person withdraws it or publishes a new one.
 - **Who can read the staff screens.** The five staff reads answer only to `governance.view` (Board Services, chiefs and the
@@ -193,6 +194,7 @@ Work order `docs/work-orders/2026-12-23-records-retention.md`. The rules are Cor
   hold allow. `request_destruction`, `approve_destruction` by others, `execute_destruction` checks every gate again.
 - `disposition_copies` is every other copy. `disposition_certificate` is complete when each is confirmed gone or aged out of the backups.
 - `place_hold`, `add_hold_custodians`, `review_hold`, `release_hold` (counsel). A custodian says they read the notice.
+  A hold stops a deletion. It doesn't lock a record against changes, and the screens say so and ask people to leave held records as they are (0787).
 
 ## Limits to confirm (0375)
 Counsel confirms the attendance counts and discipline limits Student Services entered. `_gov_desk_limits` reads `student_limits`; the step is

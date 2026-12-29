@@ -143,7 +143,7 @@ async function draftPage(e) {
     card('2. Recipients', `<div class="pad"><p class="small muted">The same step signs at the same time; step 2 starts when everyone in step 1 has signed. District staff sign with their own sign-in. Anyone else gets an emailed link, and you can ask for an access code (you give it to them yourself) or a code we email them.</p>
       <div id="recips"></div><p><button class="ghost sm" id="addstaff">Add district staff</button> <button class="ghost sm" id="addext">Add someone by email</button> <button class="ghost sm" id="addcopy">Add a copy recipient</button>
       <button class="primary sm" id="saverecips">Save recipients</button></p></div>`) +
-    card('3. Fields', `<div class="pad"><div class="sigpalette" id="palette"></div><p class="small muted">Pick a signer, then a field type, then click the page where it goes. Drag a field to move it; press Delete or the × to remove it. Fields save as you go.</p></div>
+    card('3. Fields', `<div class="pad"><div class="sigpalette" id="palette"></div><p class="small muted">Pick a signer, then a field type, then click the page where it goes. Drag a field to move it, or its corner to make it bigger or smaller; press Delete or the × to remove it. With the keyboard: choose Place it, then the arrow keys move the field and Shift with an arrow key resizes it. Fields save as you go.</p></div>
       <div id="doc" class="sigdoc">${e.file.path ? '<p class="loading">Opening the document…</p>' : '<p class="pad muted">Add the PDF first.</p>'}</div>`);
 
   // ---- 1. document
@@ -201,29 +201,52 @@ async function draftPage(e) {
     }, 'Only staff with an email address are listed.'));
   bind('#addext', 'click', () => { recips.push({ name: '', email: '', role: 'Signer', step: nextStep(), verify: 'Email code' }); drawRecips(); });
   bind('#addcopy', 'click', () => { recips.push({ name: '', email: '', role: 'Copy', step: 1, verify: 'Link' }); drawRecips(); });
+  const listed = () => recips.map(x => ({ key: x.key, person: x.person, name: x.name, email: x.email, role: x.role, step: x.step, title: x.title, verify: x.verify, access_code: x.access_code || undefined }));
+  let saved = JSON.stringify(listed());
+  const saveRecips = async () => {
+    const r = await rpc('signature_recipients_save', { p_envelope: e.id, p_list: listed() });
+    recips.forEach((x, i) => { x.key = r.ids[i]; x.access_code = ''; });
+    fields = fields.filter(f => recips.some(x => x.key === f.recipient && x.role === 'Signer'));
+    saved = JSON.stringify(listed());
+  };
   bind('#saverecips', 'click', async () => {
-    try {
-      const r = await rpc('signature_recipients_save', { p_envelope: e.id, p_list: recips.map(x => ({ key: x.key, person: x.person, name: x.name, email: x.email, role: x.role, step: x.step, title: x.title, verify: x.verify, access_code: x.access_code || undefined })) });
-      recips.forEach((x, i) => { x.key = r.ids[i]; x.access_code = ''; });
-      fields = fields.filter(f => recips.some(x => x.key === f.recipient && x.role === 'Signer'));
-      toast('Recipients saved.', 'ok'); envelopePage(e.id);
-    } catch (x) { toast(x.message, 'bad'); }
+    try { await saveRecips(); toast('Recipients saved.', 'ok'); envelopePage(e.id); } catch (x) { toast(x.message, 'bad'); }
   });
 
   // ---- 3. fields
-  let kind = 'Signature';
+  let kind = 'Signature', saveTimer = null, redraw = () => {}, placeOn = () => {};
   const palette = () => {
     const s = signerList();
     document.getElementById('palette').innerHTML = s.length ? `<div class="sigwho">${s.map(r => `<button class="chip ${r.key === active ? 'on' : ''}" data-who="${r.key}"><span class="sigdot" style="background:${colorOf(r.key)}"></span>${esc(r.name)}</button>`).join('')}</div>
-      <div class="sigkinds">${KINDS.map(k => `<button class="chip ${k === kind ? 'on' : ''}" data-kind="${k}">${esc(k)}</button>`).join('')}</div>` : '<p class="muted">Save at least one signer first.</p>';
+      <div class="sigkinds">${KINDS.map(k => `<button class="chip ${k === kind ? 'on' : ''}" data-kind="${k}">${esc(k)}</button>`).join('')}</div>
+      ${e.file.path ? `<div class="sigkinds"><label class="inline">Page <select id="onpage">${e.file.pages.map((_, i) => `<option value="${i}">${i + 1}</option>`).join('')}</select></label><button class="ghost sm" id="placeit">Place it</button></div>` : ''}` : '<p class="muted">Save at least one signer first.</p>';
+    bind('#placeit', 'click', () => placeOn(+document.getElementById('onpage').value));
     bind('#palette [data-who]', 'click', (ev, b) => { active = b.dataset.who; palette(); });
     bind('#palette [data-kind]', 'click', (ev, b) => { kind = b.dataset.kind; palette(); });
   };
   palette();
+
+  // ---- 4. send
+  // What is on the page is what goes: anyone added or changed is saved first, and the question shows each address (0787)
+  bind('#send', 'click', async () => {
+    if (JSON.stringify(listed()) !== saved) {
+      try { await saveRecips(); } catch (x) { return toast(`Not sent. ${x.message}`, 'bad'); }
+      active = signerList().some(r => r.key === active) ? active : signerList()[0]?.key || null; drawRecips(); palette(); redraw();
+    }
+    const s = signerList(), check = r => VERIFY[r.verify].toLowerCase();
+    decide('Send for signature', { facts: [['Document', esc(e.file.name || 'none yet')], ['Signers', s.map(r => `${esc(r.name)}, ${esc(r.email)}<br><span class="small muted">step ${r.step}, ${esc(check(r))}</span>`).join('<br>') || 'none yet'],
+      ['Copies', recips.filter(r => r.role === 'Copy').map(r => `${esc(r.name)}, ${esc(r.email)}`).join('<br>') || 'none'], ['Fields', String(fields.length)], ['Open for', `${e.link_days} days`]],
+      rec: s.length && fields.length ? { verdict: 'Send', tone: 'ok', summary: 'Step 1 is emailed now. Check each address above: a link goes to whoever holds the address.' }
+        : { verdict: 'Not ready', tone: 'bad', summary: 'Add the PDF, save at least one signer, and place a signature field for each.' },
+      basis: [{ kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.007(d)', verified: '2026-12-10', text: 'If a law requires a signature, an electronic signature satisfies the law.' },
+        { kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.005', verified: '2026-12-10', text: 'The parties agree to transact electronically. Each signer agrees on the signing page before signing, and their agreement is recorded.' }],
+      options: [{ label: 'Send now', primary: true, what: 'Emails step 1 and starts the signing history.', when: 'the document, signers and fields are right.',
+        run: async () => { clearTimeout(saveTimer); try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields }); } catch { /* the send says what is missing */ } act('signature_send', { p_envelope: e.id }, 'Sent'); } }] });
+  });
+
   if (!e.file.path) return;
   let pages;
   try { pages = await renderPages(await openPdf(await pdfBytes(e)), document.getElementById('doc')); } catch (x) { document.getElementById('doc').innerHTML = problem(x); return; }
-  let saveTimer = null;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(async () => {
     try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields.map(f => ({ recipient: f.recipient, kind: f.kind, page: f.page, x: f.x, y: f.y, w: f.w, h: f.h, required: f.required, label: f.label })) }); }
     catch (x) { toast(x.message, 'bad'); }
@@ -234,46 +257,46 @@ async function draftPage(e) {
       const p = pages[f.page - 1]; if (!p) return;
       const who = recips.find(r => r.key === f.recipient);
       const el = document.createElement('div'); el.className = 'sigfield edit'; el.tabIndex = 0; el.style.borderColor = colorOf(f.recipient); el.style.background = colorOf(f.recipient) + '22';
-      el.setAttribute('aria-label', `${f.kind} for ${who?.name || ''}`); place(el, f);
-      el.innerHTML = `<span>${esc(fieldLabel(f))}${f.kind === 'Text' && !f.required ? ' (optional)' : ''}</span><button class="x" aria-label="Remove field">×</button>`;
+      el.setAttribute('role', 'group'); el.setAttribute('aria-label', `${f.kind} for ${who?.name || ''}, page ${f.page}. Arrow keys move it, Shift and an arrow key resize it${f.kind === 'Text' ? ', Enter names it' : ''}, Delete removes it.`); place(el, f);
+      el.innerHTML = `<span>${esc(fieldLabel(f))}${f.kind === 'Text' && !f.required ? ' (optional)' : ''}</span>${f.kind === 'Text' ? '<button class="lb" aria-label="Name this field">✎</button>' : ''}<button class="x" aria-label="Remove field">×</button><i class="rs" aria-hidden="true"></i>`;
       el.querySelector('.x').addEventListener('click', ev => { ev.stopPropagation(); fields.splice(i, 1); draw(); save(); });
-      el.addEventListener('keydown', ev => { if (ev.key === 'Delete' || ev.key === 'Backspace') { fields.splice(i, 1); draw(); save(); } });
-      if (f.kind === 'Text') el.addEventListener('dblclick', () => formDialog('Text field', [{ name: 'label', label: 'Label', value: f.label || '' },
-        { name: 'required', label: 'Required', type: 'select', options: ['Yes', 'No'], value: f.required === false ? 'No' : 'Yes' }], 'Save', v => { f.label = v.label; f.required = v.required === 'Yes'; closeDialog(); draw(); save(); }));
+      const least = [12 / (e.file.pages[f.page - 1]?.w || 612), 10 / (e.file.pages[f.page - 1]?.h || 792)];
+      const move = (x, y) => { f.x = Math.min(1 - f.w, Math.max(0, x)); f.y = Math.min(1 - f.h, Math.max(0, y)); place(el, f); };
+      const size = (w, h) => { f.w = Math.min(1 - f.x, Math.max(least[0], w)); f.h = Math.min(1 - f.y, Math.max(least[1], h)); place(el, f); };
+      const name = () => formDialog('Text field', [{ name: 'label', label: 'Label', value: f.label || '' },
+        { name: 'required', label: 'Required', type: 'select', options: ['Yes', 'No'], value: f.required === false ? 'No' : 'Yes' }], 'Save', v => { f.label = v.label; f.required = v.required === 'Yes'; closeDialog(); draw(); save(); });
+      const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      el.addEventListener('keydown', ev => {
+        if (ev.target !== el) return;
+        if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); fields.splice(i, 1); draw(); save(); document.getElementById('placeit')?.focus(); }
+        else if (ev.key === 'Enter' && f.kind === 'Text') { ev.preventDefault(); name(); }
+        else if (by[ev.key]) { ev.preventDefault(); const [dx, dy] = by[ev.key], n = ev.altKey ? 0.002 : 0.01; ev.shiftKey ? size(f.w + dx * n, f.h + dy * n) : move(f.x + dx * n, f.y + dy * n); save(); }
+      });
+      if (f.kind === 'Text') { el.addEventListener('dblclick', name); el.querySelector('.lb').addEventListener('click', ev => { ev.stopPropagation(); name(); }); }
       el.addEventListener('pointerdown', ev => {
-        if (ev.target.classList.contains('x')) return;
-        ev.preventDefault(); el.setPointerCapture(ev.pointerId);
-        const r = p.layer.getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, ox = f.x, oy = f.y;
-        const move = m => { f.x = Math.min(1 - f.w, Math.max(0, ox + (m.clientX - sx) / r.width)); f.y = Math.min(1 - f.h, Math.max(0, oy + (m.clientY - sy) / r.height)); place(el, f); };
-        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); save(); };
-        el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+        if (ev.target.matches('.x, .lb')) return;
+        ev.preventDefault(); el.focus(); el.setPointerCapture(ev.pointerId);
+        const r = p.layer.getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, at = { ...f }, corner = ev.target.classList.contains('rs');
+        const drag = m => { const dx = (m.clientX - sx) / r.width, dy = (m.clientY - sy) / r.height; corner ? size(at.w + dx, at.h + dy) : move(at.x + dx, at.y + dy); };
+        const up = () => { el.removeEventListener('pointermove', drag); el.removeEventListener('pointerup', up); save(); };
+        el.addEventListener('pointermove', drag); el.addEventListener('pointerup', up);
       });
       p.layer.appendChild(el);
     });
   };
-  pages.forEach((p, i) => p.layer.addEventListener('click', ev => {
-    if (ev.target !== p.layer) return;
+  // cx, cy: the middle of the new field, as fractions of the page
+  const add = (i, cx, cy) => {
     if (!active) return toast('Save a signer first, then pick them.', 'bad');
-    const size = e.file.pages[i] || { w: 612, h: 792 }, [pw, ph] = SIZE[kind];
-    const r = p.layer.getBoundingClientRect(), w = Math.min(1, pw / size.w), h = Math.min(1, ph / size.h);
-    const x = Math.min(1 - w, Math.max(0, (ev.clientX - r.left) / r.width - w / 2)), y = Math.min(1 - h, Math.max(0, (ev.clientY - r.top) / r.height - h / 2));
+    const size = e.file.pages[i] || { w: 612, h: 792 }, [pw, ph] = SIZE[kind], w = Math.min(1, pw / size.w), h = Math.min(1, ph / size.h);
+    const x = Math.min(1 - w, Math.max(0, cx - w / 2)), y = Math.min(1 - h, Math.max(0, cy - h / 2));
     fields.push({ recipient: active, kind, page: i + 1, x: +x.toFixed(5), y: +y.toFixed(5), w: +w.toFixed(5), h: +h.toFixed(5), required: true, label: kind === 'Text' ? 'Text' : null });
     draw(); save();
-  }));
+  };
+  pages.forEach((p, i) => p.layer.addEventListener('click', ev => { if (ev.target !== p.layer) return; const r = p.layer.getBoundingClientRect(); add(i, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); }));
+  // Without a mouse: the field lands in the middle of the page and has the focus, a little lower when one is there already
+  placeOn = i => { if (!pages[i]) return; const n = fields.filter(f => f.page === i + 1).length; add(i, 0.5, Math.min(0.9, 0.5 + 0.06 * (n % 6))); if (active) [...pages[i].layer.querySelectorAll('.sigfield')].at(-1)?.focus(); };
+  redraw = draw;
   draw();
-
-  // ---- 4. send
-  bind('#send', 'click', () => {
-    const s = signerList();
-    decide('Send for signature', { facts: [['Document', esc(e.file.name || 'none yet')], ['Signers', esc(s.map(r => `${r.name} (step ${r.step})`).join(', ') || 'none yet')],
-      ['Copies', esc(recips.filter(r => r.role === 'Copy').map(r => r.name).join(', ') || 'none')], ['Fields', String(fields.length)], ['Open for', `${e.link_days} days`]],
-      rec: s.length && fields.length ? { verdict: 'Send', tone: 'ok', summary: 'Step 1 is emailed now. Check the names and addresses: a link goes to whoever holds the address.' }
-        : { verdict: 'Not ready', tone: 'bad', summary: 'Add the PDF, save at least one signer, and place a signature field for each.' },
-      basis: [{ kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.007(d)', verified: '2026-12-10', text: 'If a law requires a signature, an electronic signature satisfies the law.' },
-        { kind: 'Law', cite: 'Tex. Bus. & Com. Code 322.005', verified: '2026-12-10', text: 'The parties agree to transact electronically. Each signer agrees on the signing page before signing, and their agreement is recorded.' }],
-      options: [{ label: 'Send now', primary: true, what: 'Emails step 1 and starts the signing history.', when: 'the document, signers and fields are right.',
-        run: async () => { clearTimeout(saveTimer); try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields }); } catch { /* the send says what is missing */ } act('signature_send', { p_envelope: e.id }, 'Sent'); } }] });
-  });
 }
 
 export default {

@@ -24,6 +24,7 @@ select pg_temp.as_('campus_teacher');
 select t_ok(not (governance_app_screen('Records') ->> 'allowed')::boolean, 'A teacher has no records desk');
 select t_ok((select count(*) from jsonb_array_elements(my_app_areas()) a, jsonb_array_elements(a -> 'screens') s where s ->> 'screen' = 'Legal holds') = 1, 'but sees Legal holds, because they were asked to keep records');
 select t_ok(governance_app_screen('Legal holds')::text like '%Keep these records as they are%' and governance_app_screen('Legal holds')::text not like '%storm damage%', 'which tells them what to keep, and not what the matter is');
+select t_ok(governance_app_screen('Legal holds') ->> 'intro' like '%from being deleted. It doesn''t stop a change, so leave each one as it is.', 'and says what the hold does here, a stopped deletion, and what is theirs to do');
 select t_ok(exists (select 1 from governance_todo('{}') where title like 'Read legal hold%'), 'and is on their to-do list');
 select t_ok((acknowledge_hold((select hold_id from legal_hold_notices where custodian = :'TEACHER')) ->> 'allowed')::boolean, 'They say they read it');
 select t_ok(not exists (select 1 from governance_todo('{}') where title like 'Read legal hold%'), 'and it leaves the list');

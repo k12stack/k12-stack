@@ -75,7 +75,7 @@ public struct PublicDistrict: Sendable, Equatable, Identifiable {
     }
 }
 
-/// One of a district's public Board pages that is open (public_portals): what it is called, and the screen that draws it.
+/// One of a district's public pages that is open (public_portals): what it is called, and the screen that draws it.
 public struct BoardPage: Sendable, Equatable, Identifiable {
     public var key: String
     public var screen: String
@@ -83,7 +83,8 @@ public struct BoardPage: Sendable, Equatable, Identifiable {
     public var blurb: String
     public var id: String { key }
 
-    static let screens = ["policies": "Policies", "grievance": "Grievance", "trustee": "Trustee"]
+    /// "records" is drawn by its own view, from the public request functions; the others come described by public_board_screen.
+    static let screens = ["board": "Board meetings", "policies": "Policies", "grievance": "Grievance", "trustee": "Trustee", "records": "Records"]
 
     public static func list(from json: JSONValue) -> [BoardPage] {
         (json["portals"]?.array ?? []).compactMap { p in

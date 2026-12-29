@@ -8912,16 +8912,6 @@
         }
       }
     },
-    "This district has no Board pages open yet. Ask its Board office.": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este distrito todavía no tiene páginas abiertas de la Mesa Directiva. Se puede preguntar en su oficina."
-          }
-        }
-      }
-    },
     "Sample district. Everything here is made up.": {
       "localizations": {
         "es": {
@@ -8938,16 +8928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesión iniciada como"
-          }
-        }
-      }
-    },
-    "Board pages": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Páginas de la Mesa Directiva"
           }
         }
       }
@@ -9548,16 +9528,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Familias, miembros de la Mesa Directiva y público"
-          }
-        }
-      }
-    },
-    "Board policies, grievances and trustees": {
-      "localizations": {
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Políticas de la Mesa Directiva, quejas y miembros"
           }
         }
       }
@@ -13598,6 +13568,356 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo abre."
+          }
+        }
+      }
+    },
+    "This district has no public pages open yet. Ask the district.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este distrito todavía no tiene páginas públicas abiertas. Se puede preguntar al distrito."
+          }
+        }
+      }
+    },
+    "District pages": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Páginas del distrito"
+          }
+        }
+      }
+    },
+    "This district doesn't take requests here. Write to the district, or bring your request in.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este distrito no recibe solicitudes aquí. Escriba al distrito o lleve su solicitud en persona."
+          }
+        }
+      }
+    },
+    "Public information requests": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solicitudes de información pública"
+          }
+        }
+      }
+    },
+    "Email (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo electrónico (opcional)"
+          }
+        }
+      }
+    },
+    "Name (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre (opcional)"
+          }
+        }
+      }
+    },
+    "Phone (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfono (opcional)"
+          }
+        }
+      }
+    },
+    "Mailing address (optional)": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección postal (opcional)"
+          }
+        }
+      }
+    },
+    "Say what the records are about, and the dates if you know them. We keep your words exactly as you write them. Don't include private details, such as a Social Security number. You don't need an account, and you don't have to say why. Electronic copies need an email.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diga de qué tratan los registros, y las fechas si las sabe. Guardamos sus palabras tal como las escribe. No incluya datos privados, como un número de Seguro Social. No necesita una cuenta ni tiene que decir por qué. Las copias electrónicas necesitan un correo."
+          }
+        }
+      }
+    },
+    "Keep a copy": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar una copia"
+          }
+        }
+      }
+    },
+    "Write both down. They are the only way to see where your request stands here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anote los dos. Son la única forma de ver aquí cómo va su solicitud."
+          }
+        }
+      }
+    },
+    "We sent them to your email too.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También los enviamos a su correo."
+          }
+        }
+      }
+    },
+    "Received": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibido"
+          }
+        }
+      }
+    },
+    "Records sent to your email": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registros enviados a su correo"
+          }
+        }
+      }
+    },
+    "Look for a message with a private link. It opens on the website.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busque un mensaje con un enlace privado. Se abre en el sitio web."
+          }
+        }
+      }
+    },
+    "Board meetings, policies and records": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reuniones y políticas de la Mesa Directiva, y registros"
+          }
+        }
+      }
+    },
+    "Read the Board's agendas and policies, ask for the district's records, file a grievance or follow yours, or open the packet for the next meeting. No staff account is needed.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lea las agendas y políticas de la Mesa Directiva, pida los registros del distrito, presente una queja o siga la suya, o abra el paquete de la próxima reunión. No necesita una cuenta de empleado."
+          }
+        }
+      }
+    },
+    "Other ways to ask": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otras formas de pedir"
+          }
+        }
+      }
+    },
+    "What records are you asking for?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué registros pide?"
+          }
+        }
+      }
+    },
+    "How do you want them?": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cómo los quiere?"
+          }
+        }
+      }
+    },
+    "No preference": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin preferencia"
+          }
+        }
+      }
+    },
+    "Electronic copies": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copias electrónicas"
+          }
+        }
+      }
+    },
+    "Paper copies": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copias en papel"
+          }
+        }
+      }
+    },
+    "See them in person": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlos en persona"
+          }
+        }
+      }
+    },
+    "Send my request": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar mi solicitud"
+          }
+        }
+      }
+    },
+    "Ask for records": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir registros"
+          }
+        }
+      }
+    },
+    "Your number is": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su número es"
+          }
+        }
+      }
+    },
+    "Your follow code is": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su código de seguimiento es"
+          }
+        }
+      }
+    },
+    "Your request is in": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su solicitud ya llegó"
+          }
+        }
+      }
+    },
+    "This is a sample district. Nobody will work on this request, and no email is sent.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este es un distrito de muestra. Nadie atenderá esta solicitud y no se envía ningún correo."
+          }
+        }
+      }
+    },
+    "Request number": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Número de solicitud"
+          }
+        }
+      }
+    },
+    "Follow code": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de seguimiento"
+          }
+        }
+      }
+    },
+    "Look it up": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscarla"
+          }
+        }
+      }
+    },
+    "See where your request stands": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vea cómo va su solicitud"
+          }
+        }
+      }
+    },
+    "You got it when you sent the request, and by email if you gave one.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo recibió al enviar la solicitud, y por correo si dio uno."
           }
         }
       }
