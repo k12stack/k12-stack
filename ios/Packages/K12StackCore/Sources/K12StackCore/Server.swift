@@ -1056,6 +1056,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case staff_course
     case start_staff_course
     case do_course_step
+    // The person's own notices and how they want each kind (0146)
+    case my_notifications
+    case mark_notification_read
+    case save_notification_prefs
     // Technology screens (0298)
     case technology_app_overview
     case technology_app_supplies

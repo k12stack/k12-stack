@@ -147,6 +147,9 @@ above, or the counsel a district names; executive: a chief or the superintendent
   left out on the server and the packet says how many. The packet is sealed with a fingerprint. `publish_board_packet` (Manager and
   above) is the only way a trustee sees it; a person publishes every packet, a newer one marks the earlier one superseded, and a
   withdrawal needs a reason. A packet whose agenda has been published again since cannot be published.
+- **Trustees are told** when a packet is ready, replaced or withdrawn (0811, `_gov_tell_trustees`): by email, in the portal and in a browser
+  they turned on there (`save_trustee_push`). The words are the day and hour of the meeting, never an item, a reason or a closed session.
+  `governance_notices_on` turns it off.
 - **Opening is counted, not named.** Staff see how many trustees have opened a packet and never which ones; the portal
   tells trustees so.
 - **Questions.** A trustee asks about a meeting or one of its items; `ask_trustee_question` makes a task for Board Services (core

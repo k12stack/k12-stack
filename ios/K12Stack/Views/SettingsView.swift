@@ -65,6 +65,18 @@ struct SettingsView: View {
 
                     SignInSecuritySection(settingUp: $settingUp, reloadToken: securityReload)
 
+                    if model.me != nil {
+                        Section {
+                            NavigationLink {
+                                NoticeChoicesView()
+                            } label: {
+                                Label("Choose what you hear about", systemImage: "bell")
+                            }
+                        } footer: {
+                            Text("In the app and by email, for each kind of notice. Texts and quiet hours are set on the website.")
+                        }
+                    }
+
                     ArchitectSection()
 
                     if model.demoOwner != nil { DemoOwnerSection() }
