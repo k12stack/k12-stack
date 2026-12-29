@@ -34,6 +34,13 @@ default. It is not an HR application: Human Resource is told that an appraisal c
   dimensions. What an appraiser saw in a classroom is recorded on a visit.
 - **The employee sees what a rating rests on.** A rating is refused unless appraisal evidence the employee can see is
   filed under that dimension. Ratings are shown to the employee when the summative is shared.
+- **A district's own walkthrough form is a look-for (0833).** The office writes the questions on Walkthrough forms, each a
+  scale, a list, yes or no, or words, and says which dimensions it looks at. An answer is never a rating, never a number
+  and never averaged. The words under a question are kept as evidence of what was seen. A count of answers shows only once
+  `elevate_min_group` teachers were visited, and names no teacher or campus.
+- **A walkthrough can be written with no signal.** The phone keeps who may be visited, the dimensions and the forms
+  (`elevate_walk_kit`), and sends the visit, notes and answers as one thing with its own mark, so it is saved once
+  (`elevate_walk_save`). It arrives as a draft only the observer sees. Sharing it needs a signal.
 - **No score.** One dimension, one level, one written reason. No total, average or overall rating is stored or shown.
 - **Priorities are context.** A district priority sits beside a dimension and cannot be rated.
 - **Trends are for groups**: never a person, never a group under `elevate_min_group`, never a ranking.
@@ -91,6 +98,7 @@ function then checks the relationship: the assigned appraiser, the employee, or 
 pilot gate, local frameworks and versions.
 `tests/growth.test.sql`: the library, growth plans and suggestions, learning kept apart from evidence, coaches and what
 they may see, the district picture of needs, and the four import kinds.
+`tests/walkthrough_forms.test.sql`: writing a form, answering it, sending a walkthrough twice, and never a rating.
 `tests/appraisal.test.sql`: assignment, visits, evidence, the feedback check, coaching kept apart, priorities as
 context, ratings, the summative, acknowledgment, the close, the command center and trends.
 `tests/curriculum.test.sql`, `tests/texas_rules.test.sql`, `tests/student_growth.test.sql`, `tests/principals.test.sql`,

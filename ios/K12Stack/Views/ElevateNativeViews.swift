@@ -775,6 +775,7 @@ struct VisitFeedbackView: View {
                         ForEach(card.notes, id: \.self) { Label($0, systemImage: "lightbulb") }
                     }
                 }
+                VisitEvidenceSections(card: card) { await load() }
                 Section {
                     field("What was observed", text: $observed, edits: card.mayShare)
                     field("What is working", text: $working, edits: card.mayShare)
@@ -833,10 +834,13 @@ struct VisitFeedbackView: View {
         }
     }
 
-    private func load() async {
+    /// fresh: the words on the server replace the ones here. Coming back from adding a note must not lose what was typed.
+    private func load(fresh: Bool = false) async {
         do {
             let next = VisitFeedback(json: try await Backend.shared.call(.elevate_observation, VisitFeedback.cardArgs(id)))
+            let first = card?.allowed != true
             card = next
+            guard first || fresh else { return }
             observed = next.observed
             working = next.working
             improve = next.improve
@@ -860,7 +864,7 @@ struct VisitFeedbackView: View {
         }
         if problem == nil {
             withAnimation { done = share == nil ? String(localized: "Saved. It is still a draft.") : String(localized: "Shared with \(card.employee).") }
-            await load()
+            await load(fresh: true)
         }
     }
 }

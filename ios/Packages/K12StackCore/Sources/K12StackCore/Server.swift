@@ -124,6 +124,17 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case elevate_goal_save
     case elevate_conference_save
     case elevate_observation_save
+    // A whole walkthrough at once, its files, and the district's own forms (0833)
+    case elevate_walk_kit
+    case elevate_walk_save
+    case elevate_visit_file_path
+    case elevate_visit_file_add
+    case elevate_visit_file_remove
+    case elevate_walk_form_save
+    case elevate_walk_question_save
+    case elevate_walk_question_move
+    case elevate_walk_question_remove
+    case elevate_walk_form_status
     case elevate_observation_share
     case elevate_rate
     case elevate_summative_share

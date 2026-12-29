@@ -138,6 +138,7 @@ struct AreaScreenView: View {
         case ("elevate", "Calibration"): ElevateCalibrationView()
         case ("elevate", "Instruction"): ElevateInstructionView()
         case ("elevate", "Frameworks"): ElevateFrameworksView()
+        case ("elevate", "Walkthrough forms"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("elevate", "Assignments"): ElevateAssignmentsView()
         case ("elevate", "Incentive allotment"): ElevateIncentiveView()
         case ("elevate", "Reports"): ElevateReportsView()

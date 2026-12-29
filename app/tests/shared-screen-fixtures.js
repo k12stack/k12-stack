@@ -5432,6 +5432,77 @@ export const SCREENS = {
    }
   ]
  },
+ "elevate/Walkthrough forms": {
+  "ref": null,
+  "intro": "Short forms your district writes for a walkthrough: what to look for, in your own words. An answer is never a rating and never counts toward one.",
+  "stack": "elevate",
+  "title": "Walkthrough forms",
+  "screen": "Walkthrough forms",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_id": null
+    },
+    "call": "elevate_walk_form_save",
+    "done": "Saved as a draft. Open it to add questions.",
+    "label": "Write a form",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name of the form",
+      "required": true
+     },
+     {
+      "arg": "p_purpose",
+      "kind": "long",
+      "name": "p_purpose",
+      "label": "What it is for",
+      "required": false
+     },
+     {
+      "arg": "p_framework",
+      "help": "Changing it clears the dimensions on the questions.",
+      "kind": "choice",
+      "name": "p_framework",
+      "none": "None",
+      "label": "Framework its questions look at",
+      "options": [
+       {
+        "label": "T-TESS",
+        "value": "T-TESS"
+       }
+      ],
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "bb501689-61bd-4c73-a06c-517a10bc9627",
+      "open": {
+       "ref": "bb501689-61bd-4c73-a06c-517a10bc9627",
+       "screen": "Walkthrough forms"
+      },
+      "tone": "ok",
+      "title": "Ten-minute walkthrough",
+      "detail": "T-TESS · 4 questions",
+      "status": "In use"
+     }
+    ],
+    "empty": "No form yet. Write one, add a few questions, then start using it.",
+    "title": "Forms"
+   }
+  ]
+ },
  "hr/Benefits": {
   "ref": null,
   "intro": "February 2027 to January 2028: what each plan costs, and what employees chose.",

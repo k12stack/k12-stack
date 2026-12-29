@@ -100,6 +100,8 @@ enum Route: Hashable {
     case myAppraisal(String?)
     case appraisal(String)
     case visitFeedback(String)
+    /// A walkthrough written on the phone (0833): a new one, or more notes and files for a visit already saved.
+    case walkthrough(String?)
     case elevateConference(WorkItem)
     /// The Dashboard (Core 0380): the person's goals and measures, one measure in full, and the district's goals and targets.
     case dashboard
@@ -579,7 +581,7 @@ final class AppModel {
         if let saved = copy.areas { areas = AppArea.list(saved) }
         workOrders = copy.workOrderList(pending: pending)
         offlineWords = copy.offlineWords()
-        waitingChanges = pending.count
+        countWaiting()
     }
 
     /// Keeps what the server just sent, so the app still opens without a signal.
@@ -609,7 +611,11 @@ final class AppModel {
         while let change = OfflineStore.pending.first, let call = change.serverCall {
             do {
                 let reply = try await backend.call(call, change.args)
-                if case let .refused(why) = Outbox.sent(change, reply: reply) { refused.append(Outbox.withWords(change, why)) }
+                switch Outbox.sent(change, reply: reply) {
+                case let .refused(why): refused.append(Outbox.withWords(change, why))
+                case let .partly(why): refused.append(why)
+                case .done, .stillOffline: break
+                }
                 OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             } catch where Outbox.isOffline(error) {
                 break
@@ -618,8 +624,114 @@ final class AppModel {
                 OfflineStore.pending = OfflineStore.pending.filter { $0.id != change.id }
             }
         }
-        waitingChanges = OfflineStore.pending.count
+        refused += await sendWalkFiles()
+        countWaiting()
         if !refused.isEmpty { offlineProblem = refused.joined(separator: "\n") }
+    }
+
+    /// Changes and files that still wait for a signal.
+    private func countWaiting() { waitingChanges = OfflineStore.pending.count + OfflineStore.walkFiles.count }
+
+    // MARK: A walkthrough (0833)
+
+    enum WalkSent: Equatable {
+        /// Saved as a draft on the server: the visit, and what could not be kept.
+        case saved(String, [String])
+        /// On this phone until there is a signal.
+        case waiting
+        case stopped(String)
+    }
+
+    /// Who may be visited, the dimensions and the forms: fresh, or as last read when there is no signal. True when it is the kept one.
+    func walkKit() async throws -> (Walkthrough.Kit, Bool) {
+        do {
+            let reply = try await backend.call(.elevate_walk_kit, .object([:]))
+            keepScreen(reply, for: Walkthrough.kitKey)
+            return (Walkthrough.Kit(json: reply), false)
+        } catch where Outbox.isOffline(error) {
+            guard let kept = keptScreen(Walkthrough.kitKey) else { throw error }
+            return (Walkthrough.Kit(json: kept.0), true)
+        }
+    }
+
+    /// Saves a walkthrough, or keeps it on the phone until there is a signal. The files on it follow.
+    func sendWalk(_ draft: Walkthrough.Draft, form: Walkthrough.Form?) async -> WalkSent {
+        let args = draft.args(form)
+        do {
+            let reply = try await backend.call(.elevate_walk_save, args)
+            guard let visit = Walkthrough.visit(reply) else {
+                return .stopped(reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that."))
+            }
+            queueWalkFiles(draft, visit: visit)
+            let left = await sendWalkFiles()
+            countWaiting()
+            return .saved(visit, Walkthrough.problems(reply) + left)
+        } catch where Outbox.isOffline(error) {
+            if let stopped = wait(.elevate_walk_save, args) { return .stopped(stopped) }
+            queueWalkFiles(draft, visit: draft.observation)
+            countWaiting()
+            return .waiting
+        } catch {
+            return .stopped(Assistant.message(error))
+        }
+    }
+
+    /// The walkthrough is sent or waiting: its files join the ones to send, and the copy being written goes.
+    private func queueWalkFiles(_ draft: Walkthrough.Draft, visit: String?) {
+        let files = draft.files.map { file in
+            var next = file
+            next.observation = visit
+            return next
+        }
+        OfflineStore.walkFiles = OfflineStore.walkFiles + files
+        OfflineStore.setWalkDraft(nil, visit: draft.observation)
+    }
+
+    /// Sends the photos, papers and voice notes of walkthroughs already saved. Returns what could not be kept, in words.
+    private func sendWalkFiles() async -> [String] {
+        var left: [String] = []
+        for file in OfflineStore.walkFiles {
+            // Its walkthrough has not gone yet, so there is no visit to put it on
+            let held = OfflineStore.pending.contains { $0.args["p_client"]?.text == file.client }
+            if held { continue }
+            guard let data = OfflineStore.walkFile(file.id) else {
+                // There, but the phone is locked: it waits. Gone: nothing to send.
+                if OfflineStore.hasWalkFile(file.id) { break }
+                OfflineStore.dropWalkFile(file.id)
+                continue
+            }
+            do {
+                if let why = try await sendWalkFile(file, data) { left.append("\(file.name): \(why)") }
+                OfflineStore.dropWalkFile(file.id)
+            } catch where Outbox.isOffline(error) {
+                break
+            } catch let error as ServerError {
+                // The server said no to this file for good. Anything else is tried again later.
+                guard case let .rejected(status, _, _) = error, (400..<500).contains(status), status != 401, status != 429 else { break }
+                left.append("\(file.name): \(Assistant.message(error))")
+                OfflineStore.dropWalkFile(file.id)
+            } catch {
+                break
+            }
+        }
+        return left
+    }
+
+    /// One file onto its visit. Returns why the server would not take it, or nil.
+    private func sendWalkFile(_ file: Walkthrough.LocalFile, _ data: Data) async throws -> String? {
+        var visit = file.observation
+        if visit == nil {
+            visit = Walkthrough.visit(try await backend.call(.elevate_walk_save, Walkthrough.findArgs(client: file.client)))
+        }
+        guard let visit else { return String(localized: "It was not sent, because its walkthrough was not saved.") }
+        guard let path = try await backend.call(.elevate_visit_file_path, file.placeArgs(visit: visit)).string else {
+            return String(localized: "It was not sent, because the visit does not take files any more.")
+        }
+        let place = StoredFile(bucket: StoredFile.visitBucket, path: path, title: file.name, sha256: file.sha256)
+        try await backend.putStored(place, data: data)
+        let reply = try await backend.call(.elevate_visit_file_add, file.addArgs(visit: visit, path: path))
+        guard reply["allowed"]?.bool == false else { return nil }
+        return reply["reason"]?.string ?? String(localized: "K12 Stack did not allow that.")
     }
 
     private static func hasPerson(_ who: JSONValue) -> Bool {
@@ -1619,7 +1731,7 @@ final class AppModel {
             return "There are already \(Outbox.most) changes waiting for a signal. Find a signal to send them first."
         }
         OfflineStore.pending = list
-        waitingChanges = list.count
+        countWaiting()
         lastActWaited = true
         if let copy = OfflineStore.copy { workOrders = copy.workOrderList(pending: list) }
         return nil

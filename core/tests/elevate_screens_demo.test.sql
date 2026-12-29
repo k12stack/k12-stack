@@ -43,7 +43,8 @@ begin
     when 'Calendar' then elevate_calendar() when 'Growth plan' then elevate_plan() when 'Resources' then elevate_resources()
     when 'Student growth' then elevate_growth() when 'Calibration' then elevate_calibration() when 'Instruction' then elevate_instruction()
     when 'Frameworks' then elevate_frameworks() when 'Assignments' then elevate_office() when 'Incentive allotment' then elevate_tia()
-    when 'Reports' then elevate_trends() when 'Rules' then elevate_rules() end;
+    when 'Reports' then elevate_trends() when 'Rules' then elevate_rules()
+    when 'Walkthrough forms' then shared_screen('elevate', 'Walkthrough forms', null, null, true) end;
 end $$;
 -- Every screen the person gets answers them: not nothing, and not "not yours".
 create function el5_all_answer() returns boolean language plpgsql as $$
@@ -89,11 +90,11 @@ grant execute on function el5_as(text), el5_screens(), el5_reader(text), el5_all
   el5_all(uuid[], text, text), el5_count(text), el5_line(uuid, text), el5_id(text, text), el5_ids(jsonb, text) to authenticated;
 
 -- ===================================================================== The screens
-select t_ok((select count(*) from app_screens where stack = 'elevate' and area = 'Elevate' and may = '_el_app_may(text,text)'::regprocedure) = 14,
-            'Fourteen Elevate screens are registered, in the Elevate area, following the website''s menu');
+select t_ok((select count(*) from app_screens where stack = 'elevate' and area = 'Elevate' and may = '_el_app_may(text,text)'::regprocedure) = 15,
+            'Fifteen Elevate screens are registered, in the Elevate area, following the website''s menu');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'elevate' and sort < 900)
               = array['Overview', 'Command center', 'Visits', 'Calendar', 'Growth plan', 'Resources', 'Student growth', 'Calibration',
-                      'Instruction', 'Frameworks', 'Assignments', 'Incentive allotment', 'Reports', 'Rules'],
+                      'Instruction', 'Frameworks', 'Walkthrough forms', 'Assignments', 'Incentive allotment', 'Reports', 'Rules'],
             'in the website''s menu order');
 select t_ok(not exists (select 1 from pg_proc p where p.proname = '_el_app_may' and not coalesce(p.proconfig, '{}') @> array['search_path=public']),
             'The new function keeps its search path');
@@ -163,7 +164,7 @@ select t_ok(el5_all_answer(), 'and every one of them answers');
 -- ===================================================================== The Educator Effectiveness office
 select el5_as('elevate_director');
 select t_ok(el5_screens() = array['Assignments', 'Calendar', 'Calibration', 'Frameworks', 'Incentive allotment', 'Instruction', 'Overview',
-                                  'Reports', 'Resources', 'Rules', 'Student growth'],
+                                  'Reports', 'Resources', 'Rules', 'Student growth', 'Walkthrough forms'],
             'The Director of Educator Effectiveness gets the office''s screens');
 select t_ok(el5_all_answer(), 'and every one of them answers');
 create temp table el5_d_home as select elevate_home() r;
@@ -193,13 +194,13 @@ select t_ok(el5_all_answer(), 'and every screen they get answers');
 
 -- ===================================================================== The chief over instruction
 select el5_as('elevate_cao');
-select t_ok(el5_screens() = array['Frameworks', 'Incentive allotment', 'Instruction', 'Overview', 'Reports', 'Resources', 'Rules'],
-            'The Chief Academic Officer gets Instruction, Frameworks, the Incentive allotment and Reports');
+select t_ok(el5_screens() = array['Frameworks', 'Incentive allotment', 'Instruction', 'Overview', 'Reports', 'Resources', 'Rules', 'Walkthrough forms'],
+            'The Chief Academic Officer gets Instruction, Frameworks, Walkthrough forms, the Incentive allotment and Reports');
 select t_ok(el5_all_answer(), 'and every one of them answers');
 
 -- ===================================================================== The superintendent
 select el5_as('supt_elevate');
-select t_ok(el5_screens() = array['Calibration', 'Frameworks', 'Instruction', 'Overview', 'Reports', 'Resources', 'Rules', 'Student growth'],
+select t_ok(el5_screens() = array['Calibration', 'Frameworks', 'Instruction', 'Overview', 'Reports', 'Resources', 'Rules', 'Student growth', 'Walkthrough forms'],
             'The superintendent, who reads every screen, gets the district''s screens but none that holds only a person''s own work');
 select t_ok(el5_all_answer(), 'and every one of them answers');
 

@@ -6,6 +6,8 @@
 import { districtIso, nowBox } from '../today.js';
 import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast, noAccess, belongsTo } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
+import { sharedPage } from '../shared-screen.js';
+import { visitFormCard, bindVisitForm } from '../elevate-walk.js';
 import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
 
 // Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
@@ -172,7 +174,7 @@ async function visitPage(id) {
           <label>Source<select name="source"><option>Direct observation</option><option>Student work</option><option>Assessment data</option></select></label>
           <label>File under<select name="code"><option value="">Not yet filed</option>${dims.map(d => `<option value="${esc(d.code)}">${esc(d.code)} ${esc(d.name)}</option>`).join('')}</select></label>
           <div class="full formactions"><button class="primary">Add evidence</button></div></form>${o.framework ? `<p class="small muted">Dimensions are from ${esc(o.framework)}.</p>` : '<p class="small muted">This employee has no open appraisal, so there is no framework to file under.</p>'}` : '')) +
-    visitFilesCard(o) +
+    visitFilesCard(o) + visitFormCard(o) +
     (mine && draft ? card('Feedback', `<p class="small muted">Students are never named in an evaluation: write "a student".</p><form id="fb" class="grid2">${FEEDBACK.map(([k, l, h]) => `<label class="full">${esc(l)}<textarea name="${k}" rows="2">${esc(f[k] || '')}</textarea>${h ? `<small>${esc(h)}</small>` : ''}</label>`).join('')}
           <label>Look at progress on<input type="date" name="review_on" value="${esc(f.review_on || '')}"></label>
           <div class="full formactions"><button class="primary">Save the draft</button></div></form>
@@ -184,7 +186,7 @@ async function visitPage(id) {
     (draft ? '' : card(o.role === 'employee' ? 'My answers' : 'The employee\'s answers', table(o.responses, [{ h: 'When', v: r => when(r.at) }, { h: 'Answer', v: r => r.body }], { search: false, empty: 'No answer yet.' }))) +
     (mine && draft ? '<div id="elv-help"></div>' : '');
   if (mine && draft) visitHelp(id);
-  bindVisitFiles(o);
+  bindVisitFiles(o); bindVisitForm(o);
 
   const body = form => Object.fromEntries(new FormData(form).entries());
   bind('#quick', 'submit', e => { e.preventDefault(); const v = body(e.target); act('elevate_evidence_add', { p_fields: { observation: id, source: v.source, body: v.body, codes: v.code ? [v.code] : [] } }, 'Added with the time.'); });
@@ -480,6 +482,8 @@ const pages = {
     bind('[data-re]', 'click', (e, b) => formDialog('Change the appraiser', [{ name: 'appraiser', label: 'New appraiser', type: 'select', required: true, blank: 'Choose', options: people }, { name: 'reason', label: 'Why', type: 'textarea', required: true, full: true }], 'Change',
       v => act('elevate_assign', { p_cycle: null, p_employee: null, p_appraiser: v.appraiser, p_framework: null, p_evaluation: b.dataset.re, p_reason: v.reason }, 'Changed. The reason is in the history.')));
   },
+
+  'Walkthrough forms': sharedPage('elevate', 'Walkthrough forms'),
 
   async 'Rules'() {
     const o = await soft(rpc('elevate_rules'), null);

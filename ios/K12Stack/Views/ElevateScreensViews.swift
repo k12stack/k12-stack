@@ -658,6 +658,7 @@ struct ElevateCommandCenterView: View {
 // MARK: - Visits
 
 struct ElevateVisitsView: View {
+    @Environment(AppModel.self) private var model
     @State private var visits: ElevateScreens.Visits?
     @State private var problem: String?
     @State private var done: String?
@@ -671,6 +672,12 @@ struct ElevateVisitsView: View {
                 } else if let visits {
                     Section { Text(visits.reason).foregroundStyle(.secondary) }
                 } else if let problem {
+                    // Without a signal the list does not load, and a walkthrough can still be written (0833)
+                    if model.keptScreen(Walkthrough.kitKey) != nil {
+                        Section {
+                            NavigationLink(value: Route.walkthrough(nil)) { Label("Start a walkthrough", systemImage: "figure.walk") }
+                        }
+                    }
                     Section { ElProblemRow(text: problem) }
                 } else {
                     Section { ProgressView("Loading visits") }
@@ -695,6 +702,7 @@ struct ElevateVisitsView: View {
         Section {
             ElSmall("Walkthroughs, coaching visits and formal observations. Each says what it is for when it is made.")
             if v.mayRecord {
+                NavigationLink(value: Route.walkthrough(nil)) { Label("Start a walkthrough", systemImage: "figure.walk") }
                 Button {
                     sheet = newVisit(v)
                 } label: {
@@ -806,8 +814,11 @@ struct ElevateVisitsView: View {
 
     private func load() async {
         do {
-            visits = ElevateScreens.Visits(json: try await Backend.shared.call(.elevate_observations, .object([:])))
+            let next = ElevateScreens.Visits(json: try await Backend.shared.call(.elevate_observations, .object([:])))
+            visits = next
             problem = nil
+            // What a walkthrough needs where there is no signal, kept now while there is one
+            if next.mayRecord { _ = try? await model.walkKit() }
         } catch {
             problem = Assistant.message(error)
         }

@@ -721,9 +721,9 @@ export default {
       "sort": 28,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
+      "modules": ["My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Walkthrough forms", "Assignments", "Incentive allotment", "Reports", "Rules"],
       "menus": {
-        "default": ["Overview", "My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules", "Settings", "Import"]
+        "default": ["Overview", "My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Walkthrough forms", "Assignments", "Incentive allotment", "Reports", "Rules", "Settings", "Import"]
       },
       "menuRoles": "elevate_roles",
       "menuNeeds": {
@@ -736,6 +736,7 @@ export default {
         "Calibration": ["role:office", "role:appraiser", "role:lead"],
         "Instruction": ["role:instruction", "role:lead", "role:office"],
         "Frameworks": ["role:office", "role:instruction"],
+        "Walkthrough forms": ["role:office", "role:instruction"],
         "Assignments": "role:office",
         "Incentive allotment": ["role:office", "role:instruction"],
         "Reports": ["role:office", "role:instruction"],

@@ -141,6 +141,8 @@ public enum GovernanceScreens {
         .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
         .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
         .set_outside_check,
+        // The district's own walkthrough forms (0833)
+        .elevate_walk_form_save, .elevate_walk_question_save, .elevate_walk_question_move, .elevate_walk_question_remove, .elevate_walk_form_status,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -186,6 +188,7 @@ public enum GovernanceScreens {
                      "Outside tools", "Live class"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
+        "elevate": ["Walkthrough forms"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
     ]
 

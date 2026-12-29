@@ -10,6 +10,8 @@ public struct StoredFile: Sendable, Equatable {
     public var sha256: String?
 
     public static let boardBucket = "board-files"
+    /// Photos, papers and recordings of an Elevate visit (elv_visit_files).
+    public static let visitBucket = "elevate-visit-files"
 
     public init(bucket: String, path: String, title: String = "", sha256: String? = nil) {
         self.bucket = bucket
@@ -26,12 +28,13 @@ public struct StoredFile: Sendable, Equatable {
         guard isStored || sampleName != nil else { return nil }
     }
 
-    /// Whether it is a file of one of the three places, at a path of that place's own shape.
+    /// Whether it is a file of one of the four places, at a path of that place's own shape.
     public var isStored: Bool {
         switch bucket {
         case ServerRequests.documentBucket: return ServerRequests.isDocumentPath(path)
         case ServerRequests.photoBucket: return ServerRequests.isPhotoPath(path)
         case Self.boardBucket: return Self.isBoardPath(path)
+        case Self.visitBucket: return Self.isVisitPath(path)
         default: return false
         }
     }
@@ -43,6 +46,12 @@ public struct StoredFile: Sendable, Equatable {
         let file = parts[3].split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         return file.count == 2 && file[0].count == 64 && file[0].allSatisfy { $0.isHexDigit && !$0.isUppercase }
             && ["pdf", "png", "jpg", "jpeg", "docx", "xlsx", "pptx"].contains(file[1])
+    }
+
+    /// "<org>/<visit>/<sha256>.<ext>", nothing else.
+    static func isVisitPath(_ path: String) -> Bool {
+        path.range(of: #"^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\.(pdf|png|jpg|jpeg|heic|webp|m4a|wav|mp3|webm|ogg|mp4|mpeg|aac)$"#,
+                   options: .regularExpression) != nil
     }
 
     /// One of the demo's own papers ("sample:board-boundary-study.pdf"), served with the website.
