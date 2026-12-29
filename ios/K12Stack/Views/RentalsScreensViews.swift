@@ -334,6 +334,11 @@ private struct RentalRequestDetailView: View {
                     if let reason = request.statusReason {
                         LabeledContent("Reason", value: reason)
                     }
+                    if let told = request.toldWords {
+                        Label(told, systemImage: "envelope")
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
                 } header: {
                     Text("Where it stands")
                 }
@@ -446,6 +451,7 @@ private struct RentalRequestDetailView: View {
                 request.status = status
                 if let reason { request.statusReason = reason }
                 request.checks = nil
+                request.toldWords = nil
                 note = result.words
                 changed()
             } else {
@@ -1834,6 +1840,9 @@ private struct RentalCancelledRow: View {
                 Text(why).font(.footnote).foregroundStyle(.secondary)
             }
             Text(event.cancelledWords).font(.footnote.weight(.semibold)).foregroundStyle(rentalToneColor(event.canPropose ? "warn" : event.tone))
+            if let told = event.request.toldWords {
+                Text(told).font(.footnote).foregroundStyle(Color.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -1854,6 +1863,9 @@ private struct RentalCloseoutRow: View {
             }
             if let refund = event.refundWords {
                 Text(refund).font(.footnote.weight(.semibold)).foregroundStyle(rentalToneColor(event.tone))
+            }
+            if let told = event.request.toldWords, event.condition != nil {
+                Text(told).font(.footnote).foregroundStyle(Color.secondary)
             }
         }
         .accessibilityElement(children: .combine)

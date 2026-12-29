@@ -48,6 +48,13 @@ final class RentalsScreensTests: XCTestCase {
         XCTAssertNil(RentalsScreens.Request(json: json(#"{"event": "No id"}"#)))
     }
 
+    func testARequestSaysWhatTheRenterWasEmailed() throws {
+        let quiet = try XCTUnwrap(RentalsScreens.Request(json: json(waiting)))
+        XCTAssertNil(quiet.toldWords, "nothing has been sent about it")
+        let told = try XCTUnwrap(RentalsScreens.Request(json: json(#"{"id": "RES-5011", "status": "Approved", "told": {"what": "approved", "ok": true, "words": "Emailed pat@example.org on Jan 2 (approved)"}}"#)))
+        XCTAssertEqual(told.toldWords, "Emailed pat@example.org on Jan 2 (approved)")
+    }
+
     func testTheCardRunsApprovalsChecksAndRecommendsApprove() throws {
         let r = try XCTUnwrap(RentalsScreens.Request(json: json(waiting)))
         let card = r.card()

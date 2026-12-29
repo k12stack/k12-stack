@@ -36,6 +36,17 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 | `rentals.reservation.refund_due` | A booking that was paid and then cancelled: Finance drafts what Rentals proposed, and a second person decides it (0783) |
 | `rentals.reservation.requested` / `.denied`, `rentals.org.registered` / `.verified` | Trace and notices |
 
+## Emails to the renter (0804)
+| When | What it says |
+|---|---|
+| A request comes in (one email for a whole series) | Every date taken, the place, the estimated total, and that it isn't approved yet |
+| Approved | The date, the place, what is due and by when |
+| Turned down, or cancelled | The date and place, and the reason. Cancelled after paying: that the district still decides what goes back |
+| A balance is due | Once, `rental_balance_days` (7) before the event, one email for all of a renter's bookings (`_daily_rental_notices`) |
+| Closed out | The final amount and what is still owed. When money goes back, the email waits for Accounts Payable's yes, and gives that amount |
+
+It goes to the person who asked, then to the organization's contact. `rental_notices` holds one row a notice, so none goes twice; staff read on Requests and To close out that it went, or that no address is on file (`rental_told_list`). Nothing goes for a date already past, except the closing out. `rental_notices_on` turns them all off.
+
 ## Changing a blackout, and money on a cancelled booking (0783)
 - `change_blackout(id, first, last, reason, campus)` and `remove_blackout(id)`: whole days on the district's own clock, for whoever may save one. A blackout for one venue stays with it. A running blackout stays on the Calendar, on each day it covers.
 - `propose_cancel_refund(id, amount, reason)`: Rentals staff say how much of what was paid goes back. What is kept becomes the booking's final amount. Nothing is posted until Accounts Payable approves, and whoever proposed it can't. What was billed and never paid stays open in Receivables for Finance to settle, as before.
@@ -45,4 +56,4 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 The browser-side AI chat and "revenue intelligence", the demo calendar and the role picker (anyone could choose "admin"). Screens come with step 5. Sending HVAC times to WebCTRL needs a BACnet or WebCTRL API connector on the district server.
 
 ## Client and tests
-`stacks/rentals/index.js` (with `parseCSV` and `parseICS` for staff bulk imports). Tests: `stacks/rentals/tests/rentals.test.sql`, `stacks/tests/rentals.test.mjs`.
+`stacks/rentals/index.js` (with `parseCSV` and `parseICS` for staff bulk imports). Tests: `stacks/rentals/tests/rentals.test.sql`, `stacks/rentals/tests/rental_notices.test.sql`, `stacks/tests/rentals.test.mjs`.

@@ -6,6 +6,7 @@ import { partFailed } from './parts.js';
 const strip = s => String(s || '').replace(' (demo)', '').replace(' (synthetic)', '');
 const REFUND = { Waiting: ['Waiting for Finance', 'warn'], Approved: ['Finance approved', 'ok'], 'Sent back': ['Finance sent it back', 'bad'], Paid: ['Paid back', 'ok'] };
 const refund = r => REFUND[r.refund_status] ? pill(...REFUND[r.refund_status]) : '';
+const told = r => r.told?.words ? `<div class="small muted">${esc(r.told.words)}</div>` : '';   // the last email to the renter, or why none went (0804)
 export const outcome = s => +s.back > 0 ? `${money(s.back, true)} back` : +s.owed > 0 ? `${money(s.owed, true)} owed` : 'Even';
 
 // The two lists on Requests: events that are over and wait, and the ones that are done
@@ -17,11 +18,11 @@ export async function closeouts(which) {
     at = { h: 'When', v: r => r.slot?.when || '' };
   const html = gone
     ? table(rows, [event, where, at, { h: 'Paid', num: true, v: r => money(r.paid, true) }, { h: 'Kept', num: true, v: r => r.kept == null ? '' : money(r.kept, true) },
-        { h: 'Refund', html: r => (refund(r) || (r.kept != null ? pill(+r.kept < +r.paid ? 'With your finance office' : 'Nothing goes back') : pill('Nobody has decided', 'warn'))) + (r.why ? `<div class="small muted">${esc(r.why)}</div>` : '') },
+        { h: 'Refund', html: r => (refund(r) || (r.kept != null ? pill(+r.kept < +r.paid ? 'With your finance office' : 'Nothing goes back') : pill('Nobody has decided', 'warn'))) + (r.why ? `<div class="small muted">${esc(r.why)}</div>` : '') + told(r) },
         { h: '', html: r => L.can_close && r.can_propose ? `<button class="primary sm" data-goes="${esc(r.id)}" aria-label="Propose what goes back for ${esc(r.event)}">Propose what goes back</button>` : '' }], { empty: 'No cancelled booking has money paid on it.' })
     : which === 'Closed out'
     ? table(rows, [event, where, at, { h: 'Left', v: r => r.condition || '' }, { h: 'Final amount', num: true, v: r => money(r.sum.final_amount, true) }, { h: 'Paid', num: true, v: r => money(r.sum.paid, true) },
-        { h: 'Comes to', v: r => outcome(r.sum) }, { h: 'Deposit', html: refund }, { h: 'Closed', v: r => [r.closed_words, r.closed_by].filter(Boolean).join(', ') }], { empty: 'No event has been closed out yet.' })
+        { h: 'Comes to', v: r => outcome(r.sum) }, { h: 'Deposit', html: r => refund(r) + told(r) }, { h: 'Closed', v: r => [r.closed_words, r.closed_by].filter(Boolean).join(', ') }], { empty: 'No event has been closed out yet.' })
     : table(rows, [event, where, at, { h: 'Fees', num: true, v: r => money(r.sum.fees, true) }, { h: 'Deposit', num: true, v: r => money(r.sum.deposit, true) }, { h: 'Paid', num: true, v: r => money(r.sum.paid, true) },
         { h: '', html: r => refund(r) + (L.can_close ? ` <button class="primary sm" data-close="${esc(r.id)}" aria-label="Close out ${esc(r.event)}">Close out</button>` : '') }], { empty: 'Every past event is closed out.' });
   return { html, wire: () => { bind('[data-goes]', 'click', (e, b) => backForm(rows.find(r => r.id === b.dataset.goes))); bind('[data-close]', 'click', (e, b) => closeForm(rows.find(r => r.id === b.dataset.close), L.conditions)); } };

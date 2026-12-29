@@ -74,7 +74,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
 ## Facility Rental
-- Paying online, the renter's insurance certificate as a file, and emails to renters when a request is decided or an event is closed out.
+- Paying online, and the renter's insurance certificate as a file.
+- Emails to renters (0804), left for later: a comment from staff on a booking, a changed booking, and a way for the renter to say which ones they want.
 - Counsel: how long a deposit may be held (0373).
 - District events on the same calendar as rentals.
 

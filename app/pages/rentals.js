@@ -62,17 +62,18 @@ const pages = {
   },
 
   async Requests() {
-    const [res, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,attendance,during,status,status_reason,quote,waived,layout,created_at', q => q.order('created_at', { ascending: false })), lookups()]);
+    const [res, L, sent] = await Promise.all([sel('reservations', 'id,org,venue,event_name,attendance,during,status,status_reason,quote,waived,layout,created_at', q => q.order('created_at', { ascending: false })), lookups(), rpc('rental_told_list').catch(() => null)]);
+    const told = r => { const t = sent?.told?.[r.id]; return t ? `<div class="small muted">${t.ok ? esc(t.words) : `<b>${esc(t.words)}</b>`}</div>` : ''; };   // the last email about it, or why none went (0804)
     const T = ['Requested', 'Approved', 'To close out', 'Closed out', 'Denied', 'Cancelled', 'Paid, then cancelled', 'All'];
     const closing = /close out|Closed out|Paid, then/i.test(reqTab) ? await (await import('../rentals-close.js')).closeouts(reqTab) : null;
     const shown = res.filter(r => reqTab === 'All' || r.status === reqTab);
     const ins = o => !o?.insurance_expires ? pill('No insurance on file', 'bad') : new Date(o.insurance_expires) < new Date(Date.now() + 60 * 864e5) ? pill(`Insurance to ${day(o.insurance_expires)}`, 'warn') : pill('Insured', 'ok');
-    main().innerHTML = head('Booking requests', 'Approve, deny with a reason the renter sees, or waive fees for a public purpose (Tex. Const. art. III, sec. 52). Approval checks insurance against the event date and blocks double-booking.',
+    main().innerHTML = head('Booking requests', 'Approve, deny with a reason the renter sees, or waive fees for a public purpose (Tex. Const. art. III, sec. 52). Approval checks insurance against the event date and blocks double-booking. The renter is emailed your answer.',
         '<button class="primary" id="new">New booking</button>') + tabs(T, reqTab) +
       (closing ? closing.html : table(shown, [{ h: 'Id', k: 'id' }, { h: 'Event', html: r => `<b>${esc(r.event_name)}</b><div class="small muted">${esc(strip(L.O[r.org]?.name))} · ${r.attendance} people · ${esc(r.layout)}</div>` },
         { h: 'Venue', v: r => L.vname(r.venue) }, { h: 'When', v: slot }, { h: 'Renter', html: r => `${pill(L.O[r.org]?.rate_class || '')} ${ins(L.O[r.org])}` },
         { h: 'Total', num: true, html: r => `${money(r.quote?.total, true)}${+r.waived ? `<div class="small">${money(r.waived)} waived</div>` : ''}` },
-        { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
+        { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') + told(r) },
         { h: '', html: r => r.status === 'Requested' ? `<button class="ghost sm" data-ok="${r.id}">Approve</button> <button class="ghost sm" data-no="${r.id}">Deny</button>`
             : r.status === 'Approved' ? `<button class="ghost sm" data-w="${r.id}" data-max="${(r.quote?.total || 0) - (r.quote?.deposit || 0)}">Waive fees</button> `
               + sigButton({ title: `Rental agreement: ${r.event_name}, ${strip(L.O[r.org]?.name || '')}`, stack: 'rentals', kind: 'reservation', id: r.id, ref: '#/facility_rentals/requests',
