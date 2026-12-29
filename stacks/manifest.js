@@ -578,10 +578,10 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
+      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
-        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses"]
+        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses", "Training"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",

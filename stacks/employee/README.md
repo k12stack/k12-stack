@@ -14,6 +14,8 @@ Every campus employee's day: pay, TRS service, paydays and pay stubs, leave, abs
 - Required training is told, not only shown (0809, `_daily_training_notices`): when it is asked of someone, `training_remind_days` before it is due, once
   when it is past due, and each week to a supervisor whose own staff are past due. A past due notice only follows one sent before the date. `training_notices` keeps
   what each person was told; `training_notices_on` turns it off.
+- **Training** (0835) has the sessions to sign up for, sign-in on the day, credit hours, a transcript to print, and, for a supervisor, which of their staff still owe a
+  required training. The rules are in `../people/README.md`; the checks in `../people/tests/training_sessions.test.sql` and `training_who.test.sql`.
 - The Employee Stack can't read a student record. Student capabilities belong to the Student Records Stack (`0103`).
 - Rules cited in the migrations: TEC 22.003(b) (leave), TEC 22.0834 (substitute background checks), TEC 38.0041 (required training), Gov't Code 2054.5191 (cybersecurity training).
 

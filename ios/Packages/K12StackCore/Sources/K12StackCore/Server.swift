@@ -1271,6 +1271,19 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_recording
     case save_training_requirement
     case record_training
+    // Who a required training is for, the list as a file, and training sessions (0834, 0835)
+    case training_pick_add
+    case training_pick_remove
+    case training_status_file
+    case training_session_save
+    case training_session_cancel
+    case training_sign_up
+    case training_give_up
+    case training_sign_in
+    case training_mark_here
+    case training_session_finish
+    case training_transcript_paper
+    case training_roster_paper
     case send_alert
     case send_revision_to_board
     case set_aside_law_change

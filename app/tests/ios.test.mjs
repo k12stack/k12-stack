@@ -307,7 +307,7 @@ const MAY_CALL = [
   'raise_policy_finding', 'record_item_review', 'record_minutes_approval', 'record_motion', 'record_policy_action', 'record_policy_review',
   'record_trustee_training', 'reopen_agenda', 'run_policy_audit', 'save_agenda_item', 'save_agenda_section', 'save_board_meeting',
   'save_board_member', 'save_impact', 'save_law_change', 'save_mark', 'save_message_version', 'save_non_business_day',
-  'save_obligation', 'save_policy', 'save_policy_revision', 'save_recording', 'save_training_requirement', 'record_training', 'send_alert',
+  'save_obligation', 'save_policy', 'save_policy_revision', 'save_recording', 'save_training_requirement', 'record_training', 'training_pick_add', 'training_pick_remove', 'training_status_file', 'training_session_save', 'training_session_cancel', 'training_sign_up', 'training_give_up', 'training_sign_in', 'training_mark_here', 'training_session_finish', 'training_transcript_paper', 'training_roster_paper', 'send_alert',
   'send_revision_to_board', 'set_aside_law_change', 'set_impact_policy', 'set_minutes_status', 'set_trustee_access', 'strike_mark',
   'strike_motion', 'strike_trustee_training', 'submit_message', 'verify_law_change', 'withdraw_agenda_item', 'withdraw_board_packet', 'hold_meeting',
   // Planning and Funding and Public Information screens (0300): the two readers and the website's own functions for each step

@@ -116,6 +116,8 @@ public enum GovernanceScreens {
         .record_contract_notice, .record_departure_notice, .record_paper_contract, .record_registry_check,
         .remove_service_year, .request_position, .review_contracts, .save_contract_words, .save_job_description,
         .save_pay_plan, .save_pay_plan_line, .save_pay_stipend, .save_service_request, .save_service_year,
+        .training_pick_add, .training_pick_remove, .training_status_file, .training_session_save, .training_session_cancel, .training_sign_up, .training_give_up,
+        .training_sign_in, .training_mark_here, .training_session_finish, .training_transcript_paper, .training_roster_paper,
         .record_training, .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
@@ -189,7 +191,7 @@ public enum GovernanceScreens {
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
         "elevate": ["Walkthrough forms"],
-        "campus": ["My job", "My benefits", "Shop", "Staffing"],
+        "campus": ["My job", "My benefits", "Shop", "Training", "Staffing"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its
