@@ -251,7 +251,7 @@ final class ServerTests: XCTestCase {
             "adopt_replacement_plan", "archive_replacement_plan", "receive_po", "approve_department_requisition", "return_department_requisition", "team_locations",
             "net_overview", "net_search", "net_ups_list", "net_node", "net_ack", "net_open_ticket",
             "net_set_maintenance", "net_discovery_state", "net_save_discovery_config", "net_revoke_collector", "net_demo_discover", "net_discovered_list",
-            "net_apply_discovered", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
+            "net_apply_discovered", "net_save_sites", "net_place_discovered", "net_save_ups", "cyber_overview", "cyber_run_audit", "cyber_set_applies", "cyber_record_evidence", "cyber_log_incident",
             "cyber_incident_step", "cyber_record_training", "cyber_update_staff_training", "cyber_people_options", "cyber_save_settings", "cyber_save_app",
             "cyber_save_metric", "cyber_clear_prohibited", "cyber_audit_run",
             "business_app_screen", "my_numbers", "save_my_number",

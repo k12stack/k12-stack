@@ -167,7 +167,7 @@ const ups = { id: '1f6f0aaa-5b9d-4dd7-8371-51a804', site: 'Pecan Grove Elementar
   battery_installed: '2022-08-31', battery_life_months: 48,
   eval: { rec: rec('bad', 'On battery', 'Running on battery for 9 minutes', 'Load: 46% of 3000 VA, powering 7 devices.'), protects: 7, age_months: 51, health_pct: 39, battery_cost: 420, projected_min: 7 } };
 Object.assign(RPC, {
-  net_overview: { allowed: true, demo: true, can_manage: true, at: '2026-11-29T04:14:30Z', health: 97.4, availability: 99.984,
+  net_overview: { allowed: true, demo: true, watched: true, last_found: null, can_manage: true, at: '2026-11-29T04:14:30Z', health: 97.4, availability: 99.984,
     ups: { low: 15, total: 242, on_battery: 1, battery_due: 5 }, wan: { mbps: 101565, capacity: 282000 }, live: { links: [], nodes: [] },
     kinds: { UPS: { n: 242, bad: 1 }, Core: { n: 2, bad: 0 }, Router: { n: 2, bad: 0 }, 'Access point': { n: 1857, bad: 12 }, 'Access switch': { n: 478, bad: 3 } },
     sites: [{ id: 'f988bd19-cbb7-41d6-9f80-2f66b0', key: 'ASP23', lat: 29.4898, lng: -95.5583, down: 0, kind: 'Campus', name: 'Aspen Elementary (demo)', level: 'Elementary', nodes: 42, clients: 466, degraded: 0, on_battery: 0 }],
@@ -183,6 +183,7 @@ Object.assign(RPC, {
     summary: { plan: 16, total: 242, replace: 29, plan_cost: 4320, protected: 2396, on_battery: 1, min_runtime: 5, replace_cost: 5700, median_runtime: 30 } },
   net_discovery_state: { allowed: true, demo: true, can_manage: true, runs: [], pending: 0, last_run: null, collectors: [], pending_codes: [],
     sites: [{ id: '5a5acb99-2792-4b0c-8310-f1abb7', name: 'District data center (demo)' }],
+    places: [{ id: '4ce6ebff-48bb-4a63-bf96-8494d701e028', key: 'RBE', name: 'Riverbend Elementary (demo)', campus: true, center: false, on: false }],
     config: { ranges: null, exclude: null, schedule: null, updated_at: null, updated_by: null, snmp_version: null } },
   cyber_overview: { allowed: true, can_manage: true,
     apps: [{ id: 'b6827dd3-ff65-4ee9-bba4-25ada71785db', name: 'AI Writing Coach', status: 'Pending review', vendor: 'Scribe Labs', used_by: 'Students', student_data: true,

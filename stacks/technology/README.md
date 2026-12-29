@@ -1,6 +1,6 @@
 # Information Technology Stack
 
-Help desk, equipment, supplies, replacement plans, IT purchasing, the network command center and cybersecurity compliance. App id `technology`, database module `technology`. Built in migrations `0024`–`0042` and `0060`; screens in `app/pages/it.js`, `it-inventory.js`, `it-network.js` and `it-cyber.js`. Live since `0106` (before that only the demo seed switched it on).
+Help desk, equipment, supplies, replacement plans, IT purchasing, the network command center and cybersecurity compliance. App id `technology`, database module `technology`. Built in migrations `0024`–`0042` and `0060`; screens in `app/pages/it.js`, `it-inventory.js`, `it-network.js` (with `it-network-map.js` and `it-network-discover.js`) and `it-cyber.js`. Live since `0106` (before that only the demo seed switched it on).
 
 ## Rules
 - Every official action goes through `authorize()`, and the menu hides Network and Cybersecurity from people without `technology.network.view` or `technology.cyber.view` (`capabilities`, `role_capabilities`, `person_capabilities`). Hiding is a convenience; the server check is the rule.
@@ -15,6 +15,8 @@ Help desk, equipment, supplies, replacement plans, IT purchasing, the network co
 
 - Every open ticket is in the list: `it_tickets_page` searches (title, details, replies, fix, tag, name), filters and pages on the server (0786). The clock is when a ticket is due to be fixed; answering the person doesn't stop it.
 - A tag already on file is refused by `save_device`. `change_device` changes, moves, retires (with a reason; not while a student has it) or puts back a device, and the audit log keeps what changed, from what. Equipment lists what is in use and has a purchase date; `it_find_devices` finds the rest. Screens find a device on the server as its tag is typed.
+- The network is a list, not a monitor (0786). The district's collector finds devices; a person puts its campuses on the map (`net_save_sites`), gives a found device a campus and kind (`net_place_discovered`) and adds it, and it stays "Not checked", because nothing asks whether it is up. `_net_watched()` is what the screens read before they show health, uptime or alerts; the demo's sample network is the only one that moves (`net_tick`). A battery unit the collector finds has a row in Power with what it reported; its size and battery date are typed in (`net_save_ups`).
+- Cybersecurity says "Nothing entered yet" where nothing is on record, never Met, and a safeguard number over four months old is At risk. The page covers the requirements K12 Stack tracks, not every one there is.
 
 ## Data
 `checkouts` (one open row for each device or copy out), `material_titles`, `material_stock`, `material_copies`, `checkout_prices`, `checkout_losses`, `checkout_returns`, `checkout_counts` and `_count_lines`: no browser role reads them. `it_ticket_replies` is the talk on a ticket. `it_tickets`, `it_ticket_supplies`, `it_time_entries`; equipment as shared Core `records` with detail; `it_replacement_plans` and `_lines`; the network (`net_sites`, `net_nodes`, `net_links`, `net_ups`, `net_events`, `net_samples`, and the discovery tables from `0060`); cybersecurity (`cyber_requirements`, `cyber_evidence`, `cyber_training`, `cyber_staff_training`, `cyber_incidents`, `cyber_apps`, `cyber_prohibited`, `cyber_metrics`, `cyber_audit_runs`, `cyber_settings`); `staff_locations`. Every table is behind the organization wall.
@@ -29,6 +31,8 @@ Check-out publishes `technology.item.*`, `technology.returns.listed` and `techno
 
 ## Tests
 `core/tests/student_checkout_demo.test.sql`: check-out as the campus office, Technology, a parent and the superintendent, and everyone who is refused.
+
+`tests/tickets_devices_demo.test.sql`: an old open ticket found among 1,200 newer ones, and a device refused, changed, retired and put back (0786). `tests/network_from_empty_demo.test.sql`: a real district's network map and cybersecurity page from nothing.
 
 `tests/help_desk_demo.test.sql`: a ticket from sent to closed with everyone it tells, and guides from written to found.
 

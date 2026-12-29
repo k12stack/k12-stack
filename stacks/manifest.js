@@ -818,6 +818,7 @@ export default {
         "app/pages/checkout.js",
         "app/pages/it-network.js",
         "app/pages/it-network-map.js",
+        "app/pages/it-network-discover.js",
         "app/pages/it-cyber.js"
       ],
       "mounts": [],

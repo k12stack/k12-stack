@@ -352,6 +352,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Substitute and absence management as its own surface: the sub pool, job offers by text, fill rates (parts exist in Human Resource and Employee).
 - Online registration and annual updates into Student Records, using Core's forms where they fit (0376).
 - Special programs casework: referrals, ARD and 504 meeting records, service logs, progress reports, intervention (MTSS) plans. Highly restricted data; needs counsel.
+- Network (0786): nothing asks a real district's devices whether they are up. A poller beside the collector (ping and SNMP every few minutes, writing `net_nodes`, `net_links`, `net_ups` and `net_events` through its own function) would make health, alerts and uptime true; mind the free plan's disk. Uplinks between two devices found in the same first scan aren't drawn until a later scan; network gear has no purchase date to type in, so discovered gear isn't in the replacement plan.
 - Check-out: a signed agreement by the student and a parent before a device goes home (Core › Signatures is built; the wording is counsel's) (0378).
 - Check-out: family fees for lost and damaged items. `technology.item.lost` and `.damaged` carry the proposed amount; what a district may charge, waive or hold needs counsel first (0378).
 - Check-out: a loaner tied to a repair ticket, and a repair ticket opened from a damage record (0378).

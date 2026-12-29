@@ -4,23 +4,27 @@
 Runs inside the district. Finds devices on the ranges set in Network > Discover (ping, then SNMP and LLDP), and reports
 what it found to K12 Stack. Nothing is added to the map until the network manager reviews it.
 
-  First run:   k12_netscan.py --enroll ABCD-EFGH-JKLM     (the one-time setup code from Network > Discover)
-  Then:        k12_netscan.py                              (scans on the schedule set in K12 Stack)
+  First run:   K12_ENDPOINT=https://... k12_netscan.py --enroll ABCD-EFGH-JKLM   (the address and the one-time setup code
+               from Network > Discover; both are remembered)
+  Then:        k12_netscan.py                              (scans on the schedule set in K12 Stack; on Manual it only checks in)
                k12_netscan.py --once                       (one scan now, then exit)
 
 SNMP credentials are read here, from the environment, and never leave this machine:
   SNMPv3 (recommended):  K12_SNMP_USER, K12_SNMP_AUTH_PROTO (SHA-256|SHA), K12_SNMP_AUTH_PASS, K12_SNMP_PRIV_PROTO (AES|AES-256), K12_SNMP_PRIV_PASS
   SNMPv2c:               K12_SNMP_COMMUNITY
+The version set in Network > Discover decides which of the two is used.
 Needs Python 3.9+ and the net-snmp tools (snmpget, snmpbulkwalk). Only outbound HTTPS to the K12 Stack endpoint.
 """
 import argparse, concurrent.futures as cf, datetime as dt, ipaddress, json, os, platform, re, socket, stat, subprocess, sys, time, urllib.request, urllib.error
 
-VERSION = "0.1.0"
-ENDPOINT = os.environ.get("K12_ENDPOINT", "https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/net-collector")
+VERSION = "0.2.0"
+ENDPOINT = os.environ.get("K12_ENDPOINT", "").rstrip("/")   # the district's own K12 Stack; the setup command carries it
+FIRST_SERVER = "https://agdgpcvfdscmdfodtlsn.supabase.co/functions/v1/net-collector"  # only for a 0.1 collector already enrolled there
 STATE = os.environ.get("K12_STATE", "/data/collector.json")
 WORKERS = int(os.environ.get("K12_WORKERS", "64"))
 TIMEOUT = float(os.environ.get("K12_SNMP_TIMEOUT", "1.5"))
 EVERY = {"Hourly": 3600, "Daily": 86400, "Weekly": 604800}
+CHECK_IN = 3600  # on Manual, how often it says it is here and asks whether the schedule changed
 
 OID = {
     "sysDescr": "1.3.6.1.2.1.1.1.0", "sysObjectID": "1.3.6.1.2.1.1.2.0", "sysName": "1.3.6.1.2.1.1.5.0", "sysLocation": "1.3.6.1.2.1.1.6.0",
@@ -29,7 +33,7 @@ OID = {
     "lldpLocSysCapEnabled": "1.0.8802.1.1.2.1.3.6.0",
     "lldpRemChassisId": "1.0.8802.1.1.2.1.4.1.1.5", "lldpRemPortId": "1.0.8802.1.1.2.1.4.1.1.7", "lldpRemSysName": "1.0.8802.1.1.2.1.4.1.1.9",
     "lldpLocPortId": "1.0.8802.1.1.2.1.3.7.1.3",
-    "upsIdentModel": "1.3.6.1.2.1.33.1.1.2.0", "upsEstimatedMinutesRemaining": "1.3.6.1.2.1.33.1.2.3.0", "upsOutputPercentLoad": "1.3.6.1.2.1.33.1.4.4.1.5.1",
+    "upsIdentModel": "1.3.6.1.2.1.33.1.1.2.0", "upsEstimatedMinutesRemaining": "1.3.6.1.2.1.33.1.2.3.0", "upsEstimatedChargeRemaining": "1.3.6.1.2.1.33.1.2.4.0", "upsOutputPercentLoad": "1.3.6.1.2.1.33.1.4.4.1.5.1",
 }
 
 
@@ -69,14 +73,16 @@ def load_state():
         raise SystemExit("Not enrolled. Run once with --enroll and the setup code from Network > Discover.")
 
 
-def snmp_args():
-    if os.environ.get("K12_SNMP_USER"):
+def snmp_args(version="v3"):
+    """The credentials for the version chosen in K12 Stack. SNMPv2c sends its community in the clear, so it is never used
+    because the v3 ones are missing."""
+    if version != "v2c" and os.environ.get("K12_SNMP_USER"):
         a = ["-v3", "-u", os.environ["K12_SNMP_USER"], "-l", "authPriv" if os.environ.get("K12_SNMP_PRIV_PASS") else "authNoPriv",
              "-a", os.environ.get("K12_SNMP_AUTH_PROTO", "SHA-256"), "-A", os.environ.get("K12_SNMP_AUTH_PASS", "")]
         if os.environ.get("K12_SNMP_PRIV_PASS"):
             a += ["-x", os.environ.get("K12_SNMP_PRIV_PROTO", "AES"), "-X", os.environ["K12_SNMP_PRIV_PASS"]]
         return a
-    if os.environ.get("K12_SNMP_COMMUNITY"):
+    if version == "v2c" and os.environ.get("K12_SNMP_COMMUNITY"):
         return ["-v2c", "-c", os.environ["K12_SNMP_COMMUNITY"]]
     return None
 
@@ -114,7 +120,7 @@ def mac_of(hexstr):
 
 def probe(ip, args):
     snmp_ok = bool(args)
-    base = snmp("snmpget", ip, [OID[k] for k in ("sysDescr", "sysObjectID", "sysName", "sysLocation", "entModel", "entSerial", "entFirmware", "entMfg", "lldpLocSysCapEnabled", "upsIdentModel", "upsEstimatedMinutesRemaining")], args) if snmp_ok else {}
+    base = snmp("snmpget", ip, [OID[k] for k in ("sysDescr", "sysObjectID", "sysName", "sysLocation", "entModel", "entSerial", "entFirmware", "entMfg", "lldpLocSysCapEnabled", "upsIdentModel", "upsEstimatedMinutesRemaining", "upsEstimatedChargeRemaining", "upsOutputPercentLoad")], args) if snmp_ok else {}
     if not base and not alive(ip):
         return None
     d = {"ip": ip}
@@ -124,7 +130,8 @@ def probe(ip, args):
                   "model": g("entModel") or g("upsIdentModel"), "serial": g("entSerial"), "firmware": g("entFirmware"), "vendor": g("entMfg"),
                   "capabilities": g("lldpLocSysCapEnabled")})
         if g("upsEstimatedMinutesRemaining"):
-            d["ups"] = {"runtime_min": g("upsEstimatedMinutesRemaining")}
+            d["ups"] = {k: v for k, v in {"runtime_min": g("upsEstimatedMinutesRemaining"), "charge_pct": g("upsEstimatedChargeRemaining"),
+                                          "load_pct": g("upsOutputPercentLoad")}.items() if v}
         macs = snmp("snmpbulkwalk", ip, [OID["ifPhysAddress"]], args)
         d["mac"] = next((m for m in (mac_of(v) for v in macs.values()) if m), None)
         # LLDP neighbors: who is on the other end of each port
@@ -160,14 +167,14 @@ def targets(cfg):
                 yield str(ip)
 
 
-def scan(cred):
-    cfg = call("GET", "/config", cred=cred)
+def scan(cred, cfg):
     if not cfg.get("ranges"):
         log("No ranges to scan yet. Add them in Network > Discover.")
-        return cfg
-    args = snmp_args()
+        return
+    version = cfg.get("snmp_version") or "v3"
+    args = snmp_args(version)
     if not args:
-        log("No SNMP credentials set; finding devices by ping only (no models, serials or uplinks).")
+        log(f"No SNMP{version} credentials set here; finding devices by ping only (no models, serials or uplinks).")
     ips = list(targets(cfg))
     started = dt.datetime.now(dt.timezone.utc).isoformat()
     log(f"Scanning {len(ips)} addresses in {len(cfg['ranges'])} ranges with {WORKERS} workers.")
@@ -179,7 +186,6 @@ def scan(cred):
     log(f"Found {len(found)} devices. Reporting.")
     r = call("POST", "/report", {"version": VERSION, "run": {"started_at": started, "finished_at": dt.datetime.now(dt.timezone.utc).isoformat(), "hosts_scanned": len(ips)}, "devices": found}, cred)
     log(f"K12 Stack: {r.get('new', 0)} new, {r.get('changed', 0)} changed, {r.get('missing', 0)} missing. Review them in Network > Discover.")
-    return cfg
 
 
 def main():
@@ -187,16 +193,26 @@ def main():
     p.add_argument("--enroll", metavar="CODE", help="the one-time setup code from Network > Discover")
     p.add_argument("--once", action="store_true", help="scan once and exit")
     a = p.parse_args()
+    global ENDPOINT
     if a.enroll or os.environ.get("K12_ENROLL") and not os.path.exists(STATE):
+        if not ENDPOINT:
+            raise SystemExit("Set K12_ENDPOINT to your K12 Stack address. The command in Network > Discover has it.")
         r = call("POST", "/enroll", {"code": a.enroll or os.environ["K12_ENROLL"], "version": VERSION, "host": f"{socket.gethostname()} ({platform.system()})"})
-        save_state({"collector_id": r["collector_id"], "secret": r["secret"]})
+        save_state({"collector_id": r["collector_id"], "secret": r["secret"], "endpoint": ENDPOINT})
         log(f"Enrolled. Saved the collector's credential to {STATE}.")
         if a.enroll and not a.once:
             return
     cred = load_state()
+    ENDPOINT = ENDPOINT or cred.get("endpoint") or FIRST_SERVER
     while True:
-        cfg = scan(cred)
-        if a.once or cfg.get("schedule") == "Manual":
+        cfg = call("GET", "/config", cred=cred)
+        # Manual means a person starts each scan. It stays running, so a container that restarts itself doesn't scan over and over.
+        if cfg.get("schedule") == "Manual" and not a.once:
+            log("On Manual. Run it with --once to scan now.")
+            time.sleep(CHECK_IN)
+            continue
+        scan(cred, cfg)
+        if a.once:
             return
         wait = EVERY.get(cfg.get("schedule"), 86400)
         log(f"Next scan in {wait // 3600} hours.")

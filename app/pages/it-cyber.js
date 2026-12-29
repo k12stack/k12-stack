@@ -1,17 +1,18 @@
-// Cybersecurity compliance: every Texas and federal requirement that applies to the district, checked against the
+// Cybersecurity compliance: the Texas and federal requirements K12 Stack tracks, checked against the
 // district's own records. The live view is recomputed on every visit; "Run audit" saves a dated record for the board.
 import { main, esc, num, day, rpc, act, bind, head, kpis, tableFixed as table, formDialog, openDialog, $, problem } from '../ui.js';
 import { todayIso, zone, districtIso, nowBox } from '../today.js';
 
 const ST = {
   'Not met': { k: 'bad', rank: 0, label: 'Not met' },
+  'Not entered': { k: 'none', rank: 0.5, label: 'Nothing entered yet' },   // nothing on record, so nothing to say either way (0786)
   'At risk': { k: 'warn', rank: 1, label: 'At risk' },
   Due: { k: 'due', rank: 2, label: 'Due later' },
   Met: { k: 'ok', rank: 3, label: 'Met' },
   'N/A': { k: 'na', rank: 4, label: 'Does not apply' },
 };
 const CATS = ['Governance', 'Training', 'Incident response', 'Student data privacy', 'Prohibited technology', 'Internet safety (CIPA)', 'Technical safeguards'];
-const EVIDENCE = new Set(['policy', 'tcf_align', 'tcf_assessment', 'training_cert', 'ir_plan', 'covered_policy', 'cipa_policy', 'cipa_education', 'device_rules', 'ferpa_notice']);
+const EVIDENCE = new Set(['policy', 'tcf_align', 'tcf_assessment', 'training_cert', 'ir_plan', 'covered_policy', 'cipa_policy', 'cipa_education', 'device_rules', 'ferpa_notice', 'covered_devices']);
 const GOES_TO = {
   coordinator: 'Training', coord_cyber: 'Training', coord_ai: 'Training', trustee_cyber: 'Training', staff_training: 'Training',
   incident_48h: 'Incidents', incident_final: 'Incidents', tea_breach: 'Incidents', parent_notice: 'Incidents', ag_notice: 'Incidents',
@@ -45,7 +46,7 @@ function injectCss() {
 .cy-warn{color:var(--warning);background:var(--warning-subtle)}
 .cy-bad{color:var(--danger);background:var(--danger-subtle)}
 .cy-due{color:var(--brand);background:var(--brand-subtle)}
-.cy-na{color:var(--ink-muted);background:var(--surface-subtle)}
+.cy-na,.cy-none{color:var(--ink-muted);background:var(--surface-subtle)}
 .cy-box{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px 20px;margin-bottom:16px;min-width:0}
 .cy-box>header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .cy-box>header h2{margin:0;font-size:18px}
@@ -62,7 +63,7 @@ function injectCss() {
 .cy-squares button{width:30px;height:30px;border-radius:6px;border:0;padding:0;cursor:pointer;position:relative}
 .cy-squares.sm button{width:22px;height:22px;border-radius:5px}
 .cy-squares button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.sq-ok{background:var(--success)}.sq-warn{background:var(--warning)}.sq-bad{background:var(--danger)}.sq-due{background:var(--brand)}.sq-na{background:var(--track)}
+.sq-ok{background:var(--success)}.sq-warn{background:var(--warning)}.sq-bad{background:var(--danger)}.sq-due{background:var(--brand)}.sq-na{background:var(--track)}.sq-none{background:var(--surface);box-shadow:inset 0 0 0 2px var(--danger)}
 .cy-legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;color:var(--ink-secondary);margin-top:12px}
 .cy-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .cy-sub{font-size:14px;color:var(--ink-secondary);margin:14px 0 8px;font-weight:600}
@@ -122,15 +123,15 @@ function injectCss() {
   document.head.appendChild(s);
 }
 
-const SQ_TONE = { 'Not met': 'bad', 'At risk': 'warn', Due: 'due', Met: 'ok', 'N/A': 'na' };
+const SQ_TONE = { 'Not met': 'bad', 'Not entered': 'none', 'At risk': 'warn', Due: 'due', Met: 'ok', 'N/A': 'na' };
 const squares = (items, sm) => `<div class="cy-squares ${sm ? 'sm' : ''}" role="list">${items.map(i =>
   `<button role="listitem" class="sq-${SQ_TONE[i.status]}" data-req="${esc(i.id)}" title="${esc(i.title)}: ${esc((ST[i.status] || {}).label || i.status)}" aria-label="${esc(i.title)}: ${esc((ST[i.status] || {}).label || i.status)}"></button>`).join('')}</div>`;
-const legend = () => `<div class="cy-legend">${['Met', 'Due', 'At risk', 'Not met', 'N/A'].map(s => `<span><i class="sq-${SQ_TONE[s]}"></i>${ST[s].label}</span>`).join('')}</div>`;
+const legend = () => `<div class="cy-legend">${['Met', 'Due', 'At risk', 'Not met', 'Not entered', 'N/A'].map(s => `<span><i class="sq-${SQ_TONE[s]}"></i>${ST[s].label}</span>`).join('')}</div>`;
 const byRank = (a, b) => ST[a.status].rank - ST[b.status].rank || (b.required - a.required) || String(a.due || '9').localeCompare(String(b.due || '9'));
 
 function actionFor(i, C) {
   if (!C.can_manage) return GOES_TO[i.check] ? `<button class="ghost sm" data-go="${esc(GOES_TO[i.check])}">Open ${esc(GOES_TO[i.check].toLowerCase())}</button>` : '';
-  if (EVIDENCE.has(i.check)) return `<button class="primary sm" data-ev="${esc(i.id)}">Record evidence</button>`;
+  if (EVIDENCE.has(i.check) && !(i.check === 'covered_devices' && i.status === 'Not met')) return `<button class="primary sm" data-ev="${esc(i.id)}">Record evidence</button>`;
   if (i.check === 'unsupported_gear') return '<button class="ghost sm" data-href="#/technology/replacement-plan">Open the replacement plan</button>';
   if (GOES_TO[i.check]) return `<button class="ghost sm" data-go="${esc(GOES_TO[i.check])}">Open ${esc(GOES_TO[i.check].toLowerCase())}</button>`;
   return '';
@@ -150,9 +151,9 @@ async function cyberPage() {
     return;
   }
   const L = C.live, R = L.results;
-  const notMet = R.filter(i => i.status === 'Not met').length;
+  const notMet = R.filter(i => i.status === 'Not met' || i.status === 'Not entered').length;
   main().innerHTML = head('Cybersecurity compliance',
-    'Every Texas and federal cybersecurity requirement that applies to the district, checked against the district\'s own records each time you open this page. Running an audit saves a dated copy for the board.',
+    'The Texas and federal cybersecurity requirements K12 Stack tracks, checked against the district\'s own records each time you open this page. Running an audit saves a dated copy for the board.',
     `${C.can_manage ? '<button class="primary" id="runaudit">Run audit</button>' : ''}<button class="ghost" id="board">Board summary</button>`) +
     `<nav class="cy-tabs" role="tablist">${TABS.map(t => `<button role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(t)}${t === 'Overview' && notMet ? `<span>${notMet}</span>` : ''}</button>`).join('')}</nav>
     <div id="cybody"></div><div id="cyprint" aria-hidden="true"></div>`;
@@ -177,7 +178,7 @@ function overview(el, C) {
   const hist = C.history || [];
   const pts = [...hist.map(h => ({ s: +h.score, d: h.run_at })), { s: +L.score, d: null }];
   const max = Math.max(100, ...pts.map(p => p.s));
-  const fix = R.filter(i => i.status === 'Not met' || i.status === 'At risk').sort(byRank);
+  const fix = R.filter(i => ['Not met', 'Not entered', 'At risk'].includes(i.status)).sort(byRank);
   const soon = R.filter(i => i.due && i.status !== 'Met' && daysTo(i.due) <= 300).sort((a, b) => String(a.due).localeCompare(String(b.due)));
   const open = (C.incidents || []).filter(i => !i.closed_at);
   el.innerHTML = `<section class="cy-hero">

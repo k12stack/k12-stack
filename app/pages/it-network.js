@@ -1,14 +1,14 @@
 // Network command center: health, a live map that draws itself from uplinks, alerts folded to their root cause,
 // UPS runtime, and a searchable list that scales to thousands of devices. Visible with "See network health".
 import { zone } from '../today.js';
-import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, toast, rec, problem } from '../ui.js';
+import { main, esc, money, num, day, ago, rpc, act, pill, tableFixed as table, openDialog, closeDialog, formDialog, toast, rec, problem } from '../ui.js';
 
 export const campus = n => String(n || '').replace(' (demo)', '');
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const STATUS = { U: 'Up', D: 'Down', G: 'Degraded', X: 'Unreachable', M: 'Maintenance' };
+export const STATUS = { U: 'Up', D: 'Down', G: 'Degraded', X: 'Unreachable', M: 'Maintenance', N: 'Not checked' };
 export const KIND = { C: 'Core', D: 'Distribution', S: 'Access switch', R: 'Router', F: 'Firewall', W: 'Wireless controller', A: 'Access point', U: 'UPS', V: 'Server' };
-const stTone = s => s === 'Up' ? 'ok' : s === 'Degraded' || s === 'Maintenance' ? 'warn' : 'bad';
+const stTone = s => s === 'Up' ? 'ok' : s === 'Not checked' ? '' : s === 'Degraded' || s === 'Maintenance' ? 'warn' : 'bad';
 const gbps = m => m >= 1000 ? `${(m / 1000).toFixed(1)} Gbps` : `${Math.round(m)} Mbps`;
 const TABS = ['Command', 'Map', 'Devices', 'Power', 'Alerts', 'Discover'];
 
@@ -151,6 +151,7 @@ html[data-theme=dark] .drawer{background:#06101a}
 @media (max-width:860px){.noc-tabs{flex-wrap:wrap}.noc-filter input,.noc-filter select,.rail input,.rail select,.disc textarea,.disc select{font-size:16px}.mapctl button,.noc .themebtn{min-width:44px;min-height:44px}.noc-tool,.nchip,.drawer button{min-height:44px}.drawer .x{width:44px;height:44px}.rail .chk input{width:24px;height:24px}}
 @media (max-width:760px){.noc{padding:14px}.noc-grid{grid-template-columns:1fr}.g-health,.g-map,.g-alerts,.g-sites{grid-column:1}.g-health{grid-template-columns:1fr;justify-items:center}
 .noc-search input{width:100%}.noc-search{width:100%}.maplayout{grid-template-columns:1fr}.nd .stats{grid-template-columns:repeat(2,1fr)}.g-map,.mapbox{min-height:380px}.wallgrid{grid-template-columns:1fr}}
+.chkcol{display:grid;gap:4px;max-height:45vh;overflow:auto;margin:8px 0}.chkcol label{display:flex;gap:8px;align-items:center;min-height:32px}
 @media (prefers-reduced-motion:reduce){.livedot{animation:none}.drawer{transition:none}}
 /* the same inspector, in the light dialog */
 #dlg .nd{--line-strong:var(--line)}#dlg .nd .path button{color:var(--ink-2)}
@@ -171,9 +172,9 @@ const ICON = {
   U: 'M3.5 8h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-14a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M20.5 10.5v3 M11.4 9.4 8.8 12.4h3.2l-2.6 3.2',
   V: 'M5 3.5h14v5.5H5z M5 9h14v5.5H5z M5 14.5h14V20H5z M8 6.3h.01 M8 11.8h.01 M8 17.3h.01',
 };
-const KIND_CODE = { Core: 'C', Distribution: 'D', 'Access switch': 'S', Router: 'R', Firewall: 'F', 'Wireless controller': 'W', 'Access point': 'A', UPS: 'U', Server: 'V' };
-const iconSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k] || ICON.S}"/></svg>`;
-const kindIcon = name => `<span class="devicon">${iconSvg(KIND_CODE[name] || 'S')}</span>`;
+export const KIND_CODE = { Core: 'C', Distribution: 'D', 'Access switch': 'S', Router: 'R', Firewall: 'F', 'Wireless controller': 'W', 'Access point': 'A', UPS: 'U', Server: 'V' };
+export const iconSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k] || ICON.S}"/></svg>`;
+export const kindIcon = name => `<span class="devicon">${iconSvg(KIND_CODE[name] || 'S')}</span>`;
 const PATHS = {};
 export const pathOf = k => PATHS[k] || (PATHS[k] = typeof Path2D !== 'undefined' ? new Path2D(ICON[k] || ICON.S) : null);
 // status marks repeat the color with a shape, so nothing depends on color alone
@@ -235,9 +236,9 @@ const n = d.node, open = (d.events || []).filter(e => !e.ended_at && !e.upstream
 const up = d.uptime || {}, u = d.ups_self || d.ups;
 return `<div class="nd"><h2>${iconSvg(KIND_CODE[n.kind] || 'S')}${esc(n.hostname)}</h2><div class="sub">${pill(n.status, stTone(n.status))} ${esc(n.kind)} · ${esc(campus(d.site.name))}${n.closet ? ' · ' + esc(n.closet) : ''}${n.rack ? ', rack ' + esc(n.rack) : ''} · since ${ago(n.status_since)}</div>
 <div class="path" aria-label="Path to the core">${(d.path || []).map((p, i) => `${i ? '<i>›</i>' : ''}<button data-goto="${esc(p.id)}" class="${esc((p.status || '')[0] === 'D' ? 'D' : p.status === 'Unreachable' ? 'X' : '')}">${esc(p.hostname)}</button>`).join('')}</div>
-<h3>Uptime</h3><div class="stats"><div><b>${up['24 hours'] ?? '—'}%</b><span>24 hours</span></div><div><b>${up['7 days'] ?? '—'}%</b><span>7 days</span></div><div><b>${up['30 days'] ?? '—'}%</b><span>30 days</span></div>
+${n.status === 'Not checked' ? '<p class="small muted">Found by discovery. K12 Stack doesn’t check whether it is up, so there is no uptime to show.</p>' : `<h3>Uptime</h3><div class="stats"><div><b>${up['24 hours'] ?? '—'}%</b><span>24 hours</span></div><div><b>${up['7 days'] ?? '—'}%</b><span>7 days</span></div><div><b>${up['30 days'] ?? '—'}%</b><span>30 days</span></div>
 <div><b>${n.kind === 'Access point' ? num(n.clients ?? 0) : n.cpu_pct != null ? Math.round(n.cpu_pct) + '%' : '—'}</b><span>${n.kind === 'Access point' ? 'Clients' : 'CPU'}</span></div></div>
-<p class="small muted">Uptime counts outages of this device and of anything between it and the core.</p>
+<p class="small muted">Uptime counts outages of this device and of anything between it and the core.</p>`}
 ${open.length && d.can_manage ? `<div class="acts">${open.map(e => `<button class="primary sm" data-ticket="${esc(e.id)}">Open a ticket for this ${esc(e.kind.toLowerCase())}</button><button class="ghost sm" data-ack="${esc(e.id)}">Acknowledge</button>`).join('')}</div>` : ''}
 <h3>Details</h3><div class="kv">
 <div><span>Model</span>${esc([n.vendor, n.model].filter(Boolean).join(' ') || '—')}</div><div><span>Firmware</span>${esc(n.firmware || '—')}</div>
@@ -246,19 +247,22 @@ ${open.length && d.can_manage ? `<div class="acts">${open.map(e => `<button clas
 ${n.ports_total ? `<div><span>Ports up</span>${num(n.ports_up)} of ${num(n.ports_total)}</div>` : ''}${n.poe_budget_w ? `<div><span>PoE used</span>${Math.round(n.poe_used_w)} of ${Math.round(n.poe_budget_w)} W</div>` : ''}
 ${n.temp_c != null ? `<div><span>Temperature</span>${Math.round(n.temp_c)} °C</div>` : ''}${n.role ? `<div><span>Role</span>${esc(n.role)}</div>` : ''}
 ${Object.keys(d.children || {}).length ? `<div><span>Behind it</span>${Object.entries(d.children).map(([k, v]) => `${num(v)} ${esc(k.toLowerCase())}${v > 1 ? 's' : ''}`).join(', ')}</div>` : ''}</div>
-${u ? `<h3>${d.ups_self ? 'This UPS' : 'Power'}</h3>${d.ups && !d.ups_self ? `<p class="small">Powered by <button class="linkbtn" data-goto="${esc(d.ups.id)}">${esc(d.ups.hostname)}</button>: about <b>${num(u.projected_min)} minutes</b> of runtime at its present load.</p>` : ''}${rec(u.rec, 'UPS')}` : ''}
+${u ? `<h3>${d.ups_self ? 'This UPS' : 'Power'}</h3>${d.ups && !d.ups_self ? `<p class="small">Powered by <button class="linkbtn" data-goto="${esc(d.ups.id)}">${esc(d.ups.hostname)}</button>: ${u.projected_min == null ? 'its runtime isn’t reported' : `about <b>${num(u.projected_min)} minutes</b> of runtime at its present load`}.</p>` : ''}${rec(u.rec, 'UPS')}${d.ups_self && d.can_manage ? '<div class="acts"><button class="ghost sm" data-upsedit>Battery and size</button></div>' : ''}` : ''}
 ${d.protects ? `<p class="small muted">Powers ${num(d.protects.length)} devices: ${d.protects.slice(0, 8).map(p => esc(p.hostname)).join(', ')}${d.protects.length > 8 ? '…' : ''}</p>` : ''}
 ${d.lifecycle ? `<h3>Lifecycle</h3>${rec(d.lifecycle, 'Equipment')}<p class="small muted">Purchased ${day(n.purchased)} · warranty ${n.warranty_ends ? 'to ' + day(n.warranty_ends) : 'none'} · replacement ${money(n.replacement_cost)}</p>` : ''}
 ${(d.links || []).length ? `<h3>Links</h3>${table(d.links, [{ h: 'To', html: l => `<button class="linkbtn" data-goto="${esc(l.other_id)}">${esc(l.other)}</button><div class="small muted">${esc(l.port || '')} → ${esc(l.other_port || '')}</div>` },
 { h: 'Media', v: l => `${l.media}${l.carrier ? ' · ' + l.carrier : ''}` }, { h: 'Speed', v: l => gbps(l.speed) }, { h: 'Use', html: l => `${meter(l.util, utilTone(l.util))}<span class="small">${l.util}%</span>` }])}` : ''}
-<h3>Last 30 days</h3>${(d.events || []).length ? d.events.map(e => `<div class="ev"><b>${esc(e.kind)}</b>${e.upstream ? ` <small>upstream: ${esc(e.hostname)}</small>` : ''} · ${esc(e.message || '')}<br><small>${new Date(e.started_at).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.ended_at ? ` · ${Math.max(1, Math.round((new Date(e.ended_at) - new Date(e.started_at)) / 60000))} min` : ' · ongoing'}</small></div>`).join('') : '<div class="empty">No outages in 30 days.</div>'}
+<h3>Last 30 days</h3>${(d.events || []).length ? d.events.map(e => `<div class="ev"><b>${esc(e.kind)}</b>${e.upstream ? ` <small>upstream: ${esc(e.hostname)}</small>` : ''} · ${esc(e.message || '')}<br><small>${new Date(e.started_at).toLocaleString('en-US', { timeZone: zone.tz, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${e.ended_at ? ` · ${Math.max(1, Math.round((new Date(e.ended_at) - new Date(e.started_at)) / 60000))} min` : ' · ongoing'}</small></div>`).join('') : `<div class="empty">${n.status === 'Not checked' ? 'Nothing recorded.' : 'No outages in 30 days.'}</div>`}
 <div class="acts">${d.can_manage ? `<button class="ghost sm" data-maint="${n.status === 'Maintenance' ? 'off' : 'on'}">${n.status === 'Maintenance' ? 'Take out of maintenance' : 'Put in maintenance'}</button>` : ''}<button class="ghost sm" data-onmap="${esc(n.id)}">Show on the map</button></div></div>`;
 }
 function bindNode(root, d, reopen) {
 root.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => reopen(b.dataset.goto)));
 root.querySelectorAll('[data-ack]').forEach(b => b.addEventListener('click', async () => { try { await rpc('net_ack', { p_event: b.dataset.ack }); toast('Acknowledged', 'ok'); reopen(d.node.id); refresh(); } catch (e) { toast(e.message, 'bad'); } }));
 root.querySelectorAll('[data-ticket]').forEach(b => b.addEventListener('click', async () => { try { const r = await rpc('net_open_ticket', { p_event: b.dataset.ticket }); toast(`${r.id || 'Ticket'} opened for the help desk`, 'ok'); reopen(d.node.id); refresh(); } catch (e) { toast(e.message, 'bad'); } }));
-root.querySelector('[data-maint]')?.addEventListener('click', async e => { try { await rpc('net_set_maintenance', { p_node: d.node.id, p_on: e.target.dataset.maint === 'on' }); toast(e.target.dataset.maint === 'on' ? 'In maintenance. Its alerts are paused.' : 'Back in monitoring', 'ok'); reopen(d.node.id); refresh(); } catch (err) { toast(err.message, 'bad'); } });
+root.querySelector('[data-maint]')?.addEventListener('click', async e => { try { await rpc('net_set_maintenance', { p_node: d.node.id, p_on: e.target.dataset.maint === 'on' }); toast(e.target.dataset.maint === 'on' ? 'In maintenance. Its alerts are paused.' : 'Out of maintenance', 'ok'); reopen(d.node.id); refresh(); } catch (err) { toast(err.message, 'bad'); } });
+root.querySelector('[data-upsedit]')?.addEventListener('click', () => { const u = d.ups_self; formDialog(`Battery and size: ${d.node.hostname}`, [
+  { name: 'va', label: 'Size (VA)', type: 'number', min: 100, value: u.capacity_va, help: 'On the label, such as 1500.' }, { name: 'on', label: 'Battery installed', type: 'date', value: u.battery_installed },
+  { name: 'life', label: 'Battery life (months)', type: 'number', min: 12, value: u.battery_life_months || 48, required: true }], 'Save', f => act('net_save_ups', { p_node: d.node.id, p_capacity_va: f.va ? +f.va : null, p_battery_installed: f.on || null, p_battery_life_months: +f.life }, 'Saved')); });
 root.querySelector('[data-onmap]')?.addEventListener('click', () => { if (document.getElementById('noc')) { closeDrawer(); S.focus = d.node.id; S.tab = 'Map'; render(); } else { closeDialog(); location.hash = '#/technology/network'; S.focus = d.node.id; S.tab = 'Map'; } });
 }
 async function openNode(id) {
@@ -287,10 +291,10 @@ const bn = batteryNodes(); S.map?.setLive(S.ov.live, bn); S.mini?.setLive(S.ov.l
 updateLive();
 } catch (e) { /* keep the last picture; the dot turns amber */ }
 }
-function updateLive() {
+export function updateLive() {
 const o = S.ov; if (!o) return;
 const cnt = document.getElementById('nocalertn'); if (cnt) { const n = o.incidents.filter(a => a.severity === 'Critical').length; cnt.textContent = n; cnt.hidden = !n; }
-const sub = document.getElementById('nocsub'); if (sub) sub.textContent = `${num(o.counts.sites)} sites · ${num(o.counts.total)} devices · polled ${S.lastAt ? 'just now' : ''}`;
+const sub = document.getElementById('nocsub'); if (sub) sub.textContent = `${num(o.counts.sites)} sites · ${num(o.counts.total)} devices · ${o.demo ? 'sample data, updated just now' : o.watched ? 'checked just now' : o.last_found ? `last found ${ago(o.last_found)}` : 'from your own list'}`;
 if (S.tab === 'Command') drawCommandPanels();
 if (S.tab === 'Alerts') drawAlerts();
 if (S.wall) drawWall();
@@ -300,6 +304,7 @@ function drawCommandPanels() {
 const o = S.ov, c = o.counts, el = id => document.getElementById(id);
 if (!el('hudhealth')) return;
 const bad = c.down + c.unreachable;
+if (!o.watched) { drawUnwatched(o, c, el); return; }
 el('hudhealth').innerHTML = ring(o.health) + `<div class="tiles">
 <div class="tile ok"><div class="v">${num(c.up)}</div><div class="l">Devices up</div><div class="s">of ${num(c.total)}</div></div>
 <div class="tile ${c.down ? 'bad' : 'ok'}"><div class="v">${num(c.down)}</div><div class="l">Down</div><div class="s">${num(c.unreachable)} more unreachable behind them</div></div>
@@ -321,6 +326,18 @@ el('hudlinks').innerHTML = o.top_links.map(l => `<div class="linkrow"><div><b>${
 drawSites();
 bindLists(document.getElementById('nocbody'));
 }
+// Nothing is asking the devices: say so, and show the list K12 Stack does have
+function drawUnwatched(o, c, el) {
+const none = '<div class="empty">Not watched yet.</div>';
+el('hudhealth').innerHTML = `<div class="tiles"><div class="tile"><div class="v">Not watched yet</div><div class="l">Up or down isn’t checked</div><div class="s">K12 Stack keeps the list your collector finds. It doesn’t ask the devices whether they are working.</div></div>
+<div class="tile"><div class="v">${num(c.total)}</div><div class="l">Devices on the map</div><div class="s">at ${num(c.sites)} places</div></div>
+${Object.entries(o.kinds).sort((a, b) => b[1].n - a[1].n).slice(0, 5).map(([k, v]) => `<div class="tile"><div class="v">${num(v.n)}</div><div class="l">${esc(k)}</div></div>`).join('')}</div>`;
+el('hudalerts').innerHTML = '<div class="empty">Not watched yet, so no alerts are raised.</div>'; el('hudalertsn').textContent = '';
+el('hudtrend').innerHTML = none; el('hudlinks').innerHTML = none;
+el('hudups').innerHTML = o.ups_watch.length ? o.ups_watch.map(u => `<div class="upsrow" data-node="${esc(u.id)}" tabindex="0"><div><b>${esc(u.hostname)}</b><small>${esc(campus(u.site))} · ${esc(u.eval.rec.verdict)}</small></div></div>`).join('') : `<div class="empty">${o.ups.total ? 'No battery is known to be due.' : 'No battery units found yet.'}</div>`;
+drawSites();
+bindLists(document.getElementById('nocbody'));
+}
 function drawSites() {
 const box = document.getElementById('hudsites'); if (!box) return;
 const q = S.siteFilter.toLowerCase();
@@ -328,7 +345,7 @@ let list = S.ov.sites.filter(s => !q || s.name.toLowerCase().includes(q) || s.ke
 list = list.sort((a, b) => S.siteSort === 'problems' ? (b.down * 3 + b.degraded + b.on_battery * 3) - (a.down * 3 + a.degraded + a.on_battery * 3) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
 box.innerHTML = list.map(s => { const pctUp = s.nodes ? ((s.nodes - s.down - s.degraded) / s.nodes) * 100 : 100; const t = s.down || s.on_battery ? 'bad' : s.degraded ? 'warn' : '';
 return `<button class="site ${t}" data-site="${esc(s.id)}"><b>${esc(campus(s.name))}</b><small>${num(s.nodes)} devices${s.down ? ` · <span style="color:var(--bad)">${num(s.down)} down</span>` : ''}${s.on_battery ? ' · on battery' : ''}${s.degraded ? ` · ${num(s.degraded)} degraded` : ''}</small>
-<div class="hb"><span style="width:${pctUp}%"></span></div></button>`; }).join('');
+${S.ov.watched ? `<div class="hb"><span style="width:${pctUp}%"></span></div>` : ''}</button>`; }).join('');
 box.querySelectorAll('[data-site]').forEach(b => b.addEventListener('click', () => { S.focusSite = b.dataset.site; S.tab = 'Map'; render(); }));
 }
 function bindLists(root) {
@@ -339,7 +356,7 @@ async function command(body) {
 body.innerHTML = `<div class="noc-grid">
 <section class="hud g-health" id="hudhealth"></section>
 <aside class="hud g-alerts"><h2>Alerts, by root cause <span class="more small muted" id="hudalertsn"></span></h2><div class="alertlist" id="hudalerts"></div></aside>
-<section class="hud g-map"><div class="mapbox" id="minimap"><div class="maphud"><span class="lbl">Live map · scroll to zoom, drag to move, click a campus</span></div>
+<section class="hud g-map"><div class="mapbox" id="minimap"><div class="maphud"><span class="lbl">Map · scroll to zoom, drag to move, click a campus</span></div>
 <div class="mapctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit" aria-label="Show the whole district">⤢</button><button data-z="tv" aria-label="TV mode" title="TV mode">${TV_SVG}</button></div>
 ${legendHtml()}</div></section>
 <section class="hud g-trend"><h2>Trend</h2><div id="hudtrend"></div></section>
@@ -363,7 +380,7 @@ const sites = S.topo.sites;
 body.innerHTML = `<div class="maplayout"><aside class="hud rail">
 <div class="seg" role="group" aria-label="Map layout"><button type="button" data-mode="rings" class="${S.mode === 'rings' ? 'on' : ''}">Rings</button><button type="button" data-mode="geo" class="${S.mode === 'geo' ? 'on' : ''}">Geographic</button></div>
 <label>Find devices<input id="mq" type="search" placeholder="Hostname, closet, model" value="${esc(S.q)}"></label><div class="hits" id="mhits"></div>
-<label>Go to a campus<select id="msite"><option value="">Whole district</option>${sites.map(s => `<option value="${s.i}">${esc(s.i === 0 ? 'Data center' : campus(s.name))}</option>`).join('')}</select></label>
+<label>Go to a campus<select id="msite"><option value="">Whole district</option>${sites.map(s => `<option value="${s.i}">${esc(s.kind === 'Data center' ? 'Data center' : campus(s.name))}</option>`).join('')}</select></label>
 <label class="chk"><input type="checkbox" id="m3d" ${S.three ? 'checked' : ''}> 3D view</label><label class="chk"><input type="checkbox" id="mprob"> Problems only</label><label class="chk"><input type="checkbox" id="map"> Hide healthy access points</label>
 <p class="small muted">Each campus is a badge with its code; the ring around it turns red or amber when something there is wrong, and the number is how many devices. Lines are campus uplinks; the light on them is traffic, faster when busier. A line turns amber over 60% use and red over 85%. Click a campus to see its closets, switches and access points. The 3D view lies flat as you zoom in; turn it off here if you prefer the flat map.</p>
 <button class="noc-tool" id="maptv" type="button">${TV_SVG}TV mode</button>
@@ -402,8 +419,8 @@ body.querySelector('#dres').innerHTML = `<div class="nchips">${[{ v: '', n: null
 <div class="nchips">${[{ v: '', n: null }, { v: 'Problems', n: null }, ...r.facets.status].map(f => `<button class="nchip ${f.v === v.status ? 'on' : ''}" data-st="${esc(f.v)}">${f.v || 'Any status'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>` +
 table(r.rows, [{ h: 'Device', html: d => `${kindIcon(d.kind)}<b>${esc(d.hostname)}</b><div class="small muted">${esc(d.kind)}${d.model ? ' · ' + esc(d.vendor || '') + ' ' + esc(d.model) : ''}</div>` },
 { h: 'Where', html: d => `${esc(campus(d.site))}<div class="small muted">${esc(d.closet || '')}</div>` }, { h: 'IP', v: d => d.ip }, { h: 'MAC', v: d => d.mac || '' },
-{ h: 'Status', html: d => `${pill(d.status, stTone(d.status))}<div class="small muted">${d.status !== 'Up' ? ago(d.status_since) : ''}</div>` },
-{ h: 'Load', html: d => d.kind === 'Access point' ? `<span class="small">${num(d.clients ?? 0)} clients</span>` : d.cpu != null ? `${meter(d.cpu, utilTone(d.cpu))}<span class="small">CPU ${d.cpu}%</span>` : '' },
+{ h: 'Status', html: d => `${pill(d.status, stTone(d.status))}<div class="small muted">${d.status !== 'Up' && d.status !== 'Not checked' ? ago(d.status_since) : ''}</div>` },
+{ h: 'Load', html: d => d.kind === 'Access point' ? `${d.clients == null ? '' : `<span class="small">${num(d.clients)} clients</span>`}` : d.cpu != null ? `${meter(d.cpu, utilTone(d.cpu))}<span class="small">CPU ${d.cpu}%</span>` : '' },
 { h: 'Uplink', html: d => `<span class="small">${esc(d.parent || '—')}</span>` }, { h: 'UPS', html: d => `<span class="small">${esc(d.ups || '—')}</span>` }],
 { empty: 'No devices match.', rowAttr: d => `data-node="${esc(d.id)}" tabindex="0" style="cursor:pointer"` }) +
 `<div class="noc-filter" style="margin-top:10px"><span class="small muted">${num(r.total)} devices · page ${v.page + 1} of ${pages}</span>
@@ -427,18 +444,18 @@ catch (e) { body.querySelector('#pres').innerHTML = problem(e); return; }
 const s = r.summary;
 body.querySelector('#pres').innerHTML = `<section class="hud" style="margin-bottom:14px"><div class="tiles">
 <div class="tile"><div class="v">${num(s.total)}</div><div class="l">UPS units</div><div class="s">powering ${num(s.protected)} devices</div></div>
-<div class="tile ${s.on_battery ? 'bad' : 'ok'}"><div class="v">${num(s.on_battery)}</div><div class="l">On battery now</div></div>
-<div class="tile ${+s.min_runtime < 10 ? 'bad' : 'warn'}"><div class="v">${num(s.min_runtime)} min</div><div class="l">Shortest runtime</div><div class="s">median ${num(Math.round(s.median_runtime || 0))} min</div></div>
+${S.ov.watched ? `<div class="tile ${s.on_battery ? 'bad' : 'ok'}"><div class="v">${num(s.on_battery)}</div><div class="l">On battery now</div></div>` : '<div class="tile"><div class="v">Not watched yet</div><div class="l">On battery now</div></div>'}
+<div class="tile ${s.min_runtime == null ? '' : +s.min_runtime < 10 ? 'bad' : 'warn'}"><div class="v">${s.min_runtime == null ? '—' : `${num(s.min_runtime)} min`}</div><div class="l">Shortest runtime</div><div class="s">${s.median_runtime == null ? 'none reported' : `median ${num(Math.round(s.median_runtime))} min`}</div></div>
 <div class="tile ${s.replace ? 'bad' : 'ok'}"><div class="v">${num(s.replace)}</div><div class="l">Replace battery now</div><div class="s">about ${money(s.replace_cost)}</div></div>
 <div class="tile ${s.plan ? 'warn' : 'ok'}"><div class="v">${num(s.plan)}</div><div class="l">Batteries due in 6 months</div><div class="s">about ${money(s.plan_cost)}</div></div></div>
-<p class="small muted" style="margin:10px 0 0">Runtime is projected from each UPS's present load and its battery's age; a UPS's own estimate often runs high on an old battery. Click a row for the reasons.</p></section>
+<p class="small muted" style="margin:10px 0 0">${S.ov.watched ? 'Runtime is projected from each UPS\'s present load and its battery\'s age; a UPS\'s own estimate often runs high on an old battery.' : 'Runtime and load are what each UPS said when it was last found. Open one to enter its size and when its battery went in.'} Click a row for the reasons.</p></section>
 <section class="hud"><div class="noc-filter"><label class="grow">Search<input id="pq" type="search" value="${esc(v.q)}" placeholder="UPS, campus, closet or model"></label>
 <label>Campus<select id="psite"><option value="">All</option>${S.ov.sites.map(x => `<option value="${esc(x.id)}" ${x.id === v.site ? 'selected' : ''}>${esc(campus(x.name))}</option>`).join('')}</select></label></div>
 <div class="nchips">${[{ v: '', n: null }, ...r.facets].map(f => `<button class="nchip ${f.v === v.verdict ? 'on' : ''}" data-v="${esc(f.v)}">${f.v || 'All'}${f.n != null ? `<span>${num(f.n)}</span>` : ''}</button>`).join('')}</div>
-${table(r.rows.slice(0, 300), [{ h: 'UPS', html: u => `<b>${esc(u.hostname)}</b><div class="small muted">${esc(campus(u.site))} · ${esc(u.closet || '')} · ${num(u.capacity_va)} VA</div>` },
-{ h: 'Load', html: u => `${meter(u.load_pct, u.load_pct > 80 ? 'warn' : '')}<span class="small">${Math.round(u.load_pct)}% · ${num(u.eval.protects)} devices</span>` },
-{ h: 'Battery', html: u => `${meter(u.eval.age_months / u.battery_life_months * 100, u.eval.age_months >= u.battery_life_months ? 'bad' : u.eval.age_months >= u.battery_life_months - 6 ? 'warn' : 'ok')}<span class="small">${u.eval.age_months} of ${u.battery_life_months} months · ${u.eval.health_pct}%</span>` },
-{ h: 'Runtime', num: true, html: u => `<div class="mins">${num(u.eval.projected_min)}<small> min</small></div>` },
+${table(r.rows.slice(0, 300), [{ h: 'UPS', html: u => `<b>${esc(u.hostname)}</b><div class="small muted">${esc(campus(u.site))} · ${esc(u.closet || '')}${u.capacity_va ? ` · ${num(u.capacity_va)} VA` : ''}</div>` },
+{ h: 'Load', html: u => u.load_pct == null ? '<span class="small muted">Not reported</span>' : `${meter(u.load_pct, u.load_pct > 80 ? 'warn' : '')}<span class="small">${Math.round(u.load_pct)}% · ${num(u.eval.protects)} devices</span>` },
+{ h: 'Battery', html: u => u.eval.age_months == null ? '<span class="small muted">No date yet</span>' : `${meter(u.eval.age_months / u.battery_life_months * 100, u.eval.age_months >= u.battery_life_months ? 'bad' : u.eval.age_months >= u.battery_life_months - 6 ? 'warn' : 'ok')}<span class="small">${u.eval.age_months} of ${u.battery_life_months} months · ${u.eval.health_pct}%</span>` },
+{ h: 'Runtime', num: true, html: u => u.eval.projected_min == null ? '—' : `<div class="mins">${num(u.eval.projected_min)}<small> min</small></div>` },
 { h: 'Self-test', html: u => u.self_test_result ? pill(u.self_test_result, u.self_test_result === 'Passed' ? 'ok' : 'bad') : '' },
 { h: 'Recommendation', html: u => `${pill(u.eval.rec.verdict, u.eval.rec.tone)}<div class="small muted">${esc(u.eval.rec.summary)}</div>` }],
 { empty: 'No UPS units match.', rowAttr: u => `data-node="${esc(u.id)}" tabindex="0" style="cursor:pointer"`, cls: 'uptbl' })}
@@ -456,7 +473,7 @@ const box = document.getElementById('alertsfull'); if (!box) return;
 const o = S.ov;
 box.innerHTML = o.incidents.length ? o.incidents.map(a => `<div class="alertwrap">${alertCard(a)}${o.can_manage ? `<div class="nd"><div class="acts" style="margin:6px 0 4px">
 ${a.acknowledged ? '' : `<button class="ghost sm" data-aack="${esc(a.id)}">Acknowledge</button>`}${a.ticket ? '' : `<button class="ghost sm" data-atk="${esc(a.id)}">Open a ticket</button>`}
-<button class="ghost sm" data-amap="${esc(a.node)}">Show on the map</button></div></div>` : ''}</div>`).join('') : '<div class="empty">No open alerts.</div>';
+<button class="ghost sm" data-amap="${esc(a.node)}">Show on the map</button></div></div>` : ''}</div>`).join('') : `<div class="empty">${o.watched ? 'No open alerts.' : 'Not watched yet, so no alerts are raised.'}</div>`;
 box.querySelectorAll('[data-alert]').forEach(el => el.addEventListener('click', () => openNode(el.dataset.node)));
 box.querySelectorAll('[data-aack]').forEach(b => b.addEventListener('click', async () => { try { await rpc('net_ack', { p_event: b.dataset.aack }); toast('Acknowledged', 'ok'); refresh(); } catch (e) { toast(e.message, 'bad'); } }));
 box.querySelectorAll('[data-atk]').forEach(b => b.addEventListener('click', async () => { try { const r = await rpc('net_open_ticket', { p_event: b.dataset.atk }); toast(`${r.id || 'Ticket'} opened for the help desk`, 'ok'); refresh(); } catch (e) { toast(e.message, 'bad'); } }));
@@ -520,12 +537,17 @@ if (!list.length) { m.fit(); m.target(); if (lbl) lbl.hidden = true; return; }
 S.tourI = (S.tourI + 1) % (list.length * 2);
 if (S.tourI % 2 === 1) { m.fit(); m.target(); if (lbl) lbl.hidden = true; return; }
 const si = list[Math.floor(S.tourI / 2) % list.length]; m.fit(si); m.target();
-if (lbl) { lbl.hidden = false; lbl.textContent = `${si === 0 ? 'Data center' : campus(S.topo.sites[si].name)} · ${Math.floor(S.tourI / 2) + 1} of ${list.length} with problems`; }
+if (lbl) { lbl.hidden = false; lbl.textContent = `${S.topo.sites[si].kind === 'Data center' ? 'Data center' : campus(S.topo.sites[si].name)} · ${Math.floor(S.tourI / 2) + 1} of ${list.length} with problems`; }
 }
 function drawWall() {
 const o = S.ov; if (!o || !S.wall) return;
 const c = o.counts, bad = c.down + c.unreachable, el = id => document.getElementById(id);
-el('wallsub').textContent = `${num(c.sites)} sites · ${num(c.total)} devices · updated ${new Date(S.lastAt || Date.now()).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`;
+el('wallsub').textContent = `${num(c.sites)} sites · ${num(c.total)} devices · ${o.demo ? 'sample data' : o.watched ? 'checked' : 'not watched yet'} · updated ${new Date(S.lastAt || Date.now()).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}`;
+if (!o.watched) {
+  el('wallhealth').className = 'big'; el('wallhealth').innerHTML = '<b>—</b><span>not watched yet</span>'; el('walldown').innerHTML = '';
+  el('wallnums').innerHTML = `<div><b>${num(c.total)}</b><span>devices on the map</span></div><div><b>${num(c.sites)}</b><span>places</span></div>`;
+  el('wattn').innerHTML = '<div class="clear">Not watched yet. K12 Stack doesn’t check whether these devices are up.</div>'; return;
+}
 el('wallhealth').className = `big ${o.health < 94 ? 'bad' : o.health < 98 ? 'warn' : ''}`; el('wallhealth').innerHTML = `<b>${(+o.health).toFixed(1)}</b><span>health</span>`;
 el('walldown').className = `big ${bad ? 'bad' : ''}`; el('walldown').innerHTML = `<b>${num(c.down)}</b><span>down${c.unreachable ? `, ${num(c.unreachable)} behind them` : ''}</span>`;
 el('wallnums').innerHTML = `<div><b>${num(c.up)}</b><span>devices up</span></div><div class="${c.degraded ? 'warn' : ''}"><b>${num(c.degraded)}</b><span>degraded</span></div>
@@ -536,108 +558,16 @@ el('wattn').innerHTML = items.length ? items.map(a => `<div class="wa ${esc(a.se
   + (o.incidents.length > items.length ? `<div class="small muted">and ${num(o.incidents.length - items.length)} more</div>` : '') : '<div class="clear">All clear. Nothing needs attention.</div>';
 }
 
-// ---------------------------------------------------------------- discovery
-async function discoverTab(body) {
-body.innerHTML = '<p class="muted">Loading…</p>';
-let st; try { st = await rpc('net_discovery_state'); } catch (e) { body.innerHTML = problem(e); return; }
-const cfg = st.config || {}, can = st.can_manage, lr = st.last_run;
-const age = t => t ? ago(t) : 'never';
-body.innerHTML = `<div class="disc">
-<section class="hud"><h2>How discovery works</h2><ol class="how">
-<li>Set the address ranges to scan, below.</li>
-<li>Add a collector: a small program on a server inside the district. You give it a <b>one-time setup code</b>; it works once and expires in an hour.</li>
-<li>The collector pings each range, then asks the devices that answer for their name, model, serial and firmware (SNMP), and which switch port they're on (LLDP).</li>
-<li>You review what it found. New devices go on the map only when you add them.</li></ol>
-<p class="small muted" style="margin:8px 0 0">Your SNMP passwords stay on the collector and never come to K12 Stack. The collector only makes outbound HTTPS connections. <a href="https://github.com/k12stack/k12-stack/tree/main/collector" target="_blank" rel="noopener">Collector setup guide</a></p></section>
-<section class="hud"><h2>What to scan</h2><form id="dcfg">
-<label>Address ranges, one per line<textarea name="ranges" placeholder="10.20.0.0/16&#10;10.30.12.0/24" ${can ? '' : 'disabled'}>${esc((cfg.ranges || []).join('\n'))}</textarea></label>
-<label>Skip these<textarea name="exclude" style="min-height:56px" placeholder="10.20.99.0/24" ${can ? '' : 'disabled'}>${esc((cfg.exclude || []).join('\n'))}</textarea></label>
-<div class="row2"><label>SNMP version<select name="snmp" ${can ? '' : 'disabled'}><option value="v3" ${cfg.snmp_version !== 'v2c' ? 'selected' : ''}>SNMPv3 (recommended)</option><option value="v2c" ${cfg.snmp_version === 'v2c' ? 'selected' : ''}>SNMPv2c</option></select></label>
-<label>How often<select name="schedule" ${can ? '' : 'disabled'}>${['Hourly', 'Daily', 'Weekly', 'Manual'].map(x => `<option ${cfg.schedule === x || (!cfg.schedule && x === 'Daily') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
-${can ? '<button class="primary" type="submit">Save ranges</button>' : '<p class="small muted">Changing discovery needs “Manage network devices”.</p>'}</form></section>
-<section class="hud"><h2>Collectors ${can ? '<button class="ghost sm more" id="addcoll" type="button">Add a collector</button>' : ''}</h2>
-${st.collectors.length || st.pending_codes.length ? `<div>${st.collectors.map(c => `<div class="coll"><span class="devicon">${iconSvg('V')}</span><div class="grow"><b>${esc(c.name)}</b>
-<small>${pill(c.state, c.state === 'Online' ? 'ok' : c.state === 'Revoked' ? '' : 'warn')} ${c.host ? esc(c.host) + ' · ' : ''}${c.version ? 'v' + esc(c.version) + ' · ' : ''}last heard ${esc(age(c.last_seen))}</small></div>
-${can && !c.revoked ? `<button class="ghost sm" data-revoke="${esc(c.id)}">Remove</button>` : ''}</div>`).join('')}
-${st.pending_codes.map(p => `<div class="coll"><span class="devicon">${iconSvg('V')}</span><div class="grow"><b>${esc(p.name)}</b><small>${pill('Waiting for setup', 'warn')} setup code expires ${new Date(p.expires_at).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}</small></div></div>`).join('')}</div>`
-  : '<p class="muted">No collectors yet.</p>'}
-${st.demo ? `<div class="notice" style="margin-top:10px">This is a demo district, so no collector can reach it. Run a sample discovery to see the review.${can ? ' <button class="primary sm" id="sample" type="button">Run a sample discovery</button>' : ''}</div>` : ''}</section>
-<section class="hud"><h2>Latest discovery</h2>${lr ? `<div class="runbar"><div><b>${num(lr.found)}</b><span>devices found</span></div><div><b>${num(lr.new_count)}</b><span>new</span></div>
-<div><b>${num(lr.changed_count)}</b><span>changed</span></div><div><b>${num(lr.missing_count)}</b><span>didn't answer</span></div><div><b>${esc(age(lr.finished_at || lr.started_at))}</b><span>${esc(lr.source === 'Sample' ? 'sample run' : lr.status === 'Running' ? 'running' : 'finished')}</span></div></div>
-<p class="small muted">${num(st.pending)} waiting for your review.</p>` : '<p class="muted">Nothing yet. Once a collector reports, its findings show here.</p>'}</section>
-<section class="hud wide" id="review"></section></div>`;
-const f = body.querySelector('#dcfg');
-f?.addEventListener('submit', async e => { e.preventDefault(); const v = new FormData(f), lines = k => String(v.get(k) || '').split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
-  try { const r = await rpc('net_save_discovery_config', { p_ranges: lines('ranges'), p_exclude: lines('exclude'), p_snmp: v.get('snmp'), p_schedule: v.get('schedule') }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Saved. Collectors pick it up on their next check.', 'ok'); }
-  catch (err) { toast(err.message, 'bad'); } });
-body.querySelector('#addcoll')?.addEventListener('click', addCollector);
-body.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Remove this collector? It stops reporting at once. You can enroll it again with a new setup code.')) return;
-  try { const r = await rpc('net_revoke_collector', { p_id: b.dataset.revoke }); if (r.allowed === false) return toast(r.reason, 'bad'); toast('Removed.', 'ok'); discoverTab(body); } catch (e) { toast(e.message, 'bad'); } }));
-body.querySelector('#sample')?.addEventListener('click', async e => { const was = e.target.textContent, back = () => { e.target.disabled = false; e.target.textContent = was; }; e.target.disabled = true; e.target.textContent = 'Scanning…';
-  try { const r = await rpc('net_demo_discover'); if (r.allowed === false) { back(); return toast(r.reason, 'bad'); } toast(`Found ${r.new} new, ${r.changed} changed, ${r.missing} not answering.`, 'ok'); discoverTab(body); } catch (err) { toast(err.message, 'bad'); back(); } });
-if (lr) reviewList(body.querySelector('#review'), lr.id, can);
-else body.querySelector('#review').remove();
-}
-async function addCollector() {
-const name = prompt('Name this collector (where it runs):', 'Data center collector'); if (!name) return;
-let r; try { r = await rpc('net_create_enrollment', { p_name: name }); } catch (e) { return toast(e.message, 'bad'); }
-if (r.allowed === false) return toast(r.reason, 'bad');
-const until = new Date(r.expires_at).toLocaleTimeString([], { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' });
-openDialog('One-time setup code', `<p>Give this code to the collector when you set it up. It works <b>once</b> and expires at <b>${esc(until)}</b>. It isn't shown again; if it expires, make a new one.</p>
-<div class="codebox">${esc(r.code)}</div>
-<p class="small">On a server inside the district that can reach your switches (Docker shown; the guide has the other way):</p>
-<div class="cmd">docker run --rm -v k12-collector:/data ghcr.io/k12stack/netscan --enroll ${esc(r.code)}
-docker run -d --name k12-collector --restart unless-stopped -v k12-collector:/data \\
-  -e K12_SNMP_USER=… -e K12_SNMP_AUTH_PASS=… -e K12_SNMP_PRIV_PASS=… ghcr.io/k12stack/netscan</div>
-<p class="small muted">The SNMP user and passwords go on the collector, not here. <a href="https://github.com/k12stack/k12-stack/tree/main/collector" target="_blank" rel="noopener">Setup guide</a></p>
-<div class="row"><button class="primary" id="copycode" type="button">Copy the code</button><button class="ghost" id="donecode" type="button">Done</button></div>`, d => {
-  d.querySelector('#copycode').addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.code); toast('Copied.', 'ok'); } catch { toast(r.code, ''); } });
-  d.querySelector('#donecode').addEventListener('click', () => { closeDialog(); render(); });
-});
-}
-async function reviewList(box, run, can) {
-const v = S.rev || (S.rev = { change: null });
-const draw = async () => {
-  let r; try { r = await rpc('net_discovered_list', { p_run: run, p_change: v.change, p_decision: 'Pending', p_limit: 300, p_offset: 0 }); } catch (e) { box.innerHTML = problem(e); return; }
-  const cnt = r.counts || {};
-  const desc = x => x.change === 'Changed' ? Object.entries(x.changes || {}).map(([k, [a, b]]) => `<span class="ch">${esc(k)}: ${esc(a)} → <b>${esc(b)}</b></span>`).join(' ')
-    : x.change === 'Missing' ? '<span class="ch">Known device that didn’t answer</span>' : `<span class="ch">${x.parent ? `on ${esc(x.parent)}${x.parent_port ? ' port ' + esc(x.parent_port) : ''}` : 'uplink not found'}</span>`;
-  box.innerHTML = `<h2>Review what was found</h2>
-  <div class="nchips">${[[null, 'All'], ['New', 'New'], ['Changed', 'Changed'], ['Missing', 'Didn’t answer']].map(([k, l]) => `<button class="nchip ${v.change === k ? 'on' : ''}" data-ch="${k || ''}">${l}<span>${num(k ? cnt[k] || 0 : (cnt.New || 0) + (cnt.Changed || 0) + (cnt.Missing || 0))}</span></button>`).join('')}</div>
-  ${r.rows.length ? table(r.rows, [
-    { h: '', html: x => can ? `<input type="checkbox" data-pick="${esc(x.id)}" aria-label="Select ${esc(x.hostname || x.ip)}" ${x.change === 'New' && (!x.kind || !x.site_id) ? 'disabled title="Kind or campus unknown. Add it by hand in Equipment."' : ''}>` : '' },
-    { h: 'Device', html: x => `${kindIcon(x.kind)}<b>${esc(x.hostname || x.ip || '')}</b><div class="small muted">${esc(x.kind || 'Unknown kind')}${x.model ? ' · ' + esc([x.vendor, x.model].filter(Boolean).join(' ')) : ''}</div>` },
-    { h: 'Found', html: x => pill(x.change === 'Missing' ? 'Didn’t answer' : x.change, x.change === 'New' ? 'ok' : x.change === 'Missing' ? 'bad' : 'warn') },
-    { h: 'Where', html: x => `${esc(campus(x.site || '—'))}<div class="small muted">${esc(x.closet || '')}</div>` },
-    { h: 'Address', html: x => `${esc(x.ip || '')}<div class="small muted">${esc(x.mac || '')}</div>` },
-    { h: 'What it means', html: desc }], { empty: 'Nothing to review.' })
-  + (can ? `<div class="noc-filter" style="margin-top:12px"><button class="ghost sm" id="pickall" type="button">Select all</button>
-    <button class="primary" id="applyp" type="button">Apply selected</button><button class="ghost" id="ignorep" type="button">Ignore selected</button>
-    <span class="small muted">Apply adds new devices to the map with their uplink, updates changed ones, and turns off monitoring for devices that didn’t answer.</span></div>` : '')
-  : '<p class="muted">Everything found matches the map. Nothing to review.</p>'}`;
-  box.querySelectorAll('[data-ch]').forEach(b => b.addEventListener('click', () => { v.change = b.dataset.ch || null; draw(); }));
-  box.querySelector('#pickall')?.addEventListener('click', () => box.querySelectorAll('[data-pick]:not(:disabled)').forEach(c => { c.checked = true; }));
-  const act2 = async action => { const ids = [...box.querySelectorAll('[data-pick]:checked')].map(c => c.dataset.pick); if (!ids.length) return toast('Select devices first.', 'bad');
-    try { const res = await rpc('net_apply_discovered', { p_ids: ids, p_action: action }); if (res.allowed === false) return toast(res.reason, 'bad');
-      toast(action === 'ignore' ? `Ignored ${res.ignored}.` : `Added ${res.added}, updated ${res.updated}.${res.skipped ? ` ${res.skipped} skipped.` : ''}`, 'ok');
-      if (action !== 'ignore' && res.added) { try { S.topo = await rpc('net_topology'); } catch { /* keep the old map */ } }
-      draw(); } catch (e) { toast(e.message, 'bad'); } };
-  box.querySelector('#applyp')?.addEventListener('click', () => act2('apply'));
-  box.querySelector('#ignorep')?.addEventListener('click', () => act2('ignore'));
-};
-await draw();
-}
-
 // ---------------------------------------------------------------- page
-async function render() {
+export async function render() {
 const noc = document.getElementById('noc'); if (!noc) return;
 S.map?.destroy(); S.map = null; S.mini?.destroy(); S.mini = null; closeDrawer();
 noc.querySelectorAll('.noc-tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === S.tab); b.setAttribute('aria-selected', b.dataset.t === S.tab); });
 const body = document.getElementById('nocbody');
-await ({ Command: command, Map: mapTab, Devices: devicesTab, Power: powerTab, Alerts: alertsTab, Discover: discoverTab })[S.tab](body);
+await ({ Command: command, Map: mapTab, Devices: devicesTab, Power: powerTab, Alerts: alertsTab, Discover: async b => (await import('./it-network-discover.js')).discoverTab(b) })[S.tab](body);
 }
 
-async function networkPage() {
+export async function networkPage() {
 injectCss();
 let C; try { C = new Set(await rpc('my_capabilities', { p_app: 'technology' })); } catch { C = new Set(); }
 if (!C.has('technology.network.view')) {
@@ -645,7 +575,7 @@ main().innerHTML = `<section class="card locked"><h1>Network command center</h1>
 return;
 }
 main().innerHTML = `<div class="noc" id="noc"><header class="noc-top">
-<div class="noc-title"><span class="livedot" id="livedot" aria-hidden="true"></span><div><h1>Network command center</h1><p><b id="nocstate">Live</b> · <span id="nocsub">Loading…</span></p></div></div>
+<div class="noc-title"><span class="livedot" id="livedot" aria-hidden="true"></span><div><h1>Network command center</h1><p><b id="nocstate">Network</b> · <span id="nocsub">Loading…</span></p></div></div>
 <nav class="noc-tabs" role="tablist">${TABS.map(t => `<button role="tab" data-t="${t}">${t}${t === 'Alerts' ? '<span class="n" id="nocalertn" hidden></span>' : ''}</button>`).join('')}</nav>
 <form class="noc-search" id="nocsearch" role="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" placeholder="Find a device: hostname, IP, MAC, model" aria-label="Find a device"></form>
@@ -660,15 +590,16 @@ if (first.demo) await rpc('net_tick').catch(() => null);
 } catch (e) { document.getElementById('nocbody').innerHTML = problem(e); return; }
 if (!S.ov.counts?.total && S.ov.allowed !== false) {
 document.getElementById('nocsub').textContent = 'No network gear yet';
-document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units, and nothing it reads leaves the district.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;
+document.getElementById('nocbody').innerHTML = `<div class="empty"><p>No network gear is on file yet, so there is nothing to watch.</p><p>${S.ov.can_manage ? 'Open <b>Discover</b> above and set up the collector on your district network. It finds switches, access points and battery units and sends K12 Stack their names, addresses, models and serial numbers.' : 'Someone with <b>Manage network devices</b> sets up the collector under Discover.'}</p></div>`;
 for (const id of ['nocsearch', 'nocTv']) document.getElementById(id).style.display = 'none';
 document.querySelectorAll('.noc-tabs button').forEach(b => { if (b.dataset.t !== 'Discover') b.style.display = 'none'; b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }); });
 return;
 }
 S.lastAt = Date.now();
 document.getElementById('nocfoot').textContent = S.ov.demo
-? 'Demo: a simulated poller changes the network every few seconds so you can watch it work. In a district, a small poller on the district network (SNMP and ping) writes the same data; nothing leaves the district.'
-: 'Data from the district poller.';
+? 'Sample data: this demo network is made up and changes every few seconds so you can see the screens work. In a district, the collector finds and lists your gear; K12 Stack doesn’t check yet whether each device is up.'
+: S.ov.watched ? '' : 'Not watched yet: this is the list your collector found. K12 Stack doesn’t check whether each device is up.';
+{ const w = S.ov.demo ? 'Sample data' : S.ov.watched ? 'Live' : 'Not watched yet'; document.getElementById('nocstate').textContent = w; if (!S.ov.watched) document.getElementById('livedot').classList.add('stale'); }
 document.querySelectorAll('.noc-tabs button').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.t; render(); }));
 document.getElementById('nocsearch').addEventListener('submit', e => { e.preventDefault(); const q = e.target.querySelector('input').value.trim(); if (!q) return; S.dev = { q, site: '', kind: '', status: '', page: 0 }; S.tab = 'Devices'; render(); });
 document.getElementById('nocTv').addEventListener('click', () => enterWall());
@@ -678,7 +609,8 @@ updateLive();
 await render();
 if (/[?&]wall=1/.test(location.search)) enterWall(true); // a TV in kiosk mode: open straight into the wall
 clearInterval(S.timer);
-S.timer = setInterval(() => { refresh(); const dot = document.getElementById('livedot'); const old = Date.now() - (S.lastAt || 0) > 30000; if (dot) { dot.classList.toggle('stale', old); document.getElementById('nocstate').textContent = old ? 'Not updating' : 'Live'; } }, 8000);
+if (!S.ov.watched) return;   // a list doesn't change by itself
+S.timer = setInterval(() => { refresh(); const dot = document.getElementById('livedot'); const old = Date.now() - (S.lastAt || 0) > 30000; if (dot) { dot.classList.toggle('stale', old); document.getElementById('nocstate').textContent = old ? 'Not updating' : S.ov.demo ? 'Sample data' : 'Live'; } }, 8000);
 }
 
 export default { Network: networkPage };

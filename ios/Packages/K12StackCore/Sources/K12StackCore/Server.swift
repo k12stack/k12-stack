@@ -1084,6 +1084,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case net_demo_discover
     case net_discovered_list
     case net_apply_discovered
+    case net_save_sites
+    case net_place_discovered
+    case net_save_ups
     case cyber_overview
     case cyber_run_audit
     case cyber_set_applies
