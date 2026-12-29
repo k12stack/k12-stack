@@ -271,7 +271,7 @@ public enum CampusScreens {
 
         public var tone: String {
             if needsRenewal { return "bad" }
-            return status == "Warning" ? "warn" : "ok"
+            return status == "Expiring" ? "warn" : "ok"
         }
     }
 
@@ -1401,6 +1401,9 @@ public enum CampusScreens {
         public var opened: Bool
         public var response: String?
         public var whyNot: String?
+        /// This campus asked for no offers to them, and why (sub_keep_away).
+        public var keptAway: Bool = false
+        public var keptAwayWhy: String?
 
         /// "Declined", "Opened", "Sent", "Queued" or "Not sent".
         public var offerWords: String {
@@ -1428,7 +1431,8 @@ public enum CampusScreens {
                                  certified: row["certified"]?.bool ?? false, workedHere: CampusScreens.int(row["worked_here"]),
                                  offer: CampusScreens.filled(row["offer"]?.string), opened: !(row["opened"]?.isNull ?? true),
                                  response: CampusScreens.filled(row["response"]?.string),
-                                 whyNot: CampusScreens.filled(row["why_not"]?.string))
+                                 whyNot: CampusScreens.filled(row["why_not"]?.string), keptAway: row["kept_away"]?.bool ?? false,
+                                 keptAwayWhy: CampusScreens.filled(row["kept_away_why"]?.string))
             }
         }
 
@@ -1440,6 +1444,18 @@ public enum CampusScreens {
     /// The arguments for campus_assign_sub, after the sub said yes on the phone.
     public static func assignArgs(job: String, sub: String) -> JSONValue {
         .object(["p_job": .string(job), "p_sub": .string(sub), "p_note": .string("Confirmed by phone")])
+    }
+
+    /// The arguments for sub_keep_away: stop offers from this campus, with the reason, or start them again. Nil without a reason.
+    public static func keepAwayArgs(job: String, sub: String, on: Bool, why: String) -> JSONValue? {
+        let reason = why.trimmingCharacters(in: .whitespacesAndNewlines)
+        if on, reason.count < 5 { return nil }
+        return .object(["p_job": .string(job), "p_sub": .string(sub), "p_on": .bool(on), "p_why": on ? JSONValue.string(reason) : JSONValue.null])
+    }
+
+    /// What the phone says once sub_keep_away answers.
+    public static func keptAway(_ json: JSONValue) -> (ok: Bool, words: String) {
+        outcome(json, filled(json["say"]?.string) ?? "Saved.")
     }
 
     /// What the phone says once campus_assign_sub or sub_accept answers.
@@ -1691,9 +1707,11 @@ public enum CampusScreens {
         public var ends: String
         public var days: Int
         public var pay: Double
+        /// What the days came to, with half days and days not worked (0782).
+        public var amount: Double?
         public var id: String { jobNo + starts }
 
-        public var earned: Double { pay * Double(days) }
+        public var earned: Double { amount ?? pay * Double(days) }
     }
 
     public struct SubProfile: Sendable, Equatable {
@@ -1758,6 +1776,8 @@ public enum CampusScreens {
         public var campuses: [Person]
         public var cancelHours: Int
         public var earned: Double
+        /// Why no job can come to them yet, such as no fingerprint clearance on file.
+        public var hold: String?
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? false
@@ -1778,7 +1798,7 @@ public enum CampusScreens {
             history = (json["history"]?.array ?? []).map { row in
                 Worked(jobNo: row["job_no"]?.text ?? "", title: row["title"]?.string ?? "", campus: CampusScreens.plain(row["campus"]?.string),
                        starts: row["starts"]?.string ?? "", ends: row["ends"]?.string ?? "",
-                       days: CampusScreens.int(row["days"]), pay: CampusScreens.number(row["pay"]) ?? 0)
+                       days: CampusScreens.int(row["days"]), pay: CampusScreens.number(row["pay"]) ?? 0, amount: CampusScreens.number(row["amount"]))
             }
             profile = SubProfile(json: json["profile"])
             campuses = (json["campuses"]?.array ?? []).compactMap { row in
@@ -1787,6 +1807,7 @@ public enum CampusScreens {
             }
             cancelHours = Int(CampusScreens.number(json["cancel_hours"]) ?? 12)
             earned = CampusScreens.number(json["earned_this_year"]) ?? 0
+            hold = CampusScreens.filled(json["hold"]?.string)
         }
 
         /// "December 2026".
@@ -1820,6 +1841,7 @@ public enum CampusScreens {
             } else {
                 words.append("Nothing is booked.")
             }
+            if let hold { return words.joined(separator: " ") + " No jobs can come to you yet. " + hold }
             words.append(openJobs.isEmpty ? "No open job fits you right now; a text and email come the moment one does."
                                           : (openJobs.count == 1 ? "1 open job fits you. The first sub to accept gets it."
                                                                  : "\(openJobs.count) open jobs fit you. The first sub to accept gets each one."))

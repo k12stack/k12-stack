@@ -54,7 +54,7 @@ async function requestLeave(d, forPerson = null, staff = null) {
         : r.needs_sub ? ' The sub job goes out when it is approved.' : '';
       return (+r.unpaid_days > 0 ? `Sent. ${days(r.unpaid_days)} aren't covered by leave and would be docked ${money(r.dock_amount, true)}.` : `Sent: ${days(r.workdays)}, covered by leave.`) + subLine;
     }),
-    'Weekends and holidays on your work calendar don\'t count. A half day is one day. Your supervisor or a campus administrator approves it; no one approves their own. The sub job goes out right away so subs can plan, and it\'s cancelled if the request is denied.');
+    'Weekends and holidays on your work calendar don\'t count. A half day is for a single date and takes half a day of leave. Your supervisor or a campus administrator approves it; no one approves their own. The sub job goes out right away so subs can plan, and it\'s cancelled if the request is denied.');
 }
 
 function stubDialog(s) {
@@ -167,8 +167,14 @@ async function callList(jobId, job, after) {
     ${table(ok, [{ h: 'Sub', html: s => `<b>${esc(strip(s.name))}</b>${s.favorite ? ' ' + pill('Favorite', 'ok') : ''}${s.certified ? ' <span class="small muted">certified</span>' : ''}<div class="small muted">${esc(list(s.kinds).join(', '))}</div>` },
       { h: 'Phone', html: s => tel(s.phone) }, { h: 'Worked here', num: true, v: s => s.worked_here || '' },
       { h: 'Offer', html: s => s.response ? pill(s.response, s.response === 'Declined' ? 'bad' : '') : s.opened ? pill('Opened', 'warn') : s.offer === 'Queued' ? '<span class="small muted" title="Goes out when the favorites window or quiet hours end">queued</span>' : s.offer ? '<span class="small muted">sent</span>' : '<span class="small muted">not sent</span>' },
-      { h: '', html: s => `<button class="primary sm" data-assign="${s.id}" data-name="${esc(strip(s.name))}">They said yes</button>` }], { empty: 'No eligible subs. Check the ones below.' })}
-    ${no.length ? `<details><summary>${no.length} sub${no.length === 1 ? '' : 's'} can't take it, and why</summary>${table(no, [{ h: 'Sub', v: s => strip(s.name) }, { h: 'Why not', k: 'why_not' }], { search: false })}</details>` : ''}`, d => {
+      { h: '', html: s => `<button class="primary sm" data-assign="${s.id}" data-name="${esc(strip(s.name))}">They said yes</button> <button class="ghost sm" data-keep="${s.id}">Don't offer here</button>` }], { empty: 'No eligible subs. Check the ones below.' })}
+    ${no.length ? `<details><summary>${no.length} sub${no.length === 1 ? '' : 's'} can't take it, and why</summary>${table(no, [{ h: 'Sub', v: s => strip(s.name) }, { h: 'Why not', html: s => `${esc(s.why_not)}${s.kept_away_why ? `<div class="small muted">The reason given: ${esc(s.kept_away_why)}</div>` : ''}` },
+      { h: '', html: s => s.kept_away ? `<button class="ghost sm" data-again="${s.id}">Offer here again</button>` : '' }], { search: false })}</details>` : ''}`, d => {
+    const again = () => callList(jobId, job, after), named = id => strip(subs.find(s => s.id === id)?.name);
+    bind('[data-keep]', 'click', (e, b) => formDialog(`Don't offer jobs here to ${named(b.dataset.keep)}`, [{ name: 'w', label: 'Why', type: 'textarea', required: true, full: true }], 'Stop offers', async f => {
+      try { const x = await rpc('sub_keep_away', { p_job: jobId, p_sub: b.dataset.keep, p_on: true, p_why: f.w }); toast(x.say, 'ok'); await again(); } catch (err) { toast(err.message, 'bad'); }
+    }, `They get no more offers from ${job?.campus || 'this campus'} and can't take its jobs. Other campuses aren't affected. The campus office and Human Resources can read the reason; the substitute can't.`), d);
+    bind('[data-again]', 'click', async (e, b) => { try { const x = await rpc('sub_keep_away', { p_job: jobId, p_sub: b.dataset.again, p_on: false }); toast(x.say, 'ok'); await again(); } catch (err) { toast(err.message, 'bad'); } }, d);
     d.querySelectorAll('[data-assign]').forEach(b => b.addEventListener('click', async () => {
       try { const x = await rpc('campus_assign_sub', { p_job: jobId, p_sub: b.dataset.assign, p_note: 'Confirmed by phone' });
         closeDialog(); toast(`${b.dataset.name} is booked. Confirmation ${x.confirm_code}.`, 'ok'); after && after(); } catch (e) { toast(e.message, 'bad'); }
@@ -212,7 +218,7 @@ const subPages = {
     main().innerHTML = head('Sub jobs', 'Days you can work are white. Gray days are off. A number means jobs are open for you that day; tap the day to see them. The first sub to accept gets the job.',
       `<button class="ghost" id="avail">${subState.picked.size ? `Save ${subState.picked.size} day${subState.picked.size === 1 ? '' : 's'}` : 'Set my availability'}</button>`) +
       kpis([{ label: 'Open for you', value: jobs.length }, { label: 'Booked', value: list(h.upcoming).length, sub: '<a href="#/campus/my-schedule">My schedule</a>' },
-        { label: 'Earned this school year', value: money(h.earned_this_year) }]) +
+        { label: 'Earned this school year', value: money(h.earned_this_year) }]) + (h.hold ? `<div class="notice">No jobs can come to you yet. ${esc(h.hold)}</div>` : '') +
       `<section class="card"><div class="cardhead"><h2>${m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
         <span><button class="ghost sm" id="prev" aria-label="Previous month">‹</button> <button class="ghost sm" id="now">This month</button> <button class="ghost sm" id="next" aria-label="Next month">›</button></span></div>
         <div class="subcal" role="grid">${DOW.map(x => `<div class="dow">${x}</div>`).join('')}
@@ -253,7 +259,7 @@ const subPages = {
         { label: 'Earned this school year', value: money(h.earned_this_year), sub: 'paid through district payroll' }]) +
       card('Coming up', `<div class="jobs">${up.map(j => jobCard(j, { cancel: true })).join('') || '<div class="empty">Nothing booked. <a href="#/campus/sub-jobs">Find a job</a>.</div>'}</div>`) +
       card('Worked', table(hist, [{ h: 'Job', html: x => `<b>${esc(x.title)}</b><div class="small muted">${esc(x.job_no)} · ${esc(x.campus)}</div>` }, { h: 'When', v: x => span(x.starts, x.ends) },
-        { h: 'Days', num: true, v: x => x.days }, { h: 'Pay', num: true, v: x => money(+x.pay * +x.days) }], { empty: 'No jobs worked yet.' }));
+        { h: 'Days', num: true, v: x => x.days }, { h: 'Pay', num: true, v: x => money(x.amount ?? +x.pay * +x.days) }], { empty: 'No jobs worked yet.' }));
     bind('[data-drop]', 'click', (e, b) => formDialog('Cancel this job', [{ name: 'r', label: 'Why (the campus sees this)', required: true, full: true }],
       'Cancel the job', f => act('sub_drop', { p_job: b.dataset.drop, p_reason: f.r }, 'Cancelled. The campus was told and the job went back out to other subs.'),
       'Cancel as early as you can. Late cancellations leave a class without a teacher.'));
@@ -288,7 +294,7 @@ export default {
     const L = d.leave || {}, bal = list(L.balances), stubs = list(d.stubs), cal = d.calendar || {}, e = d.employee || {}, pay = d.pay || {};
     const tr = list(d.training), creds = list(d.credentials), abs = list(d.absences), caps = list(d.caps), Tm = d.time || {};
     const trDone = tr.filter(x => x.status === 'Complete').length, trBad = tr.filter(x => x.status === 'Overdue').length;
-    const credBad = creds.filter(c => ['Expired', 'Critical'].includes(c.status)).length;
+    const credBad = creds.filter(c => ['Expired', 'Critical'].includes(c.status)).length, credSoon = creds.filter(c => c.status === 'Expiring').length;
     const upcoming = abs.filter(a => a.ends >= todayIso() && ['Requested', 'Approved'].includes(a.status));
     const roles = list(d.roles), lens = roles.map(r => ROLE_WORDS[r]).filter(Boolean)[0];
     main().innerHTML = head(`${greet()}, ${esc(first(d.person?.name))}`,
@@ -300,7 +306,7 @@ export default {
           sub: pay.numbers?.contract_amount != null ? `this year · ${money(pay.numbers.check_amount, true)} per check` : e.pay_type || '' },
         { label: 'TRS service', value: e.trs_service_years != null ? `${+e.trs_service_years} years` : '—', sub: e.years_here != null ? `${e.years_here} years with the district${from(d, 'pay') ? '' : ''}` : '' },
         { label: 'Required training', value: tr.length ? `${trDone} of ${tr.length}` : '—', sub: trBad ? `${trBad} overdue` : tr.length ? 'done this year' : '', tone: trBad ? 'bad' : tr.length && trDone === tr.length ? 'ok' : '' },
-        { label: 'Certificates', value: creds.length || '—', sub: credBad ? `${credBad} need renewal` : creds.length ? 'current' : '', tone: credBad ? 'bad' : '' }]) +
+        { label: 'Certificates', value: creds.length || '—', sub: credBad ? `${credBad} need renewal` : credSoon ? `${credSoon} ending soon` : creds.length ? 'current' : '', tone: credBad ? 'bad' : credSoon ? 'warn' : '' }]) +
       (d.leader ? leaderPanel(d.leader, ctx?.menu) : '') +
       (d.clock ? card('Time clock', clockCard(Tm) + '<p><a class="small" href="#/campus/my-hr">Timesheets, extra duty and comp time</a></p>') : '') +
       `<div class="cols">` +
@@ -318,7 +324,7 @@ export default {
           { h: 'Due', v: x => x.status === 'Complete' ? `Done ${day(x.completed_on)}` : day(x.due) }, { h: '', html: x => pill(x.status, TRAIN_TONE[x.status]) }],
         { empty: 'No required training set up.', search: false }) + '<p><a href="#/campus/my-courses">My courses</a></p>') + `</div>` +
       card('My certificates and licenses', table(creds, [{ h: 'Credential', k: 'credential' }, { h: 'Number', v: c => c.number || '' }, { h: 'Expires', v: c => c.expires ? day(c.expires) : 'Doesn\'t expire' },
-        { h: '', html: c => pill(c.status || 'Current', ['Expired', 'Critical'].includes(c.status) ? 'bad' : c.status === 'Warning' ? 'warn' : 'ok') }], { empty: 'None on file.', search: false })) +
+        { h: '', html: c => pill(c.status || 'Current', ['Expired', 'Critical'].includes(c.status) ? 'bad' : c.status === 'Expiring' ? 'warn' : 'ok') }], { empty: 'None on file.', search: false })) +
       (list(d.favorites).length ? card('My favorite subs', `<p class="small muted">Your favorites get the first look at your sub jobs before they go to every sub.</p>
         <p>${list(d.favorites).map(f => `<span class="chip">${esc(strip(f.name))} <button class="linkbtn" data-unfav="${f.id}" aria-label="Remove ${esc(strip(f.name))}">×</button></span>`).join(' ')}</p>`) : '') +
       `<p class="small muted">${lens ? `This page is set up for ${esc(lens)} staff. ` : ''}Pay, leave and training may come from the district's payroll and training systems; the source is shown where it applies.</p>`;
@@ -450,7 +456,7 @@ export async function hrSubstitutesPage(ctx) {
     '<div id="sdays"></div>' +
     card('Pool', table(subs, [{ h: 'Substitute', html: s => `<b>${esc(strip(s.name))}</b><div class="small muted">${esc(s.email || '')}</div>` }, { h: 'Phone', html: s => tel(s.phone) },
       { h: 'Can take', html: s => `${esc(list(s.kinds).join(', '))}${s.certified ? '<div class="small muted">certified teacher</div>' : ''}` },
-      { h: 'Cleared', v: s => s.cleared_on ? day(s.cleared_on) : 'Not on file' }, { h: 'Jobs, last 12 months', num: true, v: s => s.jobs_this_year },
+      { h: 'Cleared', html: s => `${s.cleared_on ? day(s.cleared_on) : 'Not on file'}${s.hold ? `<div>${pill('No offers yet', 'bad')}</div><div class="small muted">${esc(s.hold)}</div>` : ''}` }, { h: 'Jobs, last 12 months', num: true, v: s => s.jobs_this_year },
       { h: 'Last worked', v: s => s.last_worked ? day(s.last_worked) : '' }, { h: '', html: s => pill(s.status, s.status === 'Active' ? 'ok' : s.status === 'Do not use' ? 'bad' : '') },
       { h: '', html: s => `<button class="ghost sm" data-edit="${s.id}">Edit</button>` }], { empty: 'No substitutes yet. Load the Substitutes sheet, or add one person.' })) +
     card('Every sub job', '<div id="board"></div>');
@@ -462,8 +468,8 @@ export async function hrSubstitutesPage(ctx) {
     { name: 'd', label: 'Fingerprint clearance date (TEC 22.0834)', type: 'date', value: s.cleared_on || '' },
     { name: 's', label: 'Status', type: 'select', value: s.status || 'Active', options: ['Active', 'Inactive', 'Do not use'] }, { name: 'sn', label: 'Status note', full: true }],
     'Save', f => act('save_substitute', { p_email: f.e, p_full_name: f.n, p_phone: f.p || null, p_kinds: f.k.split(',').map(x => x.trim()).filter(Boolean),
-      p_certified: f.c === 'yes', p_status: f.s, p_cleared_on: f.d || null, p_employee_id: null, p_status_note: f.sn || null }, 'Saved'),
-    'A sub must have a cleared fingerprint check before working with students (TEC 22.0834). "Do not use" stops all offers; the reason stays with the record.');
+      p_certified: f.c === 'yes', p_status: f.s, p_cleared_on: f.d || null, p_employee_id: null, p_status_note: f.sn || null }, r => r.note || 'Saved'),
+    'A sub must have a cleared fingerprint check before working with students (TEC 22.0834). No job is offered until the date is on file, and it has to be on or before the job\'s first day. "Do not use" stops all offers; the reason stays with the record.');
   bind('#addsub', 'click', () => form());
   bind('[data-edit]', 'click', (e, b) => form(subs.find(s => s.id === b.dataset.edit)));
   await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'), { scopeLabel: 'All campuses' })]);

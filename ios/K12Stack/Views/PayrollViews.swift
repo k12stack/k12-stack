@@ -99,6 +99,7 @@ struct AreaScreenView: View {
         case ("hr", "Benefits"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Health coverage forms"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Service records"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Required training"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My day"): CampusMyDayView()
         case ("campus", "My requests"): MyRequestsView()
         case ("campus", "My HR"): CampusMyHRView()

@@ -1556,6 +1556,8 @@ public enum HRScreens {
         public var lastWorked: String?
         public var booked: Int
         public var smsOK: Bool
+        /// Why no job can go to them yet, such as no fingerprint clearance on file (0782).
+        public var hold: String?
 
         init?(json: JSONValue) {
             guard let id = HRScreens.id(json["id"]) else { return nil }
@@ -1571,6 +1573,7 @@ public enum HRScreens {
             lastWorked = HRScreens.text(json["last_worked"])
             booked = HRScreens.int(json["booked"])
             smsOK = HRScreens.flag(json["sms_ok"])
+            hold = HRScreens.text(json["hold"])
         }
 
         /// "Teacher, Instructional aide · certified teacher".
@@ -1585,6 +1588,7 @@ public enum HRScreens {
         /// What they can take, how often they worked and when last.
         public var moreWords: String {
             var out: [String] = []
+            if let hold { out.append("No offers yet. \(hold)") }
             if !canTakeWords.isEmpty { out.append(canTakeWords) }
             out.append("\(jobsThisYear) jobs in 12 months")
             if let lastWorked { out.append("Last worked \(HRScreens.day(lastWorked))") }
@@ -1593,6 +1597,7 @@ public enum HRScreens {
 
         public var tone: String {
             if status == "Do not use" { return "bad" }
+            if hold != nil { return "bad" }
             return status == "Active" && clearedOn == nil ? "warn" : ""
         }
     }
@@ -1621,7 +1626,7 @@ public enum HRScreens {
     /// The website's "Add a substitute" and "Edit" (save_substitute).
     public static func subForm(_ s: Sub?) -> Form {
         Form(s.map { "Edit \($0.name)" } ?? "Add a substitute",
-             intro: "A sub must have a cleared fingerprint check before working with students (TEC 22.0834). \"Do not use\" stops all offers; the reason stays with the record.",
+             intro: "A sub must have a cleared fingerprint check before working with students (TEC 22.0834). No job is offered until the date is on file, and it has to be on or before the job's first day. \"Do not use\" stops all offers; the reason stays with the record.",
              fields: [
                 Field("e", "Email (they sign in with it)", required: true, value: s?.email),
                 Field("n", "Full name", required: true, value: s?.name),
@@ -1642,7 +1647,8 @@ public enum HRScreens {
                      "p_certified": .bool(HRScreens.yes(v, "c")), "p_status": .string(status), "p_cleared_on": HRScreens.opt(v, "d"), "p_employee_id": .null,
                      "p_status_note": HRScreens.opt(v, "sn"),
                  ]))]
-             })
+             },
+             done: { r in HRScreens.text(r["note"]) ?? "Saved." })
     }
 
     // MARK: - Time
@@ -2649,10 +2655,15 @@ public enum HRScreens {
         public var location: String?
         public var candidate: String
         public var job: String?
+        /// Its day is over and nobody marked it completed.
+        public var past: Bool = false
 
         public var formatWords: String { [mode, location].compactMap { $0 }.joined(separator: " · ") }
 
-        public var moreWords: String { [job, formatWords.isEmpty ? nil : formatWords].compactMap { $0 }.joined(separator: " · ") }
+        public var moreWords: String {
+            let over: String? = past ? "Over, and not marked completed yet" : nil
+            return [over, job, formatWords.isEmpty ? nil : formatWords].compactMap { $0 }.joined(separator: " · ")
+        }
     }
 
     public struct MyHiringScreen: Sendable, Equatable {
@@ -2675,7 +2686,8 @@ public enum HRScreens {
                 guard let id = HRScreens.id(row["id"]) else { return nil }
                 return Interview(id: id, startsAt: HRScreens.text(row["starts_at"]), minutes: HRScreens.int(row["minutes"]),
                                  mode: HRScreens.text(row["mode"]), location: HRScreens.text(row["location"]),
-                                 candidate: HRScreens.text(row["candidate"]) ?? "Applicant", job: HRScreens.text(row["job"]))
+                                 candidate: HRScreens.text(row["candidate"]) ?? "Applicant", job: HRScreens.text(row["job"]),
+                                 past: HRScreens.flag(row["past"]))
             }
             applicants = (json["applicants"]?.array ?? []).compactMap { Applicant(json: $0) }
             jobs = (json["jobs"]?.array ?? []).compactMap { Posting(json: $0) }
@@ -2684,7 +2696,8 @@ public enum HRScreens {
         public var nextWords: String {
             var out: [String] = []
             if toReview > 0 { out.append("\(HRScreens.count(toReview, "applicant waits", "applicants wait")) for your review.") }
-            if !interviews.isEmpty { out.append("\(HRScreens.count(interviews.count, "interview is", "interviews are")) on your calendar.") }
+            let ahead = interviews.filter { !$0.past }.count
+            if ahead > 0 { out.append("\(HRScreens.count(ahead, "interview is", "interviews are")) on your calendar.") }
             return out.isEmpty ? "Nothing is waiting on you. HR screens new applications first." : out.joined(separator: " ")
         }
     }

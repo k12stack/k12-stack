@@ -58,7 +58,7 @@ export async function staffCoursesPage() {
         { h: 'Counts for', v: c => c.requirement || 'Nothing required' }, { h: 'Status', html: c => pill(c.status, tone[c.status]) },
         { h: 'Finished', num: true, html: c => `<button class="linkbtn" data-people="${esc(c.id)}" aria-label="Who has taken ${esc(strip(c.title))}">${c.finished}${c.taking ? ` <span class="small muted">(${c.taking} partway)</span>` : ''}</button>` },
         { h: '', html: c => r.can_edit ? `<button class="ghost sm" data-status="${esc(c.id)}|${c.status === 'Open' ? 'Closed' : 'Open'}">${c.status === 'Open' ? 'Close' : 'Open to staff'}</button>` : '' }], { search: all.length > 12 }) : card('', '<p>No courses yet.</p>')) +
-    '<p class="small muted">Where the law names who must provide or approve a training, leave the course untied and record that provider\'s certificate instead.</p>';
+    '<p class="small muted">Where the law names who must provide or approve a training, leave the course untied and record that provider\'s certificate instead, on <a href="#/hr/required-training">Required training</a>.</p>';
   bind('#new', 'click', () => { location.hash = `${ALL}/new`; });
   bind('[data-status]', 'click', async (e, b) => { const [p_id, p_status] = b.dataset.status.split('|'); act('set_staff_course_status', { p_id, p_status }, p_status === 'Open' ? 'Open to staff' : 'Closed'); });
   bind('[data-people]', 'click', (e, b) => people(b.dataset.people));
@@ -66,9 +66,9 @@ export async function staffCoursesPage() {
 async function people(id, find = '') {
   let x; try { x = await rpc('staff_course_people', { p_id: id, p_find: find || null }); } catch (err) { return toast(err.message, 'bad'); }
   const all = list(x.people);
-  openDialog(strip(x.title), (x.total > 12 || find ? `<form class="row" id="pf"><label>Find a person<input name="q" type="search" value="${esc(find)}"></label><button class="ghost">Find</button></form>` : '') +
-    table(all, [{ h: 'Name', html: p => `${esc(strip(p.name))}<div class="small muted">${esc(p.title || '')}</div>` }, { h: 'Status', html: p => pill(p.status, p.status === 'Finished' ? 'ok' : p.status === 'Taking it' ? 'warn' : 'bad') }, { h: 'On', v: p => day(p.on) },
-      { h: 'Score', num: true, v: p => p.score == null ? '' : `${p.score}%` }, { h: 'Tries', num: true, v: p => p.tries }], { empty: find ? 'Nobody by that name has started it.' : 'Nobody has started it yet.', search: false }) +
+  openDialog(strip(x.title), (x.not_started ? `<p>${n1(x.not_started, 'person', 'people')} still ${x.not_started === 1 ? 'has' : 'have'} to start it.</p>` : '') + (x.total > 12 || find ? `<form class="row" id="pf"><label>Find a person<input name="q" type="search" value="${esc(find)}"></label><button class="ghost">Find</button></form>` : '') +
+    table(all, [{ h: 'Name', html: p => `${esc(strip(p.name))}<div class="small muted">${esc(p.title || '')}</div>` }, { h: 'Status', html: p => pill(p.status, p.status === 'Finished' ? 'ok' : p.status === 'Taking it' ? 'warn' : p.status === 'Not started' ? '' : 'bad') }, { h: 'On', v: p => p.on ? day(p.on) : '' },
+      { h: 'Score', num: true, v: p => p.score == null ? '' : `${p.score}%` }, { h: 'Tries', num: true, v: p => p.tries || '' }], { empty: find ? 'Nobody by that name has started it.' : 'Nobody has started it yet.', search: false }) +
     (x.total > all.length ? `<p class="small muted">The first ${all.length} of ${x.total}, with whoever still has to finish at the top. Find a person by name above.</p>` : ''),
     d => d.querySelector('#pf')?.addEventListener('submit', e => { e.preventDefault(); people(id, e.target.q.value.trim()); }));
 }

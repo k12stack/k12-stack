@@ -137,7 +137,10 @@ grantor rule: ask counsel and the grant's own terms.
 ## Hiring at volume, contracts, pay plans and service records (0570 to 0575)
 - **Hiring desk:** every open job by age. A person screens, moves or closes everyone a filter shows (`change_applicants`); the count they saw has to be the count that is there, and each
   application still passes its own checks. `request_position`, then `fund_position` when `hr_budget_check` is on, then `decide_position`. An offer outside the posted pay waits in
-  `applications.offer_waiting` for a second person (`answer_offer_request`); the candidate sees nothing until then.
+  `applications.offer_waiting` for a second person (`answer_offer_request`); the candidate sees nothing until then. An offer is for a year, an hour or
+  a day (`offer.per`, 0782), and `offer.pay` is how the letter and the candidate's page read it.
+- **Substitutes from a pool posting (0782):** `hire_applicant` with Substitute and no position code asks for the same two checks as any hire, then makes the
+  record that Add a substitute makes (`sub_profiles`). It gives no position, no onboarding list and no pay rate: substitutes are paid by the day they are confirmed.
 - **Contracts:** `open_contract_season` lists everyone whose probationary, term or non-Chapter 21 contract ends. The supervisor recommends, a Manager who didn't recommend it reviews, the Board's day
   and item are recorded, `send_contracts` fills the district's own words, and the employee signs under My job (`hr_contracts_signed_here`, off until counsel agrees) or on paper. The
   reason for not renewing is read only by Human Resources managers and by the supervisor who wrote it; until the contracts go out, a specialist reads "With a manager" for everyone, and so does each person about
@@ -193,6 +196,11 @@ hours (29 CFR 825.110(c)(3)) and anyone else is left for HR to confirm. HR gets 
 within five business days, then records it and the designation notice (29 CFR 825.300(b), (d)). Not built: the count
 of workweeks still divides workdays by five, which is wrong for someone who works fewer days a week (see the backlog).
 
+## Required training (0782)
+`_training_rows` is the one answer to who owes what: My day, the screen Required training (website and phone), the sheet Training still due and each staff
+course's list all read it. A due date is the same day each year for everyone. Someone new has `hr_training_new_hire_days` (30) from the first day, or
+until everyone's date if that is later. A clerk records a finish; a Specialist adds or changes what is asked for.
+
 ## People leaving (0350)
 - **Two dates.** Notice and the last day are kept apart. Recording notice changes nothing about sign-in, the clock, pay or
   the position. After the last day the position opens, and roles, classes and delegations end.
@@ -239,7 +247,7 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 | `people.absence.fmla_notice_due` | A task for HR to send the eligibility notice |
 | `people.discipline.issued`, `people.investigation.*`, `people.grievance.*`, `people.accommodation.*` | Tasks for the people who act next |
 
-Technology's two parts above, creating accounts and removing access, aren't built yet (0340).
+Technology opens a ticket for a new hire's accounts and equipment, and one to close them when someone leaves (0355). It doesn't create or close the accounts itself.
 
 ## Texas rules cited
 - TEC 21.003: an educator needs the right certificate for the assignment (positions flag a holder without it).

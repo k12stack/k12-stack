@@ -14,6 +14,12 @@ const BOARD = 'https://www.k12stack.org/jobs';
 const CATEGORIES = ['Teaching', 'Special education', 'Campus leadership', 'Central office', 'Professional support', 'Paraprofessional', 'Auxiliary', 'Transportation', 'Substitute', 'Athletics and coaching', 'Other'];
 const TYPES = ['Full time', 'Part time', 'Substitute', 'Seasonal', 'Stipend'];
 const ATTACH = ['Resume', 'Letter of intent', 'Certificate', 'Transcript', 'Other'];
+// What the staff record can hold (hr_employees): the same lists as Hire into a position in hr.js
+const HIRE_AS = ['Full time', 'Part time', 'Substitute', 'Temporary'], PAY_TYPES = ['Salaried', 'Hourly'];
+const SUB_KINDS = ['Teacher', 'Special education teacher', 'Instructional aide', 'Custodian', 'Cafeteria', 'Office', 'Nurse', 'Bus driver'];
+// An offer says what its pay is for (0782). One made before that was always for a year.
+const offerPay = o => o?.pay || (o?.salary != null ? `${money(o.salary)} a year` : '');
+const dayStart = () => new Date(districtIso(`${todayIso()}T00:00`));
 const STAGES = ['Submitted', 'HR screening', 'Manager review', 'Interview', 'References', 'Recommended', 'Offer', 'Hired', 'Not selected', 'Withdrawn'];
 const STATUS_TONE = s => /Open|Hired|Approved|Received|Completed|Recommended|Accepted/.test(s) ? 'ok' : /Pending|Draft|Submitted|screening|review|Requested|Offer|Interview|Scheduled/i.test(s) ? 'warn'
   : /Cancelled|Not selected|Declined|Withdrawn|No show|Retired/.test(s) ? 'bad' : '';
@@ -65,7 +71,7 @@ function contextFor(app, job, brand, P, extra = {}) {
     district: { name: brand.display_name || '' }, campus: extra.campus || '', application: { date: day(app?.submitted_at), no: app?.app_no || '' },
     manager: { name: P ? P.$name(job?.hiring_manager) : '' }, today: day(new Date().toISOString()),
     signature: [brand.signer_name, brand.signer_title, brand.display_name, brand.email_signature].filter(Boolean).join('\n'),
-    offer: app?.offer ? { salary: money(app.offer.salary), start: day(app.offer.start), respond_by: day(app.offer.respond_by) } : {}, ...extra,
+    offer: app?.offer ? { pay: offerPay(app.offer), salary: (app.offer.per || 'year') === 'year' ? money(app.offer.salary) : offerPay(app.offer), start: day(app.offer.start), respond_by: day(app.offer.respond_by) } : {}, ...extra,
   };
 }
 function composeDialog(templates, brand, ctx, onSend, preset) {
@@ -112,7 +118,7 @@ async function applicationDialog(id, ctxIn = {}) {
   const facts = [['Status', st(a.status)], ['Job', `${esc(job?.job_no || '')} ${esc(job?.title || '')}`], ['Campus', esc(campus)], ['Submitted', esc(day(a.submitted_at))],
     a.internal && ['Applicant', pill('Current employee', 'ok')], a.knockout && ['Screening', pill('A screening answer missed the posted requirement', 'bad')],
     ['Minimum qualifications', a.meets_minimum == null ? '<span class="muted">Not checked yet</span>' : a.meets_minimum ? pill('Meets', 'ok') : pill('Does not meet', 'bad')],
-    a.rating && ['Rating', esc(`${a.rating} of 5`)], a.offer && ['Offer', esc(`${money(a.offer.salary)} · starts ${day(a.offer.start)}${a.offer.response ? ' · ' + a.offer.response : ` · answer by ${day(a.offer.respond_by)}`}`)]].filter(Boolean);
+    a.rating && ['Rating', esc(`${a.rating} of 5`)], a.offer && ['Offer', esc(`${offerPay(a.offer)} · starts ${day(a.offer.start)}${a.offer.response ? ' · ' + a.offer.response : ` · answer by ${day(a.offer.respond_by)}`}`)]].filter(Boolean);
   const ivHtml = ivs.map(i => { const sc = scores.filter(x => x.interview === i.id); const avg = sc.length ? (sc.reduce((t, x) => t + +x.total, 0) / sc.length).toFixed(1) : null;
     return `<li><b>${esc(when(i.starts_at))}</b> · ${esc(i.mode)}${i.location ? ' · ' + esc(i.location) : ''} ${st(i.status)}<br><span class="small">Panel: ${esc(i.panel.map(P.$name).join(', '))}</span>
       ${sc.length ? `<div class="small">Average ${avg} of 5 · ${sc.map(x => `${esc(P.$name(x.panelist))}: ${esc(x.recommendation)}${x.comments ? ` (“${esc(x.comments)}”)` : ''}`).join(' · ')}</div>` : ''}
@@ -204,17 +210,24 @@ async function applicationDialog(id, ctxIn = {}) {
       'Record review', v => act('review_affidavit', { p_id: id, p_note: v.n }, 'Reviewed')));
     q('#send')?.addEventListener('click', () => composeDialog(kit.templates, kit.brand, ctx, (key, subj, body) => act('log_communication', { p_id: id, p_template: key, p_subject: subj, p_body: body, p_to_candidate: true }, r => r.email_status === 'Skipped' ? `Recorded. The candidate sees it under My applications. ${r.email_error || ''}` : 'Sent. The candidate gets it by email and under My applications.'),
       a.status === 'Interview' ? 'interview_invite' : a.status === 'Not selected' ? 'not_selected' : a.status === 'Offer' ? 'offer_letter' : 'application_received'));
-    q('#offer')?.addEventListener('click', () => formDialog('Make an offer', [{ name: 's', label: 'Annual salary', type: 'number', required: true, value: job?.salary_min || '' },
+    q('#offer')?.addEventListener('click', () => formDialog('Make an offer', [{ name: 'u', label: 'Pay is for', type: 'select', options: [{ value: 'year', label: 'A year' }, { value: 'hour', label: 'An hour' }, { value: 'day', label: 'A day' }],
+        value: job?.category === 'Substitute' ? 'day' : job?.salary_min && +job.salary_min < 500 ? 'hour' : 'year' },
+      { name: 's', label: 'Amount', type: 'number', step: '0.01', min: 0, required: true, value: job?.salary_min || '' },
       { name: 'b', label: 'Start date', type: 'date', required: true, value: job?.start_date || '' }, { name: 'r', label: 'Answer by', type: 'date', required: true }, { name: 'n', label: 'Note to the candidate. Outside the posted pay: why, for the person who approves it', type: 'textarea', full: true }],
-      'Make offer', v => act('make_offer', { p_id: id, p_salary: +v.s, p_start: v.b, p_respond_by: v.r, p_note: v.n || null }, r => r.waiting ? r.note : 'Offer made. Send the offer letter from a template; the candidate accepts under My applications.'),
+      'Make offer', v => act('make_offer', { p_id: id, p_salary: +v.s, p_start: v.b, p_respond_by: v.r, p_note: v.n || null, p_per: v.u }, r => r.waiting ? r.note : 'Offer made. Send the offer letter from a template; the candidate accepts under My applications.'),
       'Offers need a recommended finalist with references checked and the affidavit reviewed by HR.'));
+    const poolSub = !job?.position && (job?.category === 'Substitute' || job?.employment_type === 'Substitute');
     q('#hire')?.addEventListener('click', () => formDialog('Hire', [{ name: 's', label: 'Start date', type: 'date', required: true, value: a.offer?.start || '' },
-      ...(job?.position ? [] : [{ name: 'p', label: 'Position code (this was a pool posting)', required: true }]),
-      { name: 't', label: 'Employment', type: 'select', options: ['Full time', 'Part time', 'Substitute', 'Seasonal'], value: job?.employment_type === 'Part time' ? 'Part time' : 'Full time' },
-      { name: 'y', label: 'Pay type', type: 'select', options: ['Salaried', 'Hourly', 'Daily'] }, { name: 'f', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'] }],
-      'Hire', v => act('hire_applicant', { p_id: id, p_starts: v.s, p_position_code: v.p || null, p_employment_type: v.t, p_pay_type: v.y, p_flsa: v.f },
-        r => `Hired as ${r.employee_id}. Onboarding has started.`),
-      'The employee number comes from the district’s sequence. A cleared fingerprint check must be on file before the start date (TEC 22.0833); if it isn’t, the record is created and you can record the clearance, then hire again.'));
+      ...(job?.position ? [] : [{ name: 'p', label: 'Position code (this was a pool posting)', help: 'Leave it empty for a substitute.' }]),
+      { name: 't', label: 'Employment', type: 'select', options: HIRE_AS, value: poolSub ? 'Substitute' : HIRE_AS.includes(job?.employment_type) ? job.employment_type : job?.employment_type === 'Seasonal' ? 'Temporary' : 'Full time' },
+      { name: 'y', label: 'Pay type', type: 'select', options: PAY_TYPES, value: (a.offer?.per || 'year') === 'year' ? 'Salaried' : 'Hourly', help: 'Someone paid by the day is kept as Hourly.' },
+      { name: 'f', label: 'FLSA', type: 'select', options: ['Exempt', 'Nonexempt'], value: (a.offer?.per || 'year') === 'year' ? 'Exempt' : 'Nonexempt' },
+      ...(job?.position ? [] : [{ name: 'k', label: 'A substitute can take (separate with commas)', full: true, value: 'Teacher', help: SUB_KINDS.join(', ') },
+        { name: 'c', label: 'A substitute with a Texas teaching certificate', type: 'select', options: [{ value: '', label: 'No' }, { value: 'yes', label: 'Yes' }] }])],
+      'Hire', v => act('hire_applicant', { p_id: id, p_starts: v.s, p_position_code: v.p || null, p_employment_type: v.t, p_pay_type: v.y, p_flsa: v.f,
+        p_sub_kinds: v.k ? v.k.split(',').map(x => x.trim()).filter(Boolean) : null, p_sub_certified: v.c === 'yes' },
+        r => r.pool ? `Hired as ${r.employee_id}, and in the substitute pool.` : `Hired as ${r.employee_id}. Onboarding has started.`),
+      `The employee number comes from the district’s sequence. Two checks must be on file before the start date: a cleared fingerprint check (TEC 22.0833) and a Do Not Hire Registry check (TEC 22A.151). If one is missing, the record is created; record both in Clearances, then hire again.${job?.position ? '' : ' A substitute needs no position and goes into the substitute pool. Anyone else takes a vacant position.'}`));
   });
 }
 
@@ -236,8 +249,8 @@ function postingForm(job, ctx) {
     { name: 'mgr', label: 'Hiring manager', type: 'select', blank: 'The position’s supervisor', options: P.$opts(), value: job?.hiring_manager || '', full: true },
     { name: 'open', label: 'Opens', type: 'date', value: job?.opens_on || todayIso() }, { name: 'close', label: 'Closes (blank: until filled)', type: 'date', value: job?.closes_on || '' },
     { name: 'year', label: 'School year', value: job?.school_year || '' }, { name: 'start', label: 'Start date', type: 'date', value: job?.start_date || '' },
-    { name: 'smin', label: 'Salary from', type: 'number', value: job?.salary_min ?? '' }, { name: 'smax', label: 'Salary to', type: 'number', value: job?.salary_max ?? '' },
-    { name: 'snote', label: 'Pay note (stipends, hourly, daily rate)', value: job?.salary_note || '', full: true },
+    { name: 'smin', label: 'Pay from (for a year, an hour or a day)', type: 'number', step: '0.01', value: job?.salary_min ?? '' }, { name: 'smax', label: 'Pay to', type: 'number', step: '0.01', value: job?.salary_max ?? '' },
+    { name: 'snote', label: 'Pay note (say if it is hourly or daily, and any stipend)', value: job?.salary_note || '', full: true },
     { name: 'openings', label: 'Openings (pools only)', type: 'number', value: job?.openings || 1, min: 1 },
     { name: 'att', label: 'Files to attach (comma separated)', value: (job?.attachments || ['Resume']).join(', '), help: ATTACH.join(', ') },
     { name: 'summary', label: 'About the job (what candidates read first)', type: 'textarea', value: job?.summary || '', full: true },
@@ -322,7 +335,7 @@ function templateForm(t, kit) {
   formDialog(t ? `Edit “${t.name}”` : 'New template', [{ name: 'k', label: 'Key', value: t?.key || '', required: true, help: 'Lowercase, like interview_invite' }, { name: 'n', label: 'Name', value: t?.name || '', required: true },
     { name: 'kind', label: 'Kind', type: 'select', options: ['Email', 'Letter'], value: t?.kind || 'Email' }, { name: 's', label: 'Subject', value: t?.subject || '' },
     { name: 'b', label: 'Text', type: 'textarea', value: t?.body || '', full: true, required: true }], 'Save', v => act('save_doc_template', { p_key: v.k, p_name: v.n, p_kind: v.kind, p_subject: v.s, p_body: v.b }, 'Template saved'),
-    'Merge fields: {{candidate.name}}, {{candidate.first_name}}, {{job.title}}, {{job.no}}, {{job.pay}}, {{job.link}}, {{campus}}, {{district.name}}, {{interview.when}}, {{interview.where}}, {{reference.name}}, {{reference.link}}, {{offer.salary}}, {{offer.start}}, {{offer.respond_by}}, {{today}}, {{signature}}.');
+    'Merge fields: {{candidate.name}}, {{candidate.first_name}}, {{job.title}}, {{job.no}}, {{job.pay}}, {{job.link}}, {{campus}}, {{district.name}}, {{interview.when}}, {{interview.where}}, {{reference.name}}, {{reference.link}}, {{offer.pay}}, {{offer.start}}, {{offer.respond_by}}, {{today}}, {{signature}}.');
 }
 
 async function hiringData() {
@@ -349,7 +362,7 @@ const pages = {
       `<a class="btn ghost" href="${BOARD}/${SLUG}" target="_blank" rel="noopener">Our district page</a><button class="primary" id="newpost">New posting</button>`) +
       kpis([{ label: 'Open postings', value: posts.filter(p => p.status === 'Open').length, sub: `${posts.filter(p => p.status === 'Pending approval').length} waiting for approval` },
         { label: 'New applications', value: newApps, tone: newApps ? 'warn' : '' }, { label: 'With hiring managers', value: apps.filter(a => a.status === 'Manager review').length },
-        { label: 'Interviews this week', value: ivs.filter(i => i.status === 'Scheduled' && new Date(i.starts_at) < weekAhead).length },
+        { label: 'Interviews this week', value: ivs.filter(i => i.status === 'Scheduled' && new Date(i.starts_at) >= dayStart() && new Date(i.starts_at) < weekAhead).length },
         { label: 'Offers out', value: apps.filter(a => a.status === 'Offer').length }, { label: 'Hired', value: apps.filter(a => a.status === 'Hired').length, tone: 'ok' },
         { label: 'Affidavits to review', value: (await sel('application_affidavits', 'application,any_yes,reviewed_at')).filter(f => f.any_yes && !f.reviewed_at).length, sub: 'TEC 22A.055' }]) +
       tabs(['Postings', 'Applicants', 'Job descriptions', 'Brand and templates'], tab) + '<div id="tabbody"></div>';
@@ -398,11 +411,13 @@ const pages = {
     const mine = ctx.posts.filter(p => p.hiring_manager === me);
     const ivs = await unlessRefused(sel('interviews', '*', q => q.order('starts_at')), []);
     const panel = ivs.filter(i => (i.panel || []).includes(me) && i.status === 'Scheduled');
+    const past = i => new Date(i.starts_at) < dayStart(), over = l => l.filter(past).length;
+    panel.sort((x, y) => past(x) - past(y));
     const apps = ctx.apps.filter(a => !['Submitted', 'HR screening'].includes(a.status) || a.assigned_to === me);
     main().innerHTML = head('My hiring', 'Applicants HR sent you, the interviews you sit on, and the jobs you’re hiring for. Ask every candidate the same questions; check references before you recommend anyone.') +
       kpis([{ label: 'Jobs I’m hiring for', value: mine.filter(p => p.status === 'Open').length }, { label: 'Waiting on my review', value: apps.filter(a => a.status === 'Manager review').length, tone: apps.some(a => a.status === 'Manager review') ? 'warn' : '' },
-        { label: 'My upcoming interviews', value: panel.length }, { label: 'Recommended', value: apps.filter(a => a.status === 'Recommended').length, tone: 'ok' }]) +
-      card('My interviews', table(panel, [{ h: 'When', v: i => when(i.starts_at) }, { h: 'Candidate', html: i => { const a = ctx.apps.find(x => x.id === i.application); return a ? `<a href="#" data-app="${a.id}"><b>${esc(strip(a.snapshot?.full_name))}</b></a>` : '<span class="muted">Applicant</span>'; } },
+        { label: 'My upcoming interviews', value: panel.length - over(panel) }, { label: 'Recommended', value: apps.filter(a => a.status === 'Recommended').length, tone: 'ok' }]) +
+      card('My interviews', table(panel, [{ h: 'When', html: i => `${esc(when(i.starts_at))}${past(i) ? '<div class="small muted">Over, and not marked completed yet</div>' : ''}` }, { h: 'Candidate', html: i => { const a = ctx.apps.find(x => x.id === i.application); return a ? `<a href="#" data-app="${a.id}"><b>${esc(strip(a.snapshot?.full_name))}</b></a>` : '<span class="muted">Applicant</span>'; } },
         { h: 'Job', v: i => { const a = ctx.apps.find(x => x.id === i.application); return a ? ctx.byPost[a.posting]?.title || '' : ''; } }, { h: 'Format', v: i => `${i.mode}${i.location ? ' · ' + i.location : ''}` }],
         { empty: 'No interviews on your calendar.' })) +
       card('My applicants', table(apps.sort((a, b) => STAGES.indexOf(a.status) - STAGES.indexOf(b.status)), appRow(ctx), { empty: 'No applicants have been sent to you yet. HR screens new applications first.' })) +

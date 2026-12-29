@@ -617,7 +617,7 @@ struct CampusLeaveForm: View {
             } header: {
                 Text("When")
             } footer: {
-                Text("Weekends and holidays on the work calendar don't count. A half day is one day.")
+                Text("Weekends and holidays on the work calendar don't count. A half day is for a single date and takes half a day of leave.")
             }
             Section {
                 Toggle("Find a sub", isOn: $draft.needsSub)
@@ -1994,6 +1994,9 @@ struct CampusCallListView: View {
     @State private var subs: CampusScreens.JobSubs?
     @State private var problem: String?
     @State private var assigning: CampusScreens.Candidate?
+    @State private var stopping: CampusScreens.Candidate?
+    @State private var why = ""
+    @State private var said: String?
     @State private var working = false
 
     var body: some View {
@@ -2041,6 +2044,10 @@ struct CampusCallListView: View {
                                         .buttonStyle(.borderless)
                                         .disabled(working)
                                 }
+                                Button("Don't offer here") { why = ""; stopping = sub }
+                                    .font(.footnote)
+                                    .buttonStyle(.borderless)
+                                    .disabled(working)
                             }
                         }
                     } header: {
@@ -2052,6 +2059,15 @@ struct CampusCallListView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(sub.name)
                                     Text(sub.whyNot ?? "").font(.footnote).foregroundStyle(.secondary)
+                                    if let reason = sub.keptAwayWhy {
+                                        Text("The reason given: \(reason)").font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                    if sub.keptAway {
+                                        Button("Offer here again") { Task { await keepAway(sub, on: false) } }
+                                            .font(.footnote)
+                                            .buttonStyle(.borderless)
+                                            .disabled(working)
+                                    }
                                 }
                             }
                         } header: {
@@ -2063,6 +2079,7 @@ struct CampusCallListView: View {
                 } else if problem == nil {
                     Section { ProgressView("Loading subs") }
                 }
+                if let said { Section { Text(said).foregroundStyle(Color.green) } }
                 if let problem {
                     Section { campusProblem(problem) }
                 }
@@ -2080,6 +2097,38 @@ struct CampusCallListView: View {
             Button("Not yet", role: .cancel) {}
         } message: { sub in
             Text("\(sub.name) gets a text and email confirmation.")
+        }
+        .alert("Don't offer jobs here?", isPresented: stoppingShown, presenting: stopping) { sub in
+            TextField("Why", text: $why)
+            Button("Stop offers", role: .destructive) { Task { await keepAway(sub, on: true) } }
+            Button("Not now", role: .cancel) {}
+        } message: { sub in
+            Text("\(sub.name) gets no more offers from \(job.campus). Say why. The campus office and Human Resources can read it; the substitute can't.")
+        }
+    }
+
+    private var stoppingShown: Binding<Bool> {
+        Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } })
+    }
+
+    private func keepAway(_ sub: CampusScreens.Candidate, on: Bool) async {
+        guard let args = CampusScreens.keepAwayArgs(job: job.id, sub: sub.id, on: on, why: why) else {
+            problem = "Say why, in a few words."
+            return
+        }
+        working = true
+        defer { working = false }
+        do {
+            let result = CampusScreens.keptAway(try await Backend.shared.call(.sub_keep_away, args))
+            stopping = nil
+            if result.ok {
+                await load()
+                said = result.words
+            } else {
+                problem = result.words
+            }
+        } catch {
+            problem = Assistant.message(error)
         }
     }
 

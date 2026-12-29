@@ -8954,6 +8954,1910 @@ export const SCREENS = {
    }
   ]
  },
+ "hr/Required training": {
+  "ref": null,
+  "intro": "Who still owes a required training, and the trainings themselves. Finishing a staff course that counts for one clears it here.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "tone": "bad",
+    "label": "People overdue",
+    "value": "16"
+   },
+   {
+    "label": "Due in 30 days",
+    "value": "0"
+   },
+   {
+    "label": "Done",
+    "value": "50%",
+    "detail": "102 of 206"
+   }
+  ],
+  "screen": "Required training",
+  "search": {
+   "q": null,
+   "prompt": "Find a person, finished or not"
+  },
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_id": null,
+     "p_active": true
+    },
+    "call": "save_training_requirement",
+    "done": "Added. It shows on the page of everyone it is for.",
+    "label": "Add a required training",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Training",
+      "required": true
+     },
+     {
+      "arg": "p_basis",
+      "help": "The law or the district policy. Leave it empty if you haven't read it.",
+      "kind": "text",
+      "name": "p_basis",
+      "label": "What requires it",
+      "required": false
+     },
+     {
+      "arg": "p_audience",
+      "kind": "choice",
+      "name": "p_audience",
+      "label": "Who takes it",
+      "value": "All staff",
+      "options": [
+       {
+        "label": "All staff",
+        "value": "All staff"
+       },
+       {
+        "label": "Campus staff",
+        "value": "Campus staff"
+       },
+       {
+        "label": "Teachers",
+        "value": "Teachers"
+       },
+       {
+        "label": "Hourly",
+        "value": "Hourly"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_renews",
+      "kind": "choice",
+      "name": "p_renews",
+      "label": "How often",
+      "value": "Yearly",
+      "options": [
+       {
+        "label": "Yearly",
+        "value": "Yearly"
+       },
+       {
+        "label": "Once",
+        "value": "Once"
+       },
+       {
+        "label": "Every 2 years",
+        "value": "Every 2 years"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_due_month",
+      "kind": "choice",
+      "name": "p_due_month",
+      "label": "Due month",
+      "value": "10",
+      "options": [
+       {
+        "label": "January",
+        "value": "1"
+       },
+       {
+        "label": "February",
+        "value": "2"
+       },
+       {
+        "label": "March",
+        "value": "3"
+       },
+       {
+        "label": "April",
+        "value": "4"
+       },
+       {
+        "label": "May",
+        "value": "5"
+       },
+       {
+        "label": "June",
+        "value": "6"
+       },
+       {
+        "label": "July",
+        "value": "7"
+       },
+       {
+        "label": "August",
+        "value": "8"
+       },
+       {
+        "label": "September",
+        "value": "9"
+       },
+       {
+        "label": "October",
+        "value": "10"
+       },
+       {
+        "label": "November",
+        "value": "11"
+       },
+       {
+        "label": "December",
+        "value": "12"
+       }
+      ],
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_due_day",
+      "kind": "number",
+      "name": "p_due_day",
+      "label": "Due day",
+      "value": "1",
+      "required": true
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d1000000-0000-0000-0000-000000000014|SUICIDE",
+      "tone": "bad",
+      "title": "Aaron Fisher",
+      "value": "Due Oct 1, 2026",
+      "detail": "Teacher, Chemistry · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000014",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000018|CHILD-ABUSE",
+      "tone": "bad",
+      "title": "Ana Delgado",
+      "value": "Due Oct 1, 2026",
+      "detail": "Substitute · Child abuse, trafficking and maltreatment prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000018",
+         "p_requirement": "CHILD-ABUSE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000015|CHILD-ABUSE",
+      "tone": "bad",
+      "title": "Ben Alvarez",
+      "value": "Due Oct 1, 2026",
+      "detail": "Substitute · Child abuse, trafficking and maltreatment prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000015",
+         "p_requirement": "CHILD-ABUSE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000005|SUICIDE",
+      "tone": "bad",
+      "title": "Bettye Morales",
+      "value": "Due Oct 1, 2026",
+      "detail": "Cafeteria Worker, Riverbend Elementary · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000005",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000007|SUICIDE",
+      "tone": "bad",
+      "title": "Grace Kim",
+      "value": "Due Oct 1, 2026",
+      "detail": "Teacher, Math 7 · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000007",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000004|SUICIDE",
+      "tone": "bad",
+      "title": "Jordan Patel",
+      "value": "Due Oct 1, 2026",
+      "detail": "Teacher, Grade 4 · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000004",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000005|SUICIDE",
+      "tone": "bad",
+      "title": "Lena Ortiz",
+      "value": "Due Oct 1, 2026",
+      "detail": "Teacher, Kindergarten · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000005",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000003|SUICIDE",
+      "tone": "bad",
+      "title": "Renee Castillo",
+      "value": "Due Oct 1, 2026",
+      "detail": "Principal, Founders High · Suicide prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000003",
+         "p_requirement": "SUICIDE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000006|CHILD-ABUSE",
+      "tone": "bad",
+      "title": "Sam Rivera",
+      "value": "Due Oct 1, 2026",
+      "detail": "Teacher, Special Education · Child abuse, trafficking and maltreatment prevention",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000006",
+         "p_requirement": "CHILD-ABUSE"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000001|BBP",
+      "tone": "bad",
+      "title": "Carmen Ruiz",
+      "value": "Due Oct 15, 2026",
+      "detail": "Assistant Principal, Riverbend Elementary · Bloodborne pathogens",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000001",
+         "p_requirement": "BBP"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000002|BBP",
+      "tone": "bad",
+      "title": "Dana Whitfield",
+      "value": "Due Oct 15, 2026",
+      "detail": "Counselor, Riverbend Elementary · Bloodborne pathogens",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000002",
+         "p_requirement": "BBP"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000003|BBP",
+      "tone": "bad",
+      "title": "Renee Castillo",
+      "value": "Due Oct 15, 2026",
+      "detail": "Principal, Founders High · Bloodborne pathogens",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000003",
+         "p_requirement": "BBP"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000014|TITLE-IX",
+      "tone": "bad",
+      "title": "Aaron Fisher",
+      "value": "Due Nov 1, 2026",
+      "detail": "Teacher, Chemistry · Title IX: sexual harassment",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000014",
+         "p_requirement": "TITLE-IX"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "d2000000-0000-0000-0000-000000000018|TITLE-IX",
+      "tone": "bad",
+      "title": "Ana Delgado",
+      "value": "Due Nov 1, 2026",
+      "detail": "Substitute · Title IX: sexual harassment",
+      "status": "Overdue",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000018",
+         "p_requirement": "TITLE-IX"
+        },
+        "call": "record_training",
+        "done": "Recorded.",
+        "label": "Record a finish",
+        "fields": [
+         {
+          "arg": "p_completed_on",
+          "kind": "date",
+          "name": "p_completed_on",
+          "label": "Day they finished",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_source",
+          "kind": "text",
+          "name": "p_source",
+          "label": "Where they took it, or who provided it",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "Nobody owes any training.",
+    "title": "Still to finish",
+    "footer": "The first 100 of 104, earliest due date first. Find anyone else by name. Someone new has 30 days from the first day, or until everyone's date if that is later."
+   },
+   {
+    "rows": [
+     {
+      "id": "CHILD-ABUSE",
+      "open": {
+       "ref": "CHILD-ABUSE",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "TEC 38.0041; FFG(LEGAL)"
+       ]
+      ],
+      "title": "Child abuse, trafficking and maltreatment prevention",
+      "value": "34 of 37 done",
+      "detail": "All staff · Yearly · Due October 1",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "CHILD-ABUSE"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Child abuse, trafficking and maltreatment prevention",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "TEC 38.0041; FFG(LEGAL)",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "All staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "10",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "1",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "SUICIDE",
+      "open": {
+       "ref": "SUICIDE",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "TEC 21.451; Health and Safety Code 161.325"
+       ]
+      ],
+      "title": "Suicide prevention",
+      "value": "17 of 23 done",
+      "detail": "Campus staff · Yearly · Due October 1",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "SUICIDE"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Suicide prevention",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "TEC 21.451; Health and Safety Code 161.325",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "Campus staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "10",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "1",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "BBP",
+      "open": {
+       "ref": "BBP",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "29 CFR 1910.1030 (district practice for campus staff)"
+       ]
+      ],
+      "title": "Bloodborne pathogens",
+      "value": "20 of 23 done",
+      "detail": "Campus staff · Yearly · Due October 15",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "BBP"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Bloodborne pathogens",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "29 CFR 1910.1030 (district practice for campus staff)",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "Campus staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "10",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "15",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "TITLE-IX",
+      "open": {
+       "ref": "TITLE-IX",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "34 CFR 106.45(b)(1)(iii)"
+       ]
+      ],
+      "title": "Title IX: sexual harassment",
+      "value": "29 of 37 done",
+      "detail": "All staff · Yearly · Due November 1",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "TITLE-IX"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Title IX: sexual harassment",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "34 CFR 106.45(b)(1)(iii)",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "All staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "11",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "1",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "CYBER",
+      "open": {
+       "ref": "CYBER",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "Gov't Code 2054.5191"
+       ]
+      ],
+      "title": "Cybersecurity awareness",
+      "value": "1 of 37 done",
+      "detail": "All staff · Yearly · Due June 14",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "CYBER"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Cybersecurity awareness",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "Gov't Code 2054.5191",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "All staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "6",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "14",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "DYSLEXIA",
+      "open": {
+       "ref": "DYSLEXIA",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "TEC 21.054(b)"
+       ]
+      ],
+      "title": "Dyslexia and related disorders",
+      "value": "1 of 12 done",
+      "detail": "Teachers · Once · Due June 1",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "DYSLEXIA"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Dyslexia and related disorders",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "TEC 21.054(b)",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "Teachers",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Once",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "6",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "1",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "LIFTING",
+      "open": {
+       "ref": "LIFTING",
+       "screen": "Required training"
+      },
+      "facts": [
+       [
+        "What requires it",
+        "District practice"
+       ]
+      ],
+      "title": "Lifting and ladders",
+      "value": "0 of 37 done",
+      "detail": "All staff · Yearly · Due March 1",
+      "actions": [
+       {
+        "id": "edit",
+        "args": {
+         "p_id": "LIFTING"
+        },
+        "call": "save_training_requirement",
+        "done": "Saved.",
+        "label": "Change it",
+        "fields": [
+         {
+          "arg": "p_title",
+          "kind": "text",
+          "name": "p_title",
+          "label": "Training",
+          "value": "Lifting and ladders",
+          "required": true
+         },
+         {
+          "arg": "p_basis",
+          "help": "The law or the district policy. Leave it empty if you haven't read it.",
+          "kind": "text",
+          "name": "p_basis",
+          "label": "What requires it",
+          "value": "District practice",
+          "required": false
+         },
+         {
+          "arg": "p_audience",
+          "kind": "choice",
+          "name": "p_audience",
+          "label": "Who takes it",
+          "value": "All staff",
+          "options": [
+           {
+            "label": "All staff",
+            "value": "All staff"
+           },
+           {
+            "label": "Campus staff",
+            "value": "Campus staff"
+           },
+           {
+            "label": "Teachers",
+            "value": "Teachers"
+           },
+           {
+            "label": "Hourly",
+            "value": "Hourly"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_renews",
+          "kind": "choice",
+          "name": "p_renews",
+          "label": "How often",
+          "value": "Yearly",
+          "options": [
+           {
+            "label": "Yearly",
+            "value": "Yearly"
+           },
+           {
+            "label": "Once",
+            "value": "Once"
+           },
+           {
+            "label": "Every 2 years",
+            "value": "Every 2 years"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_month",
+          "kind": "choice",
+          "name": "p_due_month",
+          "label": "Due month",
+          "value": "3",
+          "options": [
+           {
+            "label": "January",
+            "value": "1"
+           },
+           {
+            "label": "February",
+            "value": "2"
+           },
+           {
+            "label": "March",
+            "value": "3"
+           },
+           {
+            "label": "April",
+            "value": "4"
+           },
+           {
+            "label": "May",
+            "value": "5"
+           },
+           {
+            "label": "June",
+            "value": "6"
+           },
+           {
+            "label": "July",
+            "value": "7"
+           },
+           {
+            "label": "August",
+            "value": "8"
+           },
+           {
+            "label": "September",
+            "value": "9"
+           },
+           {
+            "label": "October",
+            "value": "10"
+           },
+           {
+            "label": "November",
+            "value": "11"
+           },
+           {
+            "label": "December",
+            "value": "12"
+           }
+          ],
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_due_day",
+          "kind": "number",
+          "name": "p_due_day",
+          "label": "Due day",
+          "value": "1",
+          "required": true
+         },
+         {
+          "as": "bool",
+          "arg": "p_active",
+          "kind": "yesno",
+          "name": "p_active",
+          "label": "Ask for it now?",
+          "value": "Yes",
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "empty": "No training is asked for yet.",
+    "title": "Required trainings"
+   }
+  ]
+ },
  "hr/Service records": {
   "ref": null,
   "intro": "Where each person has worked, and how many years count for pay.",

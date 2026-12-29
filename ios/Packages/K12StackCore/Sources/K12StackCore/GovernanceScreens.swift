@@ -116,7 +116,7 @@ public enum GovernanceScreens {
         .record_contract_notice, .record_departure_notice, .record_paper_contract, .record_registry_check,
         .remove_service_year, .request_position, .review_contracts, .save_contract_words, .save_job_description,
         .save_pay_plan, .save_pay_plan_line, .save_pay_stipend, .save_service_request, .save_service_year,
-        .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
+        .record_training, .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
         // Raises, benefits and the 1095-C (0616 to 0618). Adding a raise to the budget and settling a deduction stay on the website.
@@ -184,7 +184,8 @@ public enum GovernanceScreens {
         "student_records": ["Enrollment outlook", "Attendance areas", "School events", "Fees and lunch"],
         "learning": ["Family messages", "District tests", "Master courses", "Easy for everyone", "Falling behind", "Class notices", "Class lists and grades", "Picture sign-in",
                      "Outside tools", "Live class"],
-        "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms"],
+        "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
+               "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
     ]
 

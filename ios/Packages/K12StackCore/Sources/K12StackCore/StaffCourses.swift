@@ -214,7 +214,21 @@ public enum StaffCourses {
         public var name: String
         public var status: String
         public var detail: String
-        public var tone: String { status == "Finished" ? "ok" : status == "Taking it" ? "warn" : "bad" }
+        public var tone: String {
+            switch status {
+            case "Finished": return "ok"
+            case "Taking it": return "warn"
+            case "Not started": return ""
+            default: return "bad"
+            }
+        }
+    }
+
+    /// "4 people still have to start it.", or nil when nobody is waiting.
+    public static func notStartedWords(_ json: JSONValue) -> String? {
+        let n = int(json["not_started"])
+        if n == 0 { return nil }
+        return n == 1 ? "1 person still has to start it." : "\(n) people still have to start it."
     }
 
     /// "The first 200 of 9,001", or nil when everyone is listed.
@@ -230,7 +244,8 @@ public enum StaffCourses {
     public static func takers(_ json: JSONValue) -> [Taker] {
         (json["people"]?.array ?? []).compactMap { p in
             guard let id = LearningScreens.id(p["person"]) else { return nil }
-            let parts: [String?] = [text(p["title"]), whole(p["score"]).map { "\($0)%" }, HRScreens.moment(text(p["on"])), LearningScreens.count(int(p["tries"]), "try", "tries")]
+            let parts: [String?] = [text(p["title"]), whole(p["score"]).map { "\($0)%" }, HRScreens.moment(text(p["on"])),
+                                    int(p["tries"]) > 0 ? LearningScreens.count(int(p["tries"]), "try", "tries") : nil]
             return Taker(id: id, name: LearningScreens.plain(text(p["name"])), status: p["status"]?.string ?? "", detail: parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
         }
     }

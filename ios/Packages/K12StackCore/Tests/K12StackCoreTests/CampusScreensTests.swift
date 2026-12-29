@@ -59,6 +59,9 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(d.trainingDone, 1)
         XCTAssertEqual(d.trainingOverdue.map(\.id), ["TITLE-IX"])
         XCTAssertTrue(d.renewals.isEmpty)
+        XCTAssertEqual(d.credentials[0].tone, "ok")
+        let ending = CampusScreens.MyDay(json: json(teacherDay.replacingOccurrences(of: "\"status\": \"Active\"", with: "\"status\": \"Expiring\"")))
+        XCTAssertEqual(ending.credentials[0].tone, "warn", "a certificate inside its last 90 days isn't shown as fine")
         XCTAssertNil(d.leader)
         XCTAssertNil(d.time, "no time clock for a salaried teacher")
         XCTAssertEqual(d.favorites.first?.name, "Pat Okafor")
@@ -418,6 +421,14 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(subs.cannot.map(\.id), ["sub2"])
         XCTAssertEqual(subs.eligible[0].offerWords, "Opened")
         XCTAssertEqual(subs.cannot[0].offerWords, "Not sent")
+        XCTAssertNil(CampusScreens.keepAwayArgs(job: "j1", sub: "sub1", on: true, why: " no "), "stopping offers says why")
+        XCTAssertEqual(CampusScreens.keepAwayArgs(job: "j1", sub: "sub1", on: true, why: "Left early twice"),
+                       .object(["p_job": .string("j1"), "p_sub": .string("sub1"), "p_on": .bool(true), "p_why": .string("Left early twice")]))
+        XCTAssertEqual(CampusScreens.keepAwayArgs(job: "j1", sub: "sub1", on: false, why: ""),
+                       .object(["p_job": .string("j1"), "p_sub": .string("sub1"), "p_on": .bool(false), "p_why": .null]))
+        let away = CampusScreens.JobSubs(json: json(#"{"allowed": true, "subs": [{"id": "s3", "name": "Sue Bell", "why_not": "This campus asked not to use this sub.", "kept_away": true, "kept_away_why": "Left early twice"}]}"#))
+        XCTAssertTrue(away.cannot[0].keptAway)
+        XCTAssertEqual(away.cannot[0].keptAwayWhy, "Left early twice")
         XCTAssertEqual(CampusScreens.assignArgs(job: "j1", sub: "sub1"),
                        .object(["p_job": .string("j1"), "p_sub": .string("sub1"), "p_note": .string("Confirmed by phone")]))
         XCTAssertEqual(CampusScreens.booked(json(#"{"allowed": true, "confirm_code": "K7Q2"}"#), name: "Pat Okafor").words,
@@ -530,6 +541,15 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(CampusScreens.month("2026-12-01", plus: 1), "2027-01-01")
         XCTAssertEqual(CampusScreens.month("2026-12-01", plus: -12), "2025-12-01")
         XCTAssertEqual(CampusScreens.month("2027-01-01", plus: -1), "2026-12-01")
+    }
+
+    func testASubstituteIsToldWhyNoJobsCome() {
+        let h = CampusScreens.SubHome(json: json(#"""
+        {"allowed": true, "month": "2026-12-01", "hold": "No cleared fingerprint check is on file.",
+         "history": [{"job_no": "S-1", "title": "Grade 3", "starts": "2026-12-01", "ends": "2026-12-03", "days": 3, "pay": 120, "amount": 300}]}
+        """#))
+        XCTAssertEqual(h.nextWords, "Nothing is booked. No jobs can come to you yet. No cleared fingerprint check is on file.")
+        XCTAssertEqual(h.history[0].earned, 300, accuracy: 0.001)
     }
 
     func testASubstitutesAvailabilityProfileAndCancelling() {

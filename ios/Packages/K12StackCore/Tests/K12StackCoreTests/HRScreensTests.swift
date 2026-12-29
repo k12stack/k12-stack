@@ -377,6 +377,23 @@ final class HRScreensTests: XCTestCase {
         XCTAssertEqual(step?.args["p_certified"], .bool(false))
     }
 
+    func testASubstituteWithoutAClearanceSaysNoOffersYet() {
+        let s = HRScreens.SubsScreen(json: json(#"""
+        {"allowed": true, "subs": [{"id": "s1", "name": "Sue Bell", "kinds": ["Teacher"], "status": "Active", "hold": "No cleared fingerprint check is on file."}]}
+        """#))
+        XCTAssertEqual(s.subs[0].tone, "bad")
+        XCTAssertTrue(s.subs[0].moreWords.hasPrefix("No offers yet. No cleared fingerprint check is on file."))
+        XCTAssertEqual(HRScreens.subForm(nil).done(json(#"{"allowed": true, "note": "Saved, but no job is offered yet."}"#)), "Saved, but no job is offered yet.")
+        XCTAssertEqual(HRScreens.subForm(nil).done(json(#"{"allowed": true}"#)), "Saved.")
+    }
+
+    func testACourseSaysWhoHasNotStarted() {
+        let reply = json(#"{"allowed": true, "not_started": 1, "people": [{"person": "p1", "name": "Otto Other", "title": "Custodian", "status": "Not started", "tries": 0}]}"#)
+        XCTAssertEqual(StaffCourses.notStartedWords(reply), "1 person still has to start it.")
+        XCTAssertEqual(StaffCourses.takers(reply)[0].detail, "Custodian")
+        XCTAssertEqual(StaffCourses.takers(reply)[0].tone, "")
+    }
+
     // MARK: Time and kiosk
 
     private let time = #"""
@@ -551,11 +568,13 @@ final class HRScreensTests: XCTestCase {
         XCTAssertEqual(jobs[0].lineWords, "Founders High · Full time · $16 to $18")
         let h = HRScreens.MyHiringScreen(json: json(#"""
         {"allowed": true, "jobs_open": 1, "to_review": 2, "recommended": 0,
-         "interviews": [{"id": "i1", "starts_at": "2026-12-22T20:30:00+00:00", "minutes": 30, "mode": "In person", "location": "Main office", "candidate": "Jordan Park", "job": "Teacher, Grade 5"}],
+         "interviews": [{"id": "i1", "starts_at": "2026-12-22T20:30:00+00:00", "minutes": 30, "mode": "In person", "location": "Main office", "candidate": "Jordan Park", "job": "Teacher, Grade 5"},
+                        {"id": "i2", "starts_at": "2026-12-01T20:30:00+00:00", "minutes": 30, "mode": "Phone", "candidate": "Ana Sample", "past": true}],
          "applicants": [{"id": "a1", "app_no": "A-1", "name": "Jordan Park", "status": "Interview"}], "jobs": []}
         """#))
         XCTAssertEqual(h.nextWords, "2 applicants wait for your review. 1 interview is on your calendar.")
         XCTAssertEqual(h.interviews[0].moreWords, "Teacher, Grade 5 · In person · Main office")
+        XCTAssertEqual(h.interviews[1].moreWords, "Over, and not marked completed yet · Phone")
     }
 
     // MARK: Words

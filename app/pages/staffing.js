@@ -13,6 +13,7 @@ export default {
   Benefits: sharedPage('hr', 'Benefits'),
   'Health coverage forms': sharedPage('hr', 'Health coverage forms'),
   'Service records': sharedPage('hr', 'Service records'),
+  'Required training': sharedPage('hr', 'Required training'),
   'My job': sharedPage('campus', 'My job'),
   'My benefits': sharedPage('campus', 'My benefits'),
   Staffing: sharedPage('campus', 'Staffing'),

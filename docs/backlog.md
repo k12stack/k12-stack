@@ -90,6 +90,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Contract season (0572): counsel confirms the last day for a nonrenewal notice, how it is given, the last day to resign without consent, and whether a typed name signs a contract. Continuing contracts, and the district's own contract as a file, are later.
 - `complete_onboarding_item` should refuse the registry item the way it refuses clearance and credential.
 - Pay plans (0571): the State's minimum for the next school year when TEA publishes it; what a raise does to benefits. Service records (0570): counsel compares the printed record with the State's form.
+- Hiring (0782), left for later: a posting that says its pay is hourly or daily in a field of its own instead of the pay note; the Required training screen in a district that runs the Employee Stack without Human Resource.
 - Hiring desk (0574): text messages to applicants, and one interview day for many of them.
 - Benefits, TRS and retire-rehire. District-added leave types (bereavement, sick leave bank, state sick leave).
 - Time and pay (0320 to 0323), left for later: counsel confirms the comp time agreement form and any limits for grant-paid staff; approving extra
@@ -113,8 +114,7 @@ Work that is worth doing and is not in the current work order. One line each. No
 - A Texas school attorney's review of the appraisal-law readings (decision P4); until then the screens say they are not legal advice.
 
 ## Information Technology
-- A new hire's account is still set up by hand: `people.employee.hired` reaches Information Technology with no handler. A leaver's access ends
-  by itself (0350); a Technology ticket for their Microsoft or Google account and equipment is phase 2 of `docs/work-orders/2026-12-22-end-access.md`.
+- A new hire's account and equipment, and a leaver's, are a ticket for Technology (0355); creating or closing the Microsoft or Google account itself is still done by hand.
 
 ## Sign-in
 - One sign-in in two districts: `current_org()` picks a person's staff district first, so someone who works in one district and has a child in another

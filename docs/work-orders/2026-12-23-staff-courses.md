@@ -19,7 +19,7 @@ training done with nothing typed in.
 - A course is the district's own words. Where the law names who must provide or approve a training (cybersecurity is one), the course stays untied and the
   provider's certificate is recorded instead. The screen says so. Which trainings those are: UNVERIFIED — LEGAL REVIEW REQUIRED before a district ties a course to a
   training the law requires.
-- Scores go to Human Resources only. A supervisor sees done or not done, as before.
+- Scores go to Human Resources only. Human Resources sees who still owes a training on Required training (0782). A supervisor doesn't see it yet.
 
 ## Not built
 - Sessions with sign-in and credit hours, and course files such as SCORM.

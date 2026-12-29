@@ -152,6 +152,7 @@ struct HRStaffCourseView: View {
         var editor: StaffCourses.Editor?
         var takers: [StaffCourses.Taker]
         var note: String?
+        var notStarted: String?
     }
 
     @State private var typed = ""
@@ -162,12 +163,14 @@ struct HRStaffCourseView: View {
             let args = StaffCourses.openArgs(course.id)
             let people = try await leCall(.staff_course_people, StaffCourses.peopleArgs(course.id, find: find))
             return Both(editor: canEdit ? StaffCourses.Editor(json: try await leCall(.staff_course_edit, args)) : nil,
-                        takers: StaffCourses.takers(people), note: StaffCourses.takersNote(people))
+                        takers: StaffCourses.takers(people), note: StaffCourses.takersNote(people),
+                        notStarted: StaffCourses.notStartedWords(people))
         }) { both, ask in
             if let e = both.editor {
                 if let reason = e.reason { LEClosed(text: reason) } else { writing(e, ask) }
             }
             Section("Who has taken it") {
+                if let waiting = both.notStarted { Text(waiting) }
                 TextField("Find a person", text: $typed)
                     .submitLabel(.search)
                     .onSubmit { find = typed.trimmingCharacters(in: .whitespacesAndNewlines) }

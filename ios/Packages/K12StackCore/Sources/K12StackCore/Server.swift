@@ -658,6 +658,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case sub_accept
     case sub_drop
     case sub_favorite
+    case sub_keep_away
     case sub_save_profile
     case sub_set_days
     // Elevate screens (0292)
@@ -1228,6 +1229,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_policy_revision
     case save_recording
     case save_training_requirement
+    case record_training
     case send_alert
     case send_revision_to_board
     case set_aside_law_change
