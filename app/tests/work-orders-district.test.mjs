@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { WORK_ORDERS as W } from './work-orders-fixtures.js';
-import { hoursText, minutesFrom, costText, jobHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
+import { hoursText, minutesFrom, costText, jobHtml, photosHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
 import { listHtml } from '../wo-list.js';
 import { stockHtml, linesFrom } from '../wo-stock.js';
 import { registersHtml } from '../wo-registers.js';
@@ -65,4 +65,14 @@ test('the registers draw every tab, and an unverified rule says so', () => {
   assert.match(registersHtml(W.building_registers, 'Asbestos'), /Overdue/); assert.match(registersHtml(W.building_registers, 'Pests'), /Sign given/);
   const reader = registersHtml({ ...W.building_registers, may_record: false, may_manage: false }, 'Pests'); assert.doesNotMatch(reader, /data-done|addpest/);
   for (const t of ['Asbestos', 'Pests', 'People', 'Notices', 'Rules']) assert.doesNotMatch(registersHtml(W.building_registers, t).replace(/does not say a building complies/, ''), /complian|complies/i, 'no screen says a building complies');
+});
+
+test('photos on a work order show on the website, and adding one follows the server (0783)', () => {
+  assert.match(jobHtml(W.work_order_card, W.work_order_job), /id="wophotos"/);
+  const p = { allowed: true, may_add: true, most: 6, photos: [{ path: 'o/WO-1/a.jpg', at: '2026-12-01T15:00:00Z', mine: true }, { path: 'o/WO-1/b.heic', at: '2026-12-01T15:00:00Z', mine: false }] };
+  const html = photosHtml(p, { 'o/WO-1/a.jpg': 'https://x/a', 'o/WO-1/b.heic': 'https://x/b' });
+  assert.match(html, /<img src="https:\/\/x\/a" alt="Photo added [^"]+ by you"/); assert.match(html, /Open the photo/); assert.match(html, /id="addphoto"/);
+  assert.match(photosHtml(p, {}), /didn’t load/);
+  assert.doesNotMatch(photosHtml({ ...p, may_add: false }, {}), /addphoto/);
+  assert.equal(photosHtml({ allowed: false }), '');
 });

@@ -3,7 +3,7 @@
 // what each person sees and may do (work_order_job); this words and draws it.
 import { districtIso } from './today.js';
 import { track, repairSteps } from './progress.js';
-import { main, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
+import { main, sb, rpc, act, bind, esc, money, num, day, when, ago, pill, status, table, head, opts, formData, formDialog, openDialog, toast, problem } from './ui.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'], STATUSES = ['Open', 'Dispatched', 'In progress', 'On hold', 'Completed'];
 export const prioPill = p => pill(p, p === 'Emergency' ? 'bad' : p === 'High' ? 'warn' : '');
@@ -46,6 +46,25 @@ export const vendorHtml = j => !j.vendor_jobs || (!j.vendor_jobs.length && !j.ma
     ${v.may_close ? `<p><button class="ghost sm" data-vdone="${v.id}">The vendor is done</button> <button class="ghost sm" data-vstop="${v.id}">Cancel this vendor job</button></p>` : ''}</div>`).join('')}
   ${j.may_send_vendor ? '<p><button class="ghost" id="tovendor">Send it to a vendor</button></p>' : ''}`;
 
+// ---------- photos on the work order (0235), the same ones the phone shows ----------
+export const photosHtml = (p, urls = {}) => !p?.allowed ? '' : `<h3>Photos</h3>${list(p.photos).length ? `<div class="wophotos">${p.photos.map(x => { const said = `Photo added ${when(x.at)}${x.mine ? ' by you' : ''}`;
+    return `<figure>${urls[x.path] ? (/\.heic$/i.test(x.path) ? `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener">Open the photo</a>` : `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.path])}" alt="${esc(said)}" loading="lazy"></a>`) : '<span class="small">This photo didn’t load. Open the work order again.</span>'}<figcaption class="small muted">${esc(said)}</figcaption></figure>`; }).join('')}</div>` : '<p class="muted">No photos yet.</p>'}
+  ${p.may_add && list(p.photos).length < p.most ? `<label class="full">Add a photo<input type="file" id="addphoto" accept="image/*"></label><p class="small muted">It is made smaller first, and where and when it was taken is left out. Up to ${num(p.most)}.</p>` : ''}`;
+async function showPhotos(id, d) {
+  const box = d.querySelector('#wophotos'); if (!box) return;
+  let p; try { p = await rpc('work_order_photos', { p_id: id }); } catch { box.innerHTML = '<p class="small muted">The photos didn’t load. Open the work order again.</p>'; return; }
+  const urls = {};
+  await Promise.all(list(p?.photos).map(async x => { try { const { data } = await sb.storage.from('work-order-photos').createSignedUrl(x.path, 600); if (data?.signedUrl) urls[x.path] = data.signedUrl; } catch { /* its place says so */ } }));
+  box.innerHTML = photosHtml(p, urls);
+  box.querySelector('#addphoto')?.addEventListener('change', async e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    e.target.disabled = true;
+    const done = await (await import('./photo-up.js')).addPhoto(id, file, 'The photo didn’t go through. Try again.');
+    toast(done === true ? 'Photo added' : done, done === true ? 'ok' : 'bad');
+    showPhotos(id, d);
+  });
+}
+
 export const notesHtml = j => list(j.building_notes).map(n => `<div class="notice"><b>${esc(n.kind)}.</b> ${esc(n.words)}</div>`).join('');
 
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
@@ -53,7 +72,7 @@ export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${s
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
     <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
-  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}
+  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wophotos"></div>
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>
     <label>Assign to<select name="a"><option value="">(no change)</option>${opts(list(j.team), '', t => `${t.name}${t.title ? `, ${t.title}` : ''}`, t => t.id)}</select></label>` : ''}
     <label>Estimated cost<input name="e" type="number" step="1" min="0"></label><label class="full">Note<input name="n" placeholder="What was done or found"></label>
@@ -69,7 +88,7 @@ export async function openJob(id) {
   let c, j;
   try { [c, j] = await Promise.all([rpc('work_order_card', { p_id: id }), rpc('work_order_job', { p_id: id })]); } catch (e) { toast(e.message, 'bad'); return; }
   openDialog(`${c.id} · ${c.title}`, jobHtml(c, j), d => {
-    wireTalk(d, j);
+    wireTalk(d, j); showPhotos(id, d);
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('submit', e => { e.preventDefault(); fn(formData(e.target)); });
     on('#upd', f => act('update_work_order', { p_id: id, p_status: f.s !== c.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p && f.p !== c.priority ? f.p : null, p_estimated_cost: f.e ? +f.e : null }, 'Work order updated'));
     on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? districtIso(f.w) : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));
@@ -112,6 +131,6 @@ export async function requestsScreen(ask) {
   bind('[data-req]', 'click', async (e, a) => {
     let j; try { j = await rpc('work_order_job', { p_id: a.dataset.req }); } catch (x) { toast(x.message, 'bad'); return; }
     openDialog(`${j.id} · ${j.title}`, `${track(repairSteps(j))}<div class="facts"><div><span>Status</span>${status(j.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(j.priority)}</div><div><span>Where</span>${esc(j.place)}${j.room ? ' · ' + esc(j.room) : ''}</div>
-      <div><span>With</span>${esc(j.assignee || 'Not assigned yet')}</div>${j.scheduled_for ? `<div><span>Scheduled</span>${when(j.scheduled_for)}</div>` : ''}</div>${j.detail ? `<p>${esc(j.detail)}</p>` : ''}${j.note ? `<p class="muted">Maintenance noted: ${esc(j.note)}</p>` : ''}${updatesHtml(j)}`, d => wireTalk(d, j));
+      <div><span>With</span>${esc(j.assignee || 'Not assigned yet')}</div>${j.scheduled_for ? `<div><span>Scheduled</span>${when(j.scheduled_for)}</div>` : ''}</div>${j.detail ? `<p>${esc(j.detail)}</p>` : ''}${j.note ? `<p class="muted">Maintenance noted: ${esc(j.note)}</p>` : ''}<div id="wophotos"></div>${updatesHtml(j)}`, d => { wireTalk(d, j); showPhotos(j.id, d); });
   });
 }

@@ -75,6 +75,10 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 | `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
 | `capital.equipment.handed_over` | Take on the equipment a finished project hands over, with its warranty dates and preventive work (0471) |
 
+## Photos on a work order (0235)
+The phone and the website show the same photos (`work_order_photos`), and whoever opened the work order, its technician or a Facilities
+manager adds one on either (`app/wo-job.js`, `app/photo-up.js`). The person who asked sees them on My requests.
+
 ## Not yet ported from MWOS
 Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 

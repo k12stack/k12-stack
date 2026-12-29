@@ -533,3 +533,7 @@ button[aria-busy="true"]::after { content: ''; display: inline-block; width: .8e
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::after { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+/* Photos on a work order */
+.wophotos { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; }
+.wophotos figure { margin: 0; max-width: 180px; }
+.wophotos img { width: 180px; height: 135px; object-fit: cover; border-radius: 8px; display: block; }

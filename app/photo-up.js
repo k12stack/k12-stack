@@ -15,7 +15,7 @@ async function smaller(file) {
 const sha256 = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** Adds one photo to a work order. true when it is there; otherwise a sentence that says what to do. */
-export async function addPhoto(id, file) {
+export async function addPhoto(id, file, lost = 'The photo didn\'t go through. Your request did.') {
   let jpg; try { jpg = await smaller(file); } catch { return 'That file isn\'t a picture we can read. Choose a photo.'; }
   try {
     const sha = await sha256(jpg), at = await rpc('work_order_photo_path', { p_id: id, p_sha256: sha, p_ext: 'jpg' });
@@ -24,5 +24,5 @@ export async function addPhoto(id, file) {
     if (error && !/exists|duplicate/i.test(error.message || '')) throw error;
     const r = await rpc('add_work_order_photo', { p_id: id, p_path: at.path, p_sha256: sha, p_bytes: jpg.size });
     return r?.allowed ? true : r?.reason || 'The photo couldn\'t be added.';
-  } catch { return 'The photo didn\'t go through. Your request did.'; }
+  } catch { return lost; }
 }
