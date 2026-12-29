@@ -41,6 +41,11 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case set_work_procedure_use
     case save_asset_schedule
     case end_asset_schedule
+    // The district's own inspection checklists, and the places inspected (0821)
+    case save_inspection_checklist
+    case set_inspection_checklist_use
+    case save_inspection_point
+    case set_inspection_point_use
     case issue_part
     case approve_absence
     case deny_absence

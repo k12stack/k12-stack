@@ -149,6 +149,7 @@ export default {
           "Assets and PM",
           "Procedures",
           "Inspections",
+          "Checklists",
           "Campus health",
           "Cleanliness",
           "Parts",
@@ -158,7 +159,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["places", "hand_over_answers", "assets", "procedures", "upkeep_schedules", "inspection_points", "records", "work_orders", "inventory"],
+      "importKinds": ["places", "hand_over_answers", "assets", "procedures", "upkeep_schedules", "inspection_checklists", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],

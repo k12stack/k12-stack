@@ -984,8 +984,8 @@
    {
     "name": "template",
     "required": true,
-    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof | custodial_walkthrough",
-    "help": "The checklist to use.",
+    "type": "text",
+    "help": "The name of the checklist to use, as it is on Checklists.",
     "example": "fire_extinguisher"
    },
    {
@@ -10141,6 +10141,56 @@
     "type": "text",
     "help": "Or write steps here. Put | between them.",
     "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "inspection_checklists",
+  "title": "Inspection checklists",
+  "who": "Maintenance managers",
+  "description": "Your own checklists, one row each. A row with a name already on file replaces its items. Load Inspection points after it to say where.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Boiler room, weekly"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "work order category",
+    "help": "The kind of work a failed item opens.",
+    "example": "HVAC"
+   },
+   {
+    "name": "frequency_days",
+    "required": true,
+    "type": "whole number",
+    "help": "Days between inspections.",
+    "example": "7"
+   },
+   {
+    "name": "items",
+    "required": true,
+    "type": "text",
+    "help": "Answered Pass or Fail. Put | between items.",
+    "example": "No leaks at the pump | Relief valve clear | Gauge in range"
+   },
+   {
+    "name": "written_items",
+    "required": false,
+    "type": "text",
+    "help": "Answered in words. Put | between items.",
+    "example": "Pressure reading"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "The rule or practice it follows.",
+    "example": "District practice."
    }
   ]
  }

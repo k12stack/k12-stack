@@ -179,7 +179,7 @@ KINDS = [
  {"kind": "inspection_points", "title": "Inspection points", "who": "Facilities managers",
   "description": "Each extinguisher, AED, playground or roof section that gets inspected.",
   "columns": [
-    col("template", True, "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof | custodial_walkthrough", "The checklist to use.", "fire_extinguisher"),
+    col("template", True, "text", "The name of the checklist to use, as it is on Checklists.", "fire_extinguisher"),
     col("location_key", True, "location key", "", "RBE"),
     col("area", True, "text", "Where it is.", "B-hall by room 204"),
     col("asset_key", False, "asset tag", "", "")]},
@@ -1804,4 +1804,13 @@ KINDS = [
     col("next_on", False, "date YYYY-MM-DD", "Blank counts from today.", "2027-01-15"),
     col("procedure", False, "text", "One from Procedures, by its name. Its steps go on each job.", "Change rooftop unit filters"),
     col("steps", False, "text", "Or write steps here. Put | between them.", "")]},
+ {"kind": "inspection_checklists", "title": "Inspection checklists", "who": "Maintenance managers",
+  "description": "Your own checklists, one row each. A row with a name already on file replaces its items. Load Inspection points after it to say where.",
+  "columns": [
+    col("name", True, "text", "", "Boiler room, weekly"),
+    col("category", True, "work order category", "The kind of work a failed item opens.", "HVAC"),
+    col("frequency_days", True, "whole number", "Days between inspections.", "7"),
+    col("items", True, "text", "Answered Pass or Fail. Put | between items.", "No leaks at the pump | Relief valve clear | Gauge in range"),
+    col("written_items", False, "text", "Answered in words. Put | between items.", "Pressure reading"),
+    col("basis", False, "text", "The rule or practice it follows.", "District practice.")]},
 ]

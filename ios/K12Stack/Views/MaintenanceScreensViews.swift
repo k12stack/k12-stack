@@ -21,6 +21,7 @@ private func maintenanceProblem(_ text: String) -> some View {
 
 private let campusHealthScreen = AppArea.Screen(stack: "work_orders", screen: "Campus health", title: "Campus health", symbol: "building.2")
 private let inspectionsScreen = AppArea.Screen(stack: "work_orders", screen: "Inspections", title: "Inspections", symbol: "checklist")
+private let checklistsScreen = AppArea.Screen(stack: "work_orders", screen: "Checklists", title: "Checklists", symbol: "checklist.checked")
 private let assetsScreen = AppArea.Screen(stack: "work_orders", screen: "Assets and PM", title: "Assets and PM", symbol: "shippingbox")
 
 /// One work order in a list, opening the phone's own work order screen.
@@ -533,6 +534,9 @@ struct MaintenanceInspectionsView: View {
             Text("Life-safety and condition checklists by location. A failed item opens follow-up work automatically.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            NavigationLink(value: Route.screen(checklistsScreen)) {
+                Label("Checklists and places", systemImage: "list.bullet.clipboard")
+            }
             if !i.canRecord {
                 Text("Maintenance staff record inspections. You can see what's due and the results.")
                     .font(.footnote)
@@ -556,7 +560,7 @@ struct MaintenanceInspectionsView: View {
             Section {
                 ForEach(group.checklists) { checklist in
                     NavigationLink {
-                        MaintenanceChecklistView(checklist: checklist, canRecord: i.canRecord) { words in
+                        MaintenanceChecklistView(checklist: checklist, canRecord: i.canRecord, startBlank: i.startBlank) { words in
                             note = words
                             Task { await load() }
                         }
@@ -631,6 +635,7 @@ private struct MaintenanceResultRow: View {
 struct MaintenanceChecklistView: View {
     let checklist: MaintenanceScreens.Checklist
     let canRecord: Bool
+    let startBlank: Bool
     let onRecorded: @MainActor (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -640,11 +645,12 @@ struct MaintenanceChecklistView: View {
     @State private var problem: String?
     @State private var done: String?
 
-    init(checklist: MaintenanceScreens.Checklist, canRecord: Bool, onRecorded: @escaping @MainActor (String) -> Void) {
+    init(checklist: MaintenanceScreens.Checklist, canRecord: Bool, startBlank: Bool = true, onRecorded: @escaping @MainActor (String) -> Void) {
         self.checklist = checklist
         self.canRecord = canRecord
+        self.startBlank = startBlank
         self.onRecorded = onRecorded
-        _draft = State(initialValue: MaintenanceScreens.InspectionDraft(checklist))
+        _draft = State(initialValue: MaintenanceScreens.InspectionDraft(checklist, startBlank: startBlank))
     }
 
     var body: some View {
@@ -697,8 +703,9 @@ struct MaintenanceChecklistView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.label)
                         Picker(item.label, selection: passBinding(item.id)) {
-                            Text("Pass").tag(true)
-                            Text("Fail").tag(false)
+                            Text("Not checked").tag(Bool?.none)
+                            Text("Pass").tag(Bool?.some(true))
+                            Text("Fail").tag(Bool?.some(false))
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -710,7 +717,7 @@ struct MaintenanceChecklistView: View {
         } header: {
             Text("Walk the checklist")
         } footer: {
-            Text("Every item starts at Pass. Mark what fails; a failed item opens a follow-up work order for Maintenance.")
+            Text("Answer every item. A failed item opens a follow-up work order for Maintenance.")
         }
         Section {
             TextField("Notes (optional)", text: $draft.notes, axis: .vertical)
@@ -736,8 +743,8 @@ struct MaintenanceChecklistView: View {
         }
     }
 
-    private func passBinding(_ id: String) -> Binding<Bool> {
-        Binding(get: { draft.answers[id] ?? true }, set: { draft.answers[id] = $0 })
+    private func passBinding(_ id: String) -> Binding<Bool?> {
+        Binding(get: { draft.answers[id] }, set: { draft.answers[id] = $0 })
     }
 
     private func textBinding(_ id: String) -> Binding<String> {

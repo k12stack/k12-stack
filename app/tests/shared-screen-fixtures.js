@@ -29593,6 +29593,169 @@ export const SCREENS = {
    }
   ]
  },
+ "work_orders/Checklists": {
+  "ref": null,
+  "intro": "What gets inspected, how often, and where. What is due today is on Inspections.",
+  "stack": "work_orders",
+  "title": "Checklists",
+  "screen": "Checklists",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_inspection_checklist",
+    "done": "Saved. Open it to add the places to inspect.",
+    "label": "Write a checklist",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Such as Boiler room, weekly.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_frequency_days",
+      "kind": "number",
+      "name": "p_frequency_days",
+      "label": "Days between inspections",
+      "required": true
+     },
+     {
+      "arg": "p_category",
+      "kind": "choice",
+      "name": "p_category",
+      "label": "Kind of work a failed item opens",
+      "options": [
+       "HVAC",
+       "Electrical",
+       "Plumbing",
+       "Roofing",
+       "Life safety",
+       "Security",
+       "Grounds",
+       "Custodial",
+       "Technology",
+       "General"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_checks",
+      "kind": "long",
+      "name": "p_checks",
+      "label": "Items to pass or fail, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_written",
+      "kind": "long",
+      "name": "p_written",
+      "label": "Items answered in words, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_basis",
+      "help": "Shown to whoever does the inspection.",
+      "kind": "long",
+      "name": "p_basis",
+      "label": "The rule or practice it follows",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "aed",
+      "open": {
+       "ref": "aed",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "AED",
+      "detail": "every month · 7 items · 3 places",
+      "status": "1 due"
+     },
+     {
+      "id": "custodial_walkthrough",
+      "open": {
+       "ref": "custodial_walkthrough",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Custodial walkthrough",
+      "detail": "every week · 5 items · 4 places",
+      "status": "2 due"
+     },
+     {
+      "id": "exit_lighting",
+      "open": {
+       "ref": "exit_lighting",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "Exit sign / emergency lighting",
+      "detail": "every month · 5 items · 1 place",
+      "status": "Current"
+     },
+     {
+      "id": "fire_extinguisher",
+      "open": {
+       "ref": "fire_extinguisher",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Fire extinguisher",
+      "detail": "every month · 7 items · 4 places",
+      "status": "1 due"
+     },
+     {
+      "id": "hvac_filter",
+      "open": {
+       "ref": "hvac_filter",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "HVAC filter",
+      "detail": "every 90 days · 6 items · 1 place",
+      "status": "Current"
+     },
+     {
+      "id": "playground",
+      "open": {
+       "ref": "playground",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Playground equipment",
+      "detail": "every week · 7 items · 2 places",
+      "status": "2 due"
+     },
+     {
+      "id": "roof",
+      "open": {
+       "ref": "roof",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "Roof / gutters",
+      "detail": "every 180 days · 6 items · 1 place",
+      "status": "Current"
+     }
+    ],
+    "empty": "None yet. Write the first one.",
+    "title": "In use"
+   }
+  ]
+ },
  "work_orders/Procedures": {
   "ref": null,
   "intro": "How your district does each job, safely. Put one on an asset's schedule and every job opens with its steps to tick.",

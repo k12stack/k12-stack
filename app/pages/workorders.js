@@ -90,12 +90,13 @@ const pages = {
   },
 
   async Inspections() {
-    const [due, recent, templates, R, P] = await Promise.all([sel('inspections_due', '*', q => q.order('due_on')),
+    const [due, recent, templates, R, P, blank] = await Promise.all([sel('inspections_due', '*', q => q.order('due_on')),
       sel('inspections', 'id,point,inspector,performed_at,status,failed_items,follow_up,notes', q => q.order('performed_at', { ascending: false }).limit(30)),
-      sel('inspection_templates', 'id,name,category,frequency_days,items,basis'), records(['location']), peopleNames()]);
+      sel('inspection_templates', 'id,name,category,frequency_days,items,basis'), records(['location']), peopleNames(), sel('settings', 'value', q => q.eq('key', 'wo_inspections_start_blank'))]);
+    const chosen = blank[0]?.value === false ? ' checked' : '';   // the district's setting: every item starts unanswered, or at Pass (0821)
     const T = Object.fromEntries(templates.map(t => [t.id, t]));
     const pt = Object.fromEntries(due.map(d => [d.point, d]));
-    main().innerHTML = head('Inspections', 'Life-safety and condition checklists by location. A failed item opens follow-up work automatically.') +
+    main().innerHTML = head('Inspections', 'Life-safety and condition checklists by location. A failed item opens follow-up work automatically.', '<a class="btn ghost" href="#/work_orders/checklists">Checklists and places</a>') +
       kpis(['Overdue', 'Never inspected', 'Due this week', 'Current'].map(s => ({ label: s, value: due.filter(d => d.state === s).length, tone: s === 'Current' ? 'ok' : s === 'Due this week' ? 'warn' : 'bad' }))) +
       card('Checklists due', table(due, [{ h: 'Checklist', html: d => `<b>${esc(d.name)}</b><div class="small muted">${esc(T[d.template]?.basis || '')}</div>` },
         { h: 'Campus', v: d => R.$name(d.location).replace(' (demo)', '') }, { h: 'Area', k: 'area' }, { h: 'Last', v: d => day(d.last_done) },
@@ -104,8 +105,8 @@ const pages = {
         { h: 'Inspector', v: i => P[i.inspector] || '' }, { h: 'Result', html: i => status(i.status) }, { h: 'Follow-up', v: i => i.follow_up || '' }]));
     bind('[data-ins]', 'click', (e, b) => {
       const d = pt[b.dataset.ins], t = T[d.template];
-      openDialog(`${t.name}: ${d.area}`, `<p class="muted">${esc(t.basis)}</p><form id="insp" class="checklist">${t.items.map(it => `<div class="item"><span>${esc(it.label)}</span>${it.type === 'text'
-          ? `<input name="${it.id}" aria-label="${esc(it.label)}" required>` : `<label class="inline"><input type="radio" name="${it.id}" value="pass" checked> Pass</label><label class="inline"><input type="radio" name="${it.id}" value="fail"> Fail</label>`}</div>`).join('')}
+      openDialog(`${t.name}: ${d.area}`, `${t.basis ? `<p class="muted">${esc(t.basis)}</p>` : ''}<form id="insp" class="checklist">${t.items.map(it => `<div class="item"><span>${esc(it.label)}</span>${it.type === 'text'
+          ? `<input name="${it.id}" aria-label="${esc(it.label)}" required>` : `<label class="inline"><input type="radio" name="${it.id}" value="pass" required${chosen}> Pass</label><label class="inline"><input type="radio" name="${it.id}" value="fail"> Fail</label>`}</div>`).join('')}
         <label class="full">Notes<input name="__notes"></label><div class="formactions"><button class="primary">Record inspection</button></div></form>`, dlg => {
         dlg.querySelector('#insp').addEventListener('submit', ev => { ev.preventDefault(); const f = formData(ev.target); const notes = f.__notes; delete f.__notes;
           act('record_inspection', { p_point: d.point, p_results: f, p_notes: notes || null }, r => r?.follow_up ? `Recorded. Failed items opened ${r.follow_up}.` : 'Inspection recorded'); });
@@ -134,5 +135,7 @@ const pages = {
 
   // How each job is done, and the steps that go on it (0820)
   Procedures: sharedPage('work_orders', 'Procedures'),
+  // What is inspected, how often and where (0821)
+  Checklists: sharedPage('work_orders', 'Checklists'),
 };
 export default pages;
