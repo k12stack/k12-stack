@@ -21,7 +21,7 @@ Dashboard numbers: `contract_left(contract)`, `vendor_12mo(vendor)`.
 | Publishes | When |
 |---|---|
 | `procurement.requisition.submitted` | Every requisition, with its check result |
-| `procurement.po.released` | Approval issued the PO (Finance encumbers) |
+| `procurement.po.released` | Approval issued the PO (Finance encumbers; the vendor is emailed where the district turned that on) |
 | `procurement.goods.received` | The order was received (Finance re-runs the match) |
 | `procurement.goods.part_received` | Part of an order with lines came in (Finance matches what is billed for it) |
 | `procurement.goods.returned` | Goods went back (Finance matches again, and asks for a credit) |
@@ -47,6 +47,17 @@ Work order: `docs/work-orders/2026-12-23-order-lines.md`.
   only the account with the most on it.
 
 Tests: `stacks/procurement/tests/order-lines.test.sql`, `core/tests/order_lines_demo.test.sql`, `app/tests/order-lines.test.mjs`.
+
+## The order goes to the vendor (0805)
+- `send_order_to_vendor(po, email, name)`: `procurement.po.send`, Clerk and above in Purchasing, on the website only. The email carries a
+  private link and says nothing about what was bought. The address is kept as the vendor's order contact (`vendor_profiles.order_email`).
+- `#/d/<district>/vendor/order/<token>` (`app/portal-order.js`, `public_order_open`): what a paper order shows, as it stands today, with no
+  sign-in. The link works `po_link_days` (90) days; a new one ends the last. Only its hash is kept.
+- `po_sends`: who sent it, when, to which address, whether it was opened, and when it could not go. `order_sends(po)` gives the words;
+  the phone shows the newest.
+- `po_send_on_issue`, off to start: the order goes by itself when it is issued, to the vendor's order contact.
+
+Tests: `stacks/procurement/tests/orders_to_vendors.test.sql`, `app/tests/order-to-vendor.test.mjs`.
 
 ## Vendor paperwork (BF-11, 0117)
 - `vendor_compliance`: each vendor's W-9, insurance certificate, conflict of interest disclosure and certificate of

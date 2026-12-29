@@ -46,7 +46,7 @@ export async function newRequisition(R, pre = {}) {
     }, pre.next ? 'It waits here until the first day of that fiscal year. Then one press sends it, and the contract, procurement and budget checks run against that year.' : `You do not need an account code. Every request runs the contract, competitive-procurement and budget checks before anyone approves it.${pre.from ? ' ' + esc(pre.from) : ''}`);
 }
 
-// The order as the vendor gets it: print it, or save it as a PDF and send it.
+// The order on paper: print it, or save it as a PDF.
 async function printOrder(id) {
   const o = await rpc('order_paper', { p_po: id }).catch(e => toast(e.message, 'bad')); if (!o) return;
   const x = o.lined ? await (await lines()).load(id) : null, price = n => `$${(+n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
@@ -55,6 +55,18 @@ async function printOrder(id) {
     ${x ? table(x.lines, [{ h: 'Line', v: l => l.line_no }, { h: 'What', html: l => `${esc(l.name)}${l.deliver_to ? `<div class="muted small">Deliver to ${esc(l.deliver_to)}</div>` : ''}` }, { h: 'Quantity', num: true, v: l => `${+l.qty} ${l.unit}` }, { h: 'Each', num: true, v: l => price(l.unit_price) }, { h: 'Amount', num: true, v: l => money(l.amount, true) }], { search: false, download: false, limit: 500 }) : ''}
     <p><b>Total ${money(o.amount, true)}</b></p><p class="small">Put ${esc(o.id)} on the invoice and the packing slip. The district is exempt from sales tax.</p></div><p class="pad"><button class="primary" id="prt">Print or save as PDF</button></p>`);
   bind('#prt', 'click', () => window.print());
+}
+
+// The order goes to the vendor by email, with a private link to a page that shows it (0805). Every send stays on record.
+async function sendOrder(id, vendor) {
+  const x = await rpc('order_sends', { p_po: id }).catch(e => toast(e.message, 'bad')); if (!x) return;
+  const past = x.history?.length ? `<ul class="small">${x.history.map(h => `<li>${esc(h.words)}</li>`).join('')}</ul>` : '';
+  if (!x.may) return openDialog(`${id}: sent to the vendor`, `<div class="pad">${past || '<p>This order has not been sent from here.</p>'}<p class="small muted">Purchasing sends open orders.</p></div>`);
+  formDialog(`${id}: send to the vendor`, [{ name: 'e', label: 'Where they take orders', type: 'email', required: true, full: true, value: x.contact?.email, placeholder: 'orders@vendor.example', help: 'Kept as this vendor’s order contact for next time.' },
+    { name: 'n', label: 'Who it goes to (optional)', full: true, value: x.contact?.name }], x.history?.length ? 'Send it again' : 'Send the order',
+    async f => { const r = await act('send_order_to_vendor', { p_po: id, p_email: f.e, p_name: f.n || null }, y => y.demo_link ? 'Kept, not sent: a demo sends no email' : `${id} is on its way to ${f.e}`);
+      if (r?.demo_link) openDialog('What the vendor sees', `<div class="pad"><p>This is a demo, so no email went out. In a district the vendor gets a link to this page.</p><p><a class="btn primary" target="_blank" rel="noopener" href="${esc('/#' + (r.demo_link.split('#')[1] || ''))}">Open the vendor’s page</a></p></div>`); },
+    `${vendor ? esc(vendor) + ' gets' : 'The vendor gets'} an email with a private link to read and print this order. No account or bank numbers are on it.${x.history?.length ? ' A new link ends the last one.' : ''}${past}`);
 }
 
 const pages = {
@@ -138,6 +150,7 @@ const pages = {
   async 'Purchase orders'() {
     const [rows, R, P, terms, tot] = await Promise.all([sel('purchase_orders', '*', q => q.eq('status', 'Issued').order('issued_at', { ascending: false })), records(LOOK), peopleNames(),
       soft(sel('contract_terms', 'contract,board_action,method,nte'), []), soft(rpc('run_report', { p_spec: { source: 'orders', group: ['status'], columns: ['amount'] } }), { rows: [] })]);
+    const sent = (await soft(rpc('order_sends'), {}))?.sent || {}, sentTo = r => { const s = sent[r.id]; return s ? `<div class="small muted">${s.ok ? esc(s.words) : `<b>${esc(s.words)}</b>`}</div>` : ''; };   // 0805
     const [changes, rels] = await Promise.all([soft(sel('po_change_orders', '*', q => q.order('approved_at', { ascending: false }).limit(100)), []), soft(sel('po_releases', '*', q => q.order('released_at', { ascending: false }).limit(100)), [])]);   // BF-14
     const board = c => terms.find(t => t.contract === c), of = st => tot.rows.find(x => x.status === st) || { rows_: 0, amount: 0 };   // UX-08: an order under a board-approved contract shows the board item
     const whole = rows.filter(r => !r.blanket);
@@ -145,15 +158,17 @@ const pages = {
       kpis([{ label: 'Issued, not received', value: num(of('Issued').rows_) }, { label: 'Received', value: num(of('Received').rows_) }, { label: 'Open value', value: big(+of('Issued').amount) }]) + tabs(['Open', 'All orders'], poTab) +
       (poTab === 'All orders' ? '<div id="polist"></div>' : table(rows, [{ h: 'PO', html: r => r.lined ? `<button class="linkbtn" data-lines="${r.id}" aria-label="Lines of ${r.id}">${r.id}</button>` : esc(r.id) }, { h: 'Vendor', v: r => R.$name(r.vendor) }, { h: 'Account', v: r => R.$name(r.account) },
         { h: 'Contract', html: r => r.contract ? `${esc(R.$key(r.contract))}${board(r.contract)?.board_action ? `<div class="muted small">Board item ${esc(board(r.contract).board_action)}</div>` : ''}` : '' },
-        { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', v: r => day(r.issued_at) }, { h: 'Approved by', v: r => P[r.issued_by] || '' },
-        { h: '', html: r => `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-print="${r.id}">Print</button> <button class="ghost sm" data-chg="${r.id}">Change</button> ` + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) }], { empty: 'No order is waiting to be received.' }) +
+        { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Issued', html: r => day(r.issued_at) + sentTo(r) }, { h: 'Approved by', v: r => P[r.issued_by] || '' },
+        { h: '', html: r => `<button class="ghost sm" data-rcv="${r.id}">Receive</button> <button class="ghost sm" data-send="${r.id}" aria-label="Send ${r.id} to the vendor">Send to the vendor</button> <button class="ghost sm" data-print="${r.id}">Print</button> <button class="ghost sm" data-chg="${r.id}">Change</button> ` + (r.lined ? '' : r.blanket ? `<button class="ghost sm" data-rel="${r.id}">Release</button>` : `<button class="ghost sm" data-blk="${r.id}">Make blanket</button>`) }], { empty: 'No order is waiting to be received.' }) +
       (changes.length || rels.length ? card('Change orders and releases', table([...changes.map(c => ({ ...c, what: 'Change order', amt: c.difference, when: c.approved_at, who: c.approved_by, note: c.reason })),
           ...rels.map(r => ({ ...r, what: 'Release', amt: r.amount, when: r.released_at, who: r.released_by, note: r.description }))].sort((a, b) => (b.when > a.when) - (b.when < a.when)),
         [{ h: 'Id', k: 'id' }, { h: 'Order', k: 'po' }, { h: 'What', k: 'what' }, { h: 'Amount', num: true, v: x => (x.what === 'Change order' && +x.amt > 0 ? '+' : '') + money(x.amt, true) },
          { h: 'Why', k: 'note' }, { h: 'By', v: x => P[x.who] || '' }, { h: 'When', v: x => day(x.when) }], { search: false })) : ''));
     bind('.tabs button', 'click', (e, b) => { poTab = b.dataset.tab; pages['Purchase orders'](); });
     if (poTab === 'All orders') (await import('../report-list.js')).reportList($('#polist'), { source: 'orders', screen: 'Purchase orders', sort: { k: 'issued', desc: true }, columns: ['id', 'title', 'vendor', 'issued', 'account', 'amount', 'status'], empty: 'No orders yet.',
-      open: { id: async x => (await lines()).showLines(x.key_, () => pages['Purchase orders']()) }, actions: x => `<button class="ghost sm" data-pr="${esc(x.key_)}">Print</button>`, ready: box => box.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => printOrder(b.dataset.pr))) });
+      open: { id: async x => (await lines()).showLines(x.key_, () => pages['Purchase orders']()) }, actions: x => `<button class="ghost sm" data-pr="${esc(x.key_)}">Print</button> <button class="ghost sm" data-snd="${esc(x.key_)}" aria-label="${esc(x.key_)}: when it was sent to the vendor">Sent</button>`,
+      ready: box => { box.querySelectorAll('[data-pr]').forEach(b => b.addEventListener('click', () => printOrder(b.dataset.pr))); box.querySelectorAll('[data-snd]').forEach(b => b.addEventListener('click', () => sendOrder(b.dataset.snd))); } });
+    bind('[data-send]', 'click', (e, b) => sendOrder(b.dataset.send, R.$name(rows.find(x => x.id === b.dataset.send)?.vendor)));
     bind('[data-print]', 'click', (e, b) => printOrder(b.dataset.print));
     bind('[data-blk]', 'click', (e, b) => formDialog(`${b.dataset.blk}: make a blanket order`, [{ name: 'e', label: 'Ends', type: 'date', required: true }], 'Make blanket',
       d => act('make_blanket_po', { p_po: b.dataset.blk, p_ends: d.e }, 'It is a blanket order now'), 'The whole amount stays encumbered. The department releases against it, never past the total.'));
