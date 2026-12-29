@@ -21,8 +21,13 @@ select t_ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = 
 select t_ok(not exists (select 1 from pg_class c where c.relname in (select t from elv_global) and (has_table_privilege('authenticated', c.oid, 'insert') or has_table_privilege('authenticated', c.oid, 'update') or has_table_privilege('k12_app', c.oid, 'update'))),
             'The State''s data and the code tables outside the wall are written only by migrations');
 select t_ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
-                         where p.proname like 'elevate\_%' and (not p.prosecdef or pg_get_userbyid(p.proowner) <> 'k12_app' or not exists (select 1 from unnest(p.proconfig) x where x like 'search_path=%'))),
+                         where p.proname like 'elevate\_%' and p.proname <> 'elevate_digest_all' and (not p.prosecdef or pg_get_userbyid(p.proowner) <> 'k12_app' or not exists (select 1 from unnest(p.proconfig) x where x like 'search_path=%'))),
             'Every Elevate server function runs as k12_app, which cannot pass the wall, with its search path fixed');
+-- The one that lists the districts runs as the timer (0816): k12_app sees none. It picks a district and calls _elv_digest, which is k12_app's.
+select t_ok((select not p.prosecdef and exists (select 1 from unnest(p.proconfig) x where x like 'search_path=%') and not has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
+               from pg_proc p where p.oid = 'elevate_digest_all()'::regprocedure)
+            and (select p.prosecdef and pg_get_userbyid(p.proowner) = 'k12_app' from pg_proc p where p.oid = '_elv_digest()'::regprocedure),
+            'The weekly timer alone runs as the timer, nobody signed in can call it, and its work in each district is k12_app''s');
 select t_ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public' where (p.proname like 'elevate\_%' or p.proname like '\_elv\_%') and has_function_privilege('anon', p.oid, 'execute')),
             'Nothing in Elevate is callable without signing in');
 select t_ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public' where p.proname like '\_elv\_%' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')),
