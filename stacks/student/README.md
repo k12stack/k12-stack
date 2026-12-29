@@ -1,6 +1,6 @@
 # Student Records Stack
 
-The records a student keeps across every class and year: the student, the adults recorded against them, identity verification, who may collect them, court orders read by counsel before anything changes, confidential addresses, family invitations and what each family member may see, and a disclosure log of every read. App id `student_records`, database module `student`. Built in `0073`–`0075`, split out in `0099`, access split in `0103`. Screens in `app/pages/student-records.js`. This is where the SIS grows; attendance, discipline, fees, scheduling, immunisations, special programs, PEIMS and transcripts are not built.
+The records a student keeps across every class and year: the student, the adults recorded against them, identity verification, who may collect them, court orders read by counsel before anything changes, confidential addresses, family invitations and what each family member may see, and a disclosure log of every read. App id `student_records`, database module `student`. Built in `0073`–`0075`, split out in `0099`, access split in `0103`. Screens in `app/pages/student-records.js`. It is also the student information system (below): enrollment, attendance, scheduling, report cards and transcripts, discipline, special programs, transfers, athletics, and fees and lunch are built. Immunisations and state reporting (PEIMS) are not.
 
 ## Rules
 - Only Student Records capabilities read or change a student (`campus.students.view`, `campus.family.manage`, registered under `student_records` since `0103`), scoped by `student_campus_scope`.
@@ -14,7 +14,7 @@ The records a student keeps across every class and year: the student, the adults
 Publishes `student.guardian.verified`, `student.court_order.uploaded` and `.reviewed`, `student.family.welcomed`, `.registered` and `.restricted_invite`, and `student.rights.transferred`. Descriptions are in `docs/stack-map.md`.
 
 ## Settings
-None registered for this stack yet. Work order task 10 checks every setting a function reads.
+In Settings, under Enrollment, Attendance, Scheduling, Grades and transcripts, Discipline, Athletics, Parent portal and Student data protection; the owner is Student Services. A number that comes from law or policy is entered by the district.
 
 ## Tests
 `tests/student_records.test.sql` (moved from `core/tests/`).
@@ -27,7 +27,7 @@ None registered for this stack yet. Work order task 10 checks every setting a fu
 | Attendance | 0154 | Roll by the teacher, the official daily record, corrections with a trail, absence notes, a watch list |
 | Attendance: follow-up | 0366 | The district's counts, who reached one, what was done and what is next, letters a second person approves, the referral file nobody files for them |
 | Scheduling | 0155 | Course requests, sections, the scheduler, the conflict report, schedule changes; publishes to Teaching and Learning by event |
-| Report cards | 0156 | Grading periods, grades posted from the classroom by event, report cards, final grades, the transcript |
+| Report cards | 0156, 0781, 0784 | Grading periods, grades posted from the classroom by event with a comment for each student, report cards, final grades, the transcript, extra points for a course in the weighted average |
 | Discipline | 0157 | Referrals, encrypted narratives, decisions, parent notice, removals, the restraint log |
 | Discipline: limits | 0367, 0375 | The longest removal, limited grades, what must exist first, the office that decides, reminders. No number is built in: `student_limits` holds what a district entered and a second person confirmed. Counsel confirms on Board and Governance › Limits to confirm |
 | Special programs | 0158, 0784 | One case file for four programs, named access, deadline clocks (one step can start the next clock), the plan writer, accommodations for teachers. A plan is in force while its case is Active; a reevaluation leaves it in force |

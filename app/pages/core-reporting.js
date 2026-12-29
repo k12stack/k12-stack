@@ -29,7 +29,7 @@ const pages = {
           { h: 'Source', html: c => c.verified ? `${esc(c.source_id)} <span class="muted small">checked ${esc(day(c.verified))}</span>` : pill('Pause and confirm', 'warn') },
           { h: '', html: c => c.unready ? pill(c.unready, 'warn') : `<button class="sm" data-build="${esc(c.id)}">Build a run</button>` }]))
         : card('Collections', `<p class="pad">${pill('Pause and confirm', 'warn')} <b>Layout not loaded.</b> No state collection is loaded yet. Record layouts, code tables and
-            checks come only from the agency's own published standards (TEA's Texas Education Data Standards, source R-01), and that file has not been supplied.
+            checks come only from the agency's own published standards (TEA's Texas Education Data Standards), and that file has not been supplied.
             Nothing here is built from memory.</p>`)) +
       (show.startsWith('f=') || today.length ? card(show === 'f=warning' ? 'District checks (warn only)' : 'Would fail today', table(
           today.filter(f => !show.startsWith('f=') || f.severity === show.slice(2)), [

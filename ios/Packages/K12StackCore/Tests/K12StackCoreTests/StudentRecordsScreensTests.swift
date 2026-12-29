@@ -231,7 +231,8 @@ final class StudentRecordsScreensTests: XCTestCase {
      "periods": [{"id": "p1", "seq": 1, "name": "First nine weeks", "starts_on": "2026-08-12", "ends_on": "2026-10-10", "status": "Closed", "posted": 40},
                  {"id": "p2", "seq": 2, "name": "Second nine weeks", "starts_on": "2026-10-13", "ends_on": "2026-12-18", "status": "Open", "posted": 12}],
      "open": {"id": "p2", "name": "Second nine weeks"},
-     "my_classes": [{"id": "k1", "name": "Grade 3 Math", "students": 22, "posted": 0}],
+     "my_classes": [{"id": "k1", "name": "Grade 3 Math", "students": 22, "posted": 0, "kids": [{"id": "s1", "name": "Lopez, Mia", "grade": 91, "comment": "Works hard."}]}],
+     "weights": {"on": false, "courses": [{"id": "co1", "name": "MTH9 Algebra I", "extra": 5, "label": "Honors"}, {"id": "co2", "name": "MTH3 Math 3", "extra": 0, "label": null}]},
      "classes": [{"name": "Grade 3 Math", "campus": "Riverbend Elementary", "teacher": "Pat Doe", "students": 22, "posted": 12}],
      "failing": [{"id": "g1", "student_id": "s1", "student": "Lopez, Mia", "course": "Math 3", "teacher": "Pat Doe", "grade": 64.5}],
      "last_period": "Second nine weeks", "changes": [],
@@ -254,6 +255,14 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(post?.call, .post_class_grades)
         XCTAssertEqual(post?.args["p_class"]?.string, "k1")
         XCTAssertEqual(post?.args["p_period"]?.string, "p2")
+        XCTAssertEqual(post?.args["p_comments"]?["s1"]?.string, "", "A comment that was cleared is sent empty, so it comes off")
+        let said = StudentRecordsScreens.postForm(g.myClasses[0], g).flatMap { call($0, ["s1": "Reads aloud with care."]) }
+        XCTAssertEqual(said?.args["p_comments"]?["s1"]?.string, "Reads aloud with care.")
+        XCTAssertEqual(StudentRecordsScreens.postForm(g.myClasses[0], g)?.fields[0].value, "Works hard.")
+        XCTAssertEqual(g.weights?.weighted.map(\.name), ["MTH9 Algebra I"])
+        let weight = g.weights.flatMap { call(StudentRecordsScreens.courseWeightForm($0), ["course": "co1", "extra": "5", "label": "Honors"]) }
+        XCTAssertEqual(weight?.call, .set_course_weight)
+        XCTAssertEqual(weight?.args["p_extra"]?.number, 5)
         XCTAssertEqual(StudentRecordsScreens.postForm(g.myClasses[0], g)?.done(json(#"{"allowed": true, "posted": 20, "ungraded": 2}"#)),
                        "20 posted, 2 with no grade yet.")
         let close = StudentRecordsScreens.periodForm(g.periods[1])

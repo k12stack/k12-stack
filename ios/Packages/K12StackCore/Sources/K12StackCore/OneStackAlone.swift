@@ -10,6 +10,7 @@ extension StudentRecordsScreens {
             public var id: String
             public var name: String
             public var grade: Double?
+            public var comment: String? = nil
         }
 
         public var id: String
@@ -24,9 +25,14 @@ extension StudentRecordsScreens {
             name = StudentRecordsScreens.text(json["name"]) ?? "Class"
             teacher = StudentRecordsScreens.text(json["teacher"]) ?? ""
             posted = StudentRecordsScreens.int(json["posted"])
-            students = StudentRecordsScreens.rows(json["students"]).compactMap { s in
+            students = EnterClass.students(json["students"])
+        }
+
+        static func students(_ json: JSONValue?) -> [Student] {
+            StudentRecordsScreens.rows(json).compactMap { s in
                 guard let id = StudentRecordsScreens.id(s["id"]) else { return nil }
-                return Student(id: id, name: StudentRecordsScreens.text(s["name"]) ?? "", grade: StudentRecordsScreens.number(s["grade"]))
+                return Student(id: id, name: StudentRecordsScreens.text(s["name"]) ?? "", grade: StudentRecordsScreens.number(s["grade"]),
+                               comment: StudentRecordsScreens.text(s["comment"]))
             }
         }
 
@@ -47,6 +53,49 @@ extension StudentRecordsScreens {
                         return [Step(.enter_class_grades, .object(["p_class": str(c.id), "p_period": str(open), "p_grades": .object(grades)]))]
                     },
                     done: { reply in "\(int(reply["posted"])) saved." })
+    }
+
+    /// Extra points a course adds in the weighted average (set_course_weight), from the district's own grading policy.
+    public struct CourseWeights: Sendable, Equatable {
+        public struct Course: Sendable, Equatable, Identifiable {
+            public var id: String
+            public var name: String
+            public var extra: Double
+            public var label: String?
+        }
+
+        public var on: Bool
+        public var courses: [Course]
+
+        init?(json: JSONValue) {
+            guard !json.isNull else { return nil }
+            on = StudentRecordsScreens.flag(json["on"])
+            courses = StudentRecordsScreens.rows(json["courses"]).compactMap { c in
+                guard let id = StudentRecordsScreens.id(c["id"]) else { return nil }
+                return Course(id: id, name: StudentRecordsScreens.text(c["name"]) ?? "", extra: StudentRecordsScreens.number(c["extra"]) ?? 0,
+                              label: StudentRecordsScreens.text(c["label"]))
+            }
+        }
+
+        public var weighted: [Course] { courses.filter { $0.extra > 0 } }
+        public var words: String {
+            on ? "Transcripts show a weighted average with these points added."
+                : "The weighted average is off, so these change nothing yet. It is turned on in Settings › Grades and transcripts."
+        }
+    }
+
+    public static func courseWeightForm(_ w: CourseWeights) -> Form {
+        Form("Set a course's extra points", intro: "From the district's own grading policy.",
+             fields: [Field("course", "Course", .choice(w.courses.map { Option($0.id, $0.name) }), required: true),
+                      Field("extra", "Extra points", .number, required: true, help: "Added to the course's final grade in the weighted average. Enter 0 to take a weight off."),
+                      Field("label", "Why", help: "Such as Honors.")],
+             submit: "Save",
+             steps: { v in
+                 let extra = decimal(v, "extra")
+                 guard !extra.isNull else { return nil }
+                 return [Step(.set_course_weight, .object(["p_course": opt(v, "course"), "p_extra": extra, "p_label": opt(v, "label")]))]
+             },
+             done: { _ in "Saved." })
     }
 
     public static func enterOneGradeForm(_ g: GradesScreen) -> Form? {

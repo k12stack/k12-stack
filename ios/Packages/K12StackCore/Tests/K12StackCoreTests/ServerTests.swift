@@ -217,7 +217,7 @@ final class ServerTests: XCTestCase {
             "decide_eligibility", "fork_curriculum_item", "use_curriculum_item", "submit_curriculum_item", "decide_curriculum_item", "finish_development_request",
             "respond_supplemental_agreement", "save_curriculum_item", "request_material_development", "offer_supplemental_agreement", "record_materials_certification", "decide_material_review",
             "complete_material_review", "record_review_petition", "decide_lti_scores", "add_lti_link", "remove_lti_link", "lti_begin_launch",
-            "oneroster_import", "add_plan_item", "add_program_event", "add_transfer_credit", "attendance_overview", "attendance_roll",
+            "oneroster_import", "set_course_weight", "add_plan_item", "add_program_event", "add_transfer_credit", "attendance_overview", "attendance_roll",
             "backfill_enrollments", "build_school_calendar", "change_posted_grade", "change_schedule", "check_registration_document", "close_incident",
             "complete_records_request", "confirm_sis_access", "correct_attendance", "decide_absence_note", "decide_registration", "discipline_overview",
             "enrollment_overview", "family_registration_status", "finalize_plan", "finalize_year_grades", "grades_overview", "incident_detail",

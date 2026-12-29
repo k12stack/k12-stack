@@ -1,8 +1,8 @@
 // Student Records Stack (app id `student_records`, module `student`; its own stack in 0099, default chief the CAO).
 // Students, families and custody -- the records a student keeps across every class and every year, which is why
-// they are not inside the LMS. This is where the SIS grows: attendance, discipline, fees, scheduling, immunisations,
-// special programs, PEIMS and transcripts are not built. The parent-rights engine (0073) already defines portal
-// areas for several of them and only grades has data behind it, in Teaching and Learning.
+// they are not inside the LMS. This is the student information system: enrollment, attendance, scheduling, report cards and
+// transcripts, discipline and special programs are in sis.js; transfers, athletics, fees and lunch, and check-out have files of
+// their own. Immunisations and state reporting (PEIMS) are not built.
 import { $, main, esc, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, closeDialog, openDialog, problem } from '../ui.js';
 import { unlessRefused } from '../parts.js';
 import { reveal } from './sis.js';
@@ -33,7 +33,7 @@ async function studentsPage() {
           `${esc(x.name || 'someone')}${x.is_primary ? ' ' + pill('Primary') : ''}${x.pickup ? '' : ' ' + pill('No pickup', 'warn')}
            <span class="small muted">${esc(x.phone || '')}</span> ${x.phone ? `<a href="#" class="small" data-rv="guardians|phone|${x.guardian}|phone number">Show</a>` : ''}`).join('<br>') || '<span class="muted">None recorded</span>' },
       { h: 'Portal', html: s => link('families', 'Families') }],
-      { empty: 'No students loaded yet. Bring them in from Import, or the SIS once it is connected.' }));
+      { empty: 'No students yet. Add one under Enrollment, or load your list on Import.' }));
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, r, l] = a.dataset.rv.split('|'); reveal(t, c, r, l); });
 }
 

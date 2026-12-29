@@ -929,6 +929,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_school_year
     case schedule_overview
     case set_case_team
+    case set_course_weight
     case set_grading_period_status
     case set_school_day
     case set_school_year_status

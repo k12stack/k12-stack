@@ -1106,6 +1106,8 @@ public enum StudentRecordsScreens {
         public var posted: Int
         public var teacher: String?
         public var campus: String?
+        /// The class list during the open period, with each comment already written.
+        public var kids: [EnterClass.Student] = []
         public var postedWords: String {
             posted >= students && students > 0 ? "All posted" : posted > 0 ? "\(posted) of \(students) posted" : "Not posted"
         }
@@ -1145,10 +1147,12 @@ public enum StudentRecordsScreens {
         public var courses: [Option]
         /// Each student by the district's own number, which enter_period_grade takes.
         public var studentNumbers: [Option]
+        /// Each course's extra points in the weighted average, for whoever sets them.
+        public var weights: CourseWeights?
 
         public static func == (a: GradesScreen, b: GradesScreen) -> Bool {
             a.periods == b.periods && a.myClasses == b.myClasses && a.failing == b.failing && a.openID == b.openID && a.canManage == b.canManage
-                && a.toEnter == b.toEnter
+                && a.toEnter == b.toEnter && a.weights == b.weights
         }
 
         public init(json: JSONValue) {
@@ -1169,7 +1173,8 @@ public enum StudentRecordsScreens {
             myClasses = StudentRecordsScreens.rows(json["my_classes"]).compactMap { c in
                 guard let id = StudentRecordsScreens.id(c["id"]) else { return nil }
                 return GradeClass(id: id, name: StudentRecordsScreens.text(c["name"]) ?? "Class", students: StudentRecordsScreens.int(c["students"]),
-                                  posted: StudentRecordsScreens.int(c["posted"]), teacher: nil, campus: nil)
+                                  posted: StudentRecordsScreens.int(c["posted"]), teacher: nil, campus: nil,
+                                  kids: EnterClass.students(c["kids"]))
             }
             classes = StudentRecordsScreens.rows(json["classes"]).enumerated().map { n, c in
                 GradeClass(id: "\(n)", name: StudentRecordsScreens.text(c["name"]) ?? "Class", students: StudentRecordsScreens.int(c["students"]),
@@ -1202,6 +1207,7 @@ public enum StudentRecordsScreens {
             gradebook = json["gradebook"]?.bool ?? true
             toEnter = StudentRecordsScreens.rows(json["to_enter"]).compactMap(EnterClass.init(json:))
             courses = StudentRecordsScreens.picks(json["courses"])
+            weights = json["weights"].flatMap(CourseWeights.init(json:))
             studentNumbers = StudentRecordsScreens.rows(json["students"]).compactMap { s in
                 StudentRecordsScreens.text(s["number"]).map { Option($0, StudentRecordsScreens.text(s["name"]) ?? $0) }
             }
@@ -1230,9 +1236,17 @@ public enum StudentRecordsScreens {
     public static func postForm(_ c: GradeClass, _ g: GradesScreen) -> Form? {
         guard let open = g.openID else { return nil }
         return Form(c.posted > 0 ? "Post again: \(c.name)" : "Post grades: \(c.name)",
-                    intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes.",
+                    intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes. A comment is up to you: families read it on the report card.",
+                    fields: c.kids.map { s in
+                        Field(s.id, s.name + (s.grade.map { ", posted \(figure($0))" } ?? ""), .longText, value: s.comment ?? "")
+                    },
                     submit: c.posted > 0 ? "Post again" : "Post grades",
-                    steps: one(.post_class_grades, ["p_class": str(c.id), "p_period": str(open)]),
+                    steps: { v in
+                        // every comment is sent as it stands, so one that is cleared comes off the report card
+                        var comments: [String: JSONValue] = [:]
+                        for s in c.kids { comments[s.id] = .string(answer(v, s.id) ?? "") }
+                        return [Step(.post_class_grades, .object(["p_class": str(c.id), "p_period": str(open), "p_comments": .object(comments)]))]
+                    },
                     done: { reply in
                         let ungraded = int(reply["ungraded"])
                         return "\(int(reply["posted"])) posted" + (ungraded > 0 ? ", \(ungraded) with no grade yet." : ".")

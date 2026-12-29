@@ -520,7 +520,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_cash_year`
 - `set_child_picture`
 - `set_child_voice`
-- `set_course_weight`
 - `set_district_jurisdiction`
 - `set_district_test_category`
 - `set_forecast_assumption`

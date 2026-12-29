@@ -260,7 +260,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS safeguards: mask the students import and the family portal's own reads the same way (they go through server functions today, but are not in `sis_fields`).
 - SIS: state reporting feeds (PEIMS/TEDS attendance, enrollment, discipline, special programs) through the Core reporting service, once R-01 and S-01 are supplied. Nothing is registered as a report feed yet.
 - SIS: transfers from other districts, yearly renewal, transfers a law requires, and what a move means for sports (0374; counsel first).
-- SIS: a family asks for a transfer from the iPhone app. The app has no family sign-in; families use the portal on the website.
 - SIS: TREx transfer file for records requests (S-02) and the Academic Achievement Record transcript format (S-03).
 - SIS: classify SIS tables by records series (`classify_record`) once the knowledge base maps student records series; legal-hold guards are on, retention is not.
 - SIS: family portal views for the schedule and for a special programs plan (needs a parent-rights portal area for each; 0073 has none).
@@ -269,7 +268,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - SIS: hearings, appeals, alternative placement and expulsion; the review for a student with a disability before a long removal (Tex. Educ. Code ch. 37).
 - SIS: a suspension marks the student's attendance.
 - SIS: a teacher's "Post grades" and "Take roll" buttons inside Teaching and Learning's own class page; today both are on Student Records screens.
-- SIS: fees, immunisations and health records (a nurse's screen); not in this work order.
+- SIS: immunisations and health records (a nurse's screen); not in this work order. Fees are built (0552).
+- SIS: the student lists behind Enrollment, Scheduling, Report cards, Discipline and Special programs still send every enrolled student to the form (typed into on the website, 0604); a search on the server would send a few. It touches seven readers and as many iPhone forms.
 - SIS: counsel on a parent's refusal in special programs: 0784 reads a refusal while a reevaluation waits as ending the reevaluation, and any other on an active case as consent withdrawn. When a case closes, the bus office still ends what it recorded for the ride by hand.
 - SIS: goal progress reports to parents on the report card cycle, and a signature captured in the family portal rather than recorded by staff.
 - SIS: import kinds for grading periods and program deadline clocks (migration from an old SIS). Earlier enrollments, grades and absences: 0407; the master schedule and course requests: 0408.

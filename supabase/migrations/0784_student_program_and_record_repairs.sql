@@ -9,7 +9,10 @@
 --   * A clock whose first and last step are the same (a yearly review, a reevaluation) never showed: the step was read as its own
 --     end. Now it starts the next one. A refused consent ends the clocks its request started.
 --   * Of two progress notes on one day, the later one shows.
--- One nullable column and functions: no table, no timed job. Checks: stacks/student/tests/program_plans_in_force.test.sql.
+-- Student records (0156): a teacher writes a report card comment for each student when posting, and Student Services sets a course's
+-- extra weight. The server took both and no screen sent them; the reader now hands the screen the names, comments and courses.
+-- One nullable column and functions: no table, no timed job. Checks: stacks/student/tests/program_plans_in_force.test.sql and
+-- report_card_comments.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
 begin
@@ -66,5 +69,27 @@ update program_cases c set status = 'Active', closed_on = null
   from program_plans p
  where p."case" = c.id and p.status = 'Final' and c.status in ('Consent', 'Evaluation', 'Eligibility', 'Plan')
    and not exists (select 1 from program_events e where e."case" = c.id and e.kind in ('exit', 'not_eligible', 'consent_refused') and e.entered_at >= coalesce(p.finalized_at, '-infinity'));
+
+-- ------------------------------------------------------------------ report cards
+do $do$ begin
+  -- a comment sent empty is taken off; one not sent stays as it was
+  perform pg_temp.swap('student_on_grades_posted(bigint)', $x$comment = coalesce(excluded.comment, posted_grades.comment)$x$,
+    $x$comment = case when x ->> 'comment' is null then posted_grades.comment else excluded.comment end$x$);
+  perform pg_temp.swap('grades_overview()', $x$                    'posted', (select count(*) from posted_grades x, cur where x.period = cur.id and x.course = c.course and x.class_name = c.name)) order by c.name), '[]')
+                    from classes c where c.status = 'active' and c.id in (select _classes_of())),$x$,
+    $x$                    'posted', (select count(*) from posted_grades x, cur where x.period = cur.id and x.course = c.course and x.class_name = c.name),
+                    -- who a comment can be written for: the class list during the open period
+                    'kids', (select coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', st.last_name || ', ' || st.first_name, 'grade', x.grade, 'comment', x.comment) order by st.last_name, st.first_name), '[]')
+                               from cur join class_enrollments e on e.class = c.id and e.starts_on <= cur.ends_on and (e.ends_on is null or e.ends_on >= cur.starts_on)
+                               join students st on st.id = e.student left join posted_grades x on x.student = st.id and x.period = cur.id and x.course = c.course)) order by c.name), '[]')
+                    from classes c where c.status = 'active' and c.id in (select _classes_of())),
+    'weights', case when has_capability(me.p, 'sis.calendar.manage') then jsonb_build_object('on', coalesce((_setting('sis_gpa_weighted') #>> '{}')::boolean, false),
+      'courses', (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'name', k.code || ' ' || k.title, 'extra', coalesce(w.extra_points, 0), 'label', w.label) order by k.title), '[]')
+                    from courses k left join course_weights w on w.course = k.id where k.active or w.extra_points > 0)) end,$x$);
+  perform pg_temp.swap('set_course_weight(uuid,numeric,text)', $x$  insert into course_weights$x$,
+    $x$  if not exists (select 1 from courses where id = p_course) then return jsonb_build_object('allowed', false, 'reason', 'Pick a course.'); end if;
+  if p_extra < 0 or p_extra >= 100 then return jsonb_build_object('allowed', false, 'reason', 'Extra points are 0 or more, and under 100. Enter 0 to take a weight off.'); end if;
+  insert into course_weights$x$);
+end $do$;
 
 select _hand_functions_to_app();
