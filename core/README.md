@@ -14,7 +14,7 @@ Build step 2 put the server side of Core in `supabase/migrations/0002_core_servi
 | Signatures (`0204`, docs/design/signatures.md) | `signature_envelope_save`, `signature_recipients_save`, `signature_fields_save`, `signature_send`, `signature_void`; signers `public_signature_*` | A signature, not an approval: a person puts their name to a document. Signers need no account; each proves who they are as the sender chose (sign-in, emailed code, access code, the link) and agrees to sign electronically first (Tex. Bus. & Com. Code 322.005). Every step is in a per-envelope hash chain. The sealed copy with its certificate is filed once in `documents` and checkable by anyone on the Verify page. |
 | Audit | `verify_audit_chain` | The log is append-only and hash-chained (time-zone safe). Verification finds the exact row that was altered. |
 
-Settings come from validated policy: `settings.board_threshold` (default $50,000, TEC 44.031 and CH(LOCAL)) changes only by the CFO with a board action reference.
+Settings come from validated policy: `settings.board_threshold` (default $50,000) is the district's own limit under CH(LOCAL), and changes only by the CFO with a board action reference. `settings.competitive_threshold` ($100,000 over 12 months) is the State's, Tex. Educ. Code § 44.031(a), and nobody in the district changes it (0085).
 
 Tables have no insert or update policies. All writes go through the functions above, and signed-out visitors can't call them.
 

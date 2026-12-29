@@ -69,7 +69,7 @@ const pages = {
         <li>${o.social_security === 'unknown' ? pill('Not set', 'warn') : pill('Set', 'ok')} Whether the district takes part in Social Security (a CFO setting).</li>
         <li>${o.cutover?.signed_at ? pill('Signed', 'ok') + ' on run ' + esc(o.cutover.run) : pill('Not signed', 'warn')} The switch-over: a parallel run with no differences from the old system.${o.cutover?.signed_at ? '' : ' <button class="sm" id="cosign">Sign the switch-over</button>'}</li>
         <li>${o.demo ? pill('Demo', '') + ' Releases run here on made-up data only.' : o.release_enabled ? pill('On', 'ok') + ' Real releases are on.' : pill('Off', 'warn') + ' Real releases are off (decision 0003). The chief over Payroll turns them on after the switch-over.'}</li>
-        <li>Pay goes by deposit once a person's bank account is verified, and by numbered check until then: ${go('bank-and-tax-files', 'Bank and tax files')}. Withholding orders are recorded, not deducted (P-06).</li></ul>`) +
+        <li>Pay goes by deposit once a person's bank account is verified, and by numbered check until then: ${go('bank-and-tax-files', 'Bank and tax files')}. Withholding orders are recorded, not deducted.</li></ul>`) +
       card('Where the rates come from', table(src, [{ h: 'Rate', v: s => `${KIND[s.kind] || s.kind}, ${s.covers}` },
         { h: 'Source', html: s => `${esc(s.publisher)}: ${link(s)}` },
         { h: 'In effect', v: s => s.status === 'published' ? `${day(s.effective_from)}${s.effective_to ? ` to ${day(s.effective_to)}` : ' on'}` : '' },
@@ -130,7 +130,7 @@ const pages = {
       soft(sel('deduction_codes', 'code,name,side,annual_limit,reduces_federal,reduces_trs'), []), soft(rpc('payroll_people_files'), null)]);
     const hr = !sent?.here;   // people and pay come from HR's events, or from the People and pay sheet when Human Resource is off (0524)
     const flag = v => v == null ? pill('Pause and confirm', 'warn') : v ? 'Yes' : 'No';
-    main().innerHTML = head('Payroll setup', 'Pay groups, codes and who is paid. A code\'s tax and TRS meaning is set only from P-01 and P-03.',
+    main().innerHTML = head('Payroll setup', 'Pay groups, codes and who is paid. A code\'s tax and TRS meaning is set only from the IRS and TRS rules.',
       '<button class="primary" id="grp">New pay group</button> <button id="ded">New deduction code</button>') +
       ((sent?.files || []).length ? card('People and pay waiting for a second person', table(sent.files, [
         { h: 'File', html: f => `<b>${esc(f.filename || 'People and pay')}</b><div class="small muted">Sent by ${esc(f.by || '')}, ${esc(day(f.when))}</div>` },
@@ -162,7 +162,7 @@ const pages = {
       { name: 'side', label: 'Paid by', type: 'select', options: [{ value: 'employee', label: 'The employee' }, { value: 'employer', label: 'The district' }] },
       { name: 'limit', label: 'Yearly limit (optional)', type: 'number' }, { name: 'payee', label: 'Paid to (vendor number, optional)' }], 'Save',
       f => act('save_deduction_code', { p_code: f.code, p_name: f.name, p_side: f.side, p_annual_limit: f.limit ? +f.limit : null, p_payee_key: f.payee || null }, 'Saved'),
-      'Whether it reduces taxable or TRS wages is left unset until P-01 and P-03 are supplied.'));
+      'Whether it reduces taxable or TRS wages is left unset until K12 Stack has read the IRS and TRS rules for it.'));
     const { paged } = await import('../paged.js');
     const assign = id => formDialog('Assign a pay group', [{ name: 'g', label: 'Pay group', type: 'select', options: groups.map(g => ({ value: g.id, label: g.name })) }], 'Assign',
       f => act('assign_pay_group', { p_person: id, p_group: f.g }, 'Assigned'));
@@ -188,7 +188,7 @@ const pages = {
                 ['Orders on file', ord.length ? ord.map(o => `${esc(o.kind)} to ${esc(o.payee)}`).join('<br>') : 'None you can see']],
         rec: { verdict: 'Payroll\'s part of this person', tone: 'ok', summary: hr ? 'Pay rates, hours and unpaid days come from HR and can\'t be changed here. You can\'t change your own.' : 'Pay and hours come from the sheets you load. To change someone\'s pay, send a new row; a second person approves it. You can\'t change your own.' },
         options: [
-          { label: 'TRS member', what: 'Records that this person is a TRS member, so the member and district contributions are figured. Who must be a member comes only from P-03.', run: trs(true) },
+          { label: 'TRS member', what: 'Records that this person is a TRS member, so the member and district contributions are figured. Who must be a member comes only from TRS\'s own rules.', run: trs(true) },
           { label: 'Not a TRS member', what: 'Records that no TRS contribution is taken for this person.', run: trs(false) },
           { label: 'Add a deduction', what: 'A fixed amount or a percent of gross pay, each check, from a start date.', run: () => formDialog(`Add a deduction for ${P[id] || p.employee_id}`,
               [{ name: 'code', label: 'Deduction code', type: 'select', options: ded.map(d => ({ value: d.code, label: `${d.code}: ${d.name}` })) },
@@ -204,13 +204,13 @@ const pages = {
               f => act('enter_election_for', { p_person: id, p_kind: 'deposit', p_effective: f.effective, p_data: { bank_name: f.bank, last4: f.last4 } }, 'Saved'),
               'Never type the whole account number here.') }
             : { label: 'Bank, Social Security and address', what: 'What direct deposit, the W-2 and TRS need. One person enters a number, another verifies it, and no one can look it up again.', run: async () => (await import('../numbers.js')).numbersDialog('person', id, p.name) },
-          { label: 'Record a withholding order', what: 'Recorded, not deducted. While an order is in effect, every run that pays this person says Pause and confirm until P-06 is supplied.', run: () => formDialog(`Withholding order for ${P[id] || p.employee_id}`,
+          { label: 'Record a withholding order', what: 'Recorded, not deducted. While an order is in effect, every run that pays this person says Pause and confirm.', run: () => formDialog(`Withholding order for ${P[id] || p.employee_id}`,
               [{ name: 'kind', label: 'Kind of order', required: true, placeholder: 'Child support' }, { name: 'payee', label: 'Paid to', required: true },
                { name: 'amount', label: 'Amount each check', type: 'number', step: '0.01', min: 0 }, { name: 'percent', label: 'Or percent', type: 'number', step: '0.01', min: 0 },
                { name: 'starts', label: 'Starts', type: 'date', required: true, value: today }, { name: 'ends', label: 'Ends (optional)', type: 'date' }], 'Record',
               f => act('record_withholding_order', { p_person: id, p_kind: f.kind, p_amount: f.amount ? +f.amount : null, p_percent: f.percent ? +f.percent / 100 : null, p_payee: f.payee, p_starts: f.starts, p_ends: f.ends || null },
-                       'Recorded. Not deducted: its limits and priority come only from P-06.'),
-              'UNVERIFIED — LEGAL REVIEW REQUIRED. Its limits and priority come only from P-06, which is not supplied. Only Managers in Payroll read orders.') }] }); };
+                       'Recorded. Not deducted: its limits and priority have not been read from the law yet.'),
+              'UNVERIFIED — LEGAL REVIEW REQUIRED. K12 Stack has not read the law on its limits and priority yet. Only Managers in Payroll read orders.') }] }); };
   },
 };
 

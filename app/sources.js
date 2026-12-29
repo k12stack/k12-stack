@@ -11,8 +11,6 @@ export const SOURCES = {
     text: 'A payment is overdue on the 31st day after the later of delivery, completion or the invoice; on the 46th day for a political subdivision whose governing body meets once a month or less often.' },
   tax151309: { kind: 'Law', cite: 'Tex. Tax Code § 151.309', verified: '2026-11-29',
     text: 'Items sold to a political subdivision of this state, which includes a school district, are exempt from sales tax.' },
-  lgc176: { kind: 'Law', cite: 'Tex. Local Gov\'t Code ch. 176', verified: null,
-    text: 'Vendors file a conflict of interest questionnaire (Form CIQ) in the circumstances the chapter describes.' },
   // The edition is named in every FASRG citation. Version 20 is the adopted version: 19 Tex. Admin. Code
   // § 109.41 (SBOE) and § 109.5001 (commissioner, amended eff. June 21, 2026, 51 TexReg 3900) adopt it by
   // reference. TEA's FASRG landing page still says in places that Version 19 is adopted; that page is stale.
@@ -52,14 +50,14 @@ export const SOURCES = {
   fasrgOrganization: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1 FAR Appendices, organization codes', verified: null,
     text: 'The state-defined organization codes. The organization code is checked for three digits and nothing more. Campus numbers are the district\'s own.' },
   // Read from the supplied files (docs/knowledge-base/business-finance-sources/FASRG-20/SOURCE.md has the pages).
-  // BF-11 (0117): the law behind the vendor file has not been read. Each is shown as Pause and confirm.
-  lgc176: { kind: 'Statute', cite: 'Tex. Local Gov\'t Code ch. 176 (conflict of interest disclosure)', verified: null,
-    text: 'Which vendors must file a conflict of interest disclosure, and when, has not been checked against the statute.' },
-  gc2252908: { kind: 'Statute', cite: 'Tex. Gov\'t Code § 2252.908 (certificate of interested parties)', verified: null,
-    text: 'Which contracts need a certificate of interested parties has not been checked against the statute.' },
+  // The law behind the vendor file. Both were read for contract review (0311) on the day given, and this is its wording.
+  lgc176: { kind: 'Statute', cite: 'Tex. Local Gov\'t Code ch. 176 (conflict of interest disclosure)', verified: '2026-12-22', file: 'docs/knowledge-base/contract-review/law-notes.md',
+    text: 'A vendor with one of the relationships the law lists (a family tie, a business tie or gifts) files a conflict of interest questionnaire. A vendor with none files nothing.', note: 'Section 176.006.' },
+  gc2252908: { kind: 'Statute', cite: 'Tex. Gov\'t Code § 2252.908 (certificate of interested parties)', verified: '2026-12-22', file: 'docs/knowledge-base/contract-review/law-notes.md',
+    text: 'When the board must vote before the contract is signed, or it is worth $1 million or more, the vendor gives a certificate of interested parties (Form 1295) with the signed contract.', note: 'It also applies to services that would need a person to register as a lobbyist. A publicly traded company does not file one.' },
   irsW9: { kind: 'Federal guidance', cite: 'IRS Form W-9 and its instructions', verified: null,
     text: 'What a W-9 must carry, and when one is needed, has not been checked against the current instructions.' },
-  irs1099: { kind: 'Federal guidance', cite: 'IRS instructions for information returns (V-14 in the source pack, not yet supplied)', verified: null,
+  irs1099: { kind: 'Federal guidance', cite: 'IRS instructions for information returns', verified: null,
     text: 'Which vendors and payments are reportable, and the form, box and threshold, have not been checked: UNVERIFIED — LEGAL REVIEW REQUIRED.' },
   fasrgStatements: { kind: 'Standard', cite: 'TEA FASRG Version 20, Module 1, 1.5.1.3 Required Components of the AFR', verified: '2026-12-01', file: 'docs/knowledge-base/business-finance-sources/FASRG-20/SOURCE.md',
     text: 'The governmental fund statements in the annual financial report are exhibit C-1, Balance Sheet, and C-2, Statement of Revenues, Expenditures, and Changes in Fund Balances. G-1 is the Budgetary Comparison Schedule for the general fund.',
@@ -101,7 +99,7 @@ export const SOURCES = {
     text: 'Notice of when and where bids or proposals will be received and opened is published in the county of the central office once a week for at least two weeks before the deadline.' },
   tec440411: { kind: 'Statute', cite: 'Tex. Educ. Code § 44.0411', verified: '2026-12-02', file: 'docs/knowledge-base/business-finance-sources/TEC-44/SOURCE.md',
     text: 'The district may approve change orders, and may give an administrator general authority to do so. The price goes up only with money approved from what is available. A contract of $1 million or more cannot be raised by more than 25 percent.' },
-  cfr200: { kind: 'Federal regulation', cite: '2 C.F.R. part 200 (source V-12, not supplied)', verified: null,
+  cfr200: { kind: 'Federal regulation', cite: '2 C.F.R. part 200', verified: null,
     text: 'The federal micro-purchase and simplified acquisition figures have not been read: UNVERIFIED — LEGAL REVIEW REQUIRED. The district enters them in Settings with their source.' },
   budgetAmend: { kind: 'Law', cite: 'Tex. Educ. Code § 44.006 and FASRG budget amendment rules', verified: null,
     text: 'Whether the board must approve a transfer that moves budget from one function to another.' },

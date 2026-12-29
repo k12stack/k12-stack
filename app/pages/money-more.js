@@ -60,7 +60,7 @@ const pages = {
     const pick = accts.map(a => ({ value: a.id, label: `${a.id} ${a.name}` }));
     main().innerHTML = head('Activity funds', 'Campus sub-accounts. Cash is counted by two people before it is receipted; spending is approved by someone other than the person asking, and paid as an invoice in a payment run. Bookkeepers see only their campus.',
         '<button class="ghost" id="count">Count cash</button> <button class="ghost" id="chk">Record a check</button> <button class="primary" id="spend">Ask to spend</button>') +
-      `<p class="pad muted small">${pill('Unverified', 'warn')} The FASRG activity fund section has not been supplied, so this screen supplies no fund code: each sub-account sits in an account from the district's own chart. Have the auditor confirm the fund treatment.</p>` +
+      `<p class="pad muted small">${pill('Unverified', 'warn')} K12 Stack has not checked these rules against the State's accounting guide (FASRG Version 20), so this screen gives no fund code: each sub-account sits in an account from the district's own chart. Have the auditor confirm the fund treatment.</p>` +
       table(accts, [{ h: 'Sub-account', html: a => `<b>${esc(a.id)}</b> ${esc(a.name)}<div class="muted small">${esc(R.$name(a.campus))} · ${esc(R.$key(a.gl_account))}</div>` },
         { h: 'Sponsor', v: a => P[a.sponsor] || '' }, { h: 'Balance', num: true, v: a => money(bal(a.id), true) },
         { h: '', html: a => `<button class="ghost sm" data-st="${esc(a.id)}">Statement</button>` }], { empty: 'No sub-accounts yet. Finance opens them.' }) +
@@ -124,7 +124,7 @@ const pages = {
       card('Reports', table(reps, [{ h: 'Period', v: r => `${day(r.period_start)} to ${day(r.period_end)}` }, { h: '', html: r => status(r.status) },
         { h: 'Signed by', v: r => sigs.filter(s => s.report === r.id).map(s => P[s.person]).join(', ') },
         { h: '', html: r => `<button class="ghost sm" data-view="${esc(r.id)}">Open</button>` }], { search: false, empty: 'No reports yet.' }) +
-        `<p class="pad muted small">${pill('Unverified', 'warn')} The report's required contents come from the PFIA specification the owner supplied on 2026-12-03, not from the statute, which has not been supplied. Have counsel confirm them.</p>`) +
+        `<p class="pad muted small">${pill('Unverified', 'warn')} What the report has to contain has not been checked by K12 Stack against the Public Funds Investment Act (Gov't Code ch. 2256). Have counsel confirm it.</p>`) +
       card('Officers and counterparties', `<p class="pad small">${offs.map(o => `${esc(P[o.person] || '')}: from ${day(o.starts)}${o.ends ? ` to ${day(o.ends)}` : ''} (${esc(o.board_action)})${o.delegated_limit ? `, up to ${money(o.delegated_limit)}` : ''}`).join('<br>') || 'No investment officers designated.'}</p>` +
         table(cps, [{ h: 'Counterparty', html: c => `<b>${esc(c.id)}</b> ${esc(c.name)}<div class="muted small">${esc(c.kind)}</div>` }, { h: 'Approved', v: c => c.approved_on ? `${day(c.approved_on)} (${c.approved_action})` : 'Not approved' },
           { h: 'Until', html: c => c.expires_on ? (c.expires_on < today ? pill('Expired', 'bad') : day(c.expires_on)) : '' }, { h: 'Acknowledgment', html: c => c.acknowledgment ? pill('On file') : pill('Missing', 'warn') }], { search: false }) +

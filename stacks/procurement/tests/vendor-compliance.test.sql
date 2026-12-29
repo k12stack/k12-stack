@@ -22,8 +22,8 @@ select t_ok((select count(*) from vendor_compliance where vendor = :'coastal' an
 select t_ok((select count(*) from vendor_compliance_gaps(:'coastal')) = 2
         and (select bool_and(sentence like '%not on file%') from vendor_compliance_gaps(:'coastal')),
   'The two items that are not on file are still listed, so a person can see them');
-select t_ok((select bool_and(basis like '%Pause and confirm%') from vendor_compliance_gaps(:'coastal') where kind in ('conflict_disclosure', 'interested_parties')),
-  'The legal items say the law behind them has not been checked');
+select t_ok((select bool_and(basis like '%§ 2252.908, checked%' or basis like '%§ 176.006, checked%') from vendor_compliance_gaps(:'coastal') where kind in ('conflict_disclosure', 'interested_parties')),
+  'The legal items cite the section that was checked (0311, 0783)');
 
 -- ===== Recording an item =====
 select set_config('request.jwt.claim.sub', :'TOM', false);

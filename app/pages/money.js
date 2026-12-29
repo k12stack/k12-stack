@@ -66,13 +66,14 @@ const pages = {
     const isCap = i => i.category === CAPITAL, notCap = i => !isCap(i);
     const apOpen = inv.filter(i => AP_OPEN.includes(i.status));
     const ready = inv.filter(i => i.status === 'Ready to pay');
+    const ending = contracts.filter(c => c.state === 'Ends within 90 days');   // one that already ended is on the Contracts screen, not here
     const pending = reqs.filter(r => r.status === 'Pending approval'), stopped = reqs.filter(r => /Stopped|Held/.test(r.status));
     main().innerHTML = head('Business and Finance overview', `Fiscal year ${fy() - 1}–${String(fy()).slice(2)} (${fyMonths()}). Purchasing (Purchasing department) and the operating budget, payables and cash going out (Accounts Payable).`) +
       setupCard(sc) + needsMe(mine || [], chief) +
       kpis([{ label: 'Requisitions waiting for approval', value: link('requisitions', pending.length), sub: money(sum(pending)), tone: pending.length ? 'warn' : '' },
             { label: 'Stopped or held by a check', value: link('requisitions', stopped.length), sub: 'contract, threshold or budget', tone: stopped.length ? 'bad' : '' },
             { label: 'Open purchase orders', value: link('purchase-orders', pos.filter(p => p.status === 'Issued').length), sub: money(sum(pos.filter(p => p.status === 'Issued'))) },
-            { label: 'Contracts ending in 90 days', value: link('contracts', contracts.filter(c => c.state !== 'Active').length), tone: contracts.some(c => c.state !== 'Active') ? 'warn' : '' }]) +
+            { label: 'Contracts ending in 90 days', value: link('contracts', ending.length), tone: ending.length ? 'warn' : '' }]) +
       (cashBank.length ? card('Cash', `<p class="muted small" style="padding:8px 16px 0">
           Every figure comes from posted journal lines, not from a balance kept anywhere, so there is nothing here that can go stale. A bank account holds the cash of as many funds as the district pools in it.</p>` +
         table(cashBank, [

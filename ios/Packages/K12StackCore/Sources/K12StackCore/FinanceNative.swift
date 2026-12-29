@@ -152,7 +152,7 @@ public struct InvoiceException: Sendable, Equatable {
     public func decision(way: Way?) -> Decision {
         var options: [Decision.Option] = []
         if let way {
-            options.append(Decision.Option(choice: .approve, label: way.label, effect: way.effect, call: .resolve_invoice))
+            options.append(Decision.Option(choice: .approve, label: way.label, effect: way.effect, needsReason: true, call: .resolve_invoice))
         }
         options.append(Decision.Option(choice: .hold, label: isDuplicate ? "Hold as a duplicate" : "Put on hold",
                                        effect: isDuplicate ? "Puts it on hold with your reason, so it is not paid twice."

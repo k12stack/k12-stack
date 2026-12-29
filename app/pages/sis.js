@@ -132,7 +132,7 @@ async function enrollmentPage() {
         { h: 'For', v: q => ({ all: 'Everyone', new: 'New students', returning: 'Returning students' })[q.applies_to] }, { h: 'Required', v: q => q.required ? 'Yes' : 'No' }],
         { search: false, empty: 'Nothing entered. The district enters its own list, with the law or policy behind each item.' }), r.can_calendar ? '<button class="ghost sm" id="newrequirement">Add</button>' : '')}
       ${card('Entry and exit codes', table(list(r.codes), [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }],
-        { search: false, empty: 'No codes entered yet.' }) + '<p class="small muted">State codes come from the state\'s published list (source R-01), entered by the district. None are built in.</p>', r.can_calendar ? '<button class="ghost sm" id="newcode">Add</button>' : '')}</div>`;
+        { search: false, empty: 'No codes entered yet.' }) + '<p class="small muted">State codes come from the state\'s published list, entered by the district. None are built in.</p>', r.can_calendar ? '<button class="ghost sm" id="newcode">Add</button>' : '')}</div>`;
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
   bind('#backfill', 'click', e => { e.preventDefault(); send('backfill_enrollments', {}, x => `${x.added} students given an enrollment row.`, again); });
   bind('#newreg', 'click', () => formDialog('Register a student', [

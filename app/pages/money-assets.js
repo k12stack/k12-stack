@@ -16,7 +16,7 @@ const pages = {
     const recWords = r => `${esc(r.name)}, ${esc(r.school_year || '')}`, recLink = r => heard.opens ? `<a href="#/planning_funding/grants?grant=${encodeURIComponent(r.record)}">${recWords(r)}</a>` : recWords(r);
     main().innerHTML = head('Grants', 'Each award with its period, budget by object and funding source. What was spent comes from the journal; the worksheet says what to request.',
         '<button class="primary" id="newg">Add a grant</button>') +
-      `<p class="pad muted small">${pill('Unverified', 'warn')} The federal grant rules and TEA's grants handbook have not been supplied. Dates of availability are shown, never enforced, and allowability is the district's own checklist. The award's own terms govern.</p>` +
+      `<p class="pad muted small">${pill('Unverified', 'warn')} K12 Stack has not checked this screen against the federal grant rules (2 C.F.R. part 200) or TEA's grants handbook. Dates of availability are shown, never enforced, and allowability is the district's own checklist. The award's own terms govern.</p>` +
       (waiting.length ? card('Recorded by Planning and Funding, no award yet', table(waiting, [{ h: 'Grant', html: r => `<b>${recLink(r)}</b><div class="muted small">${[r.agency, r.identifier].filter(Boolean).map(esc).join(' · ')}</div>` },
         { h: 'Who answers for it', k: 'director_name' }, { h: 'Amount, as entered there', num: true, v: r => r.amount == null ? '' : money(r.amount) },
         { h: '', html: r => heard.can_manage ? `<button class="primary sm" data-from="${esc(r.record)}">Set up the award</button>` : '' }], { search: false })) : '') +

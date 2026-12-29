@@ -74,8 +74,9 @@ final class FinanceNativeTests: XCTestCase {
         XCTAssertEqual(decision.recommended, .approve)
         XCTAssertEqual(decision.option(.approve)?.label, "Pay the PO price")
         XCTAssertTrue(decision.option(.hold)?.needsReason ?? false)
-        XCTAssertEqual(InvoiceException.args(id: "AP-7101", option: try XCTUnwrap(decision.option(.approve)), way: card.startingWay, reason: ""),
-                       json(#"{"p_invoice": "AP-7101", "p_how": "pay_po_price"}"#))
+        XCTAssertTrue(decision.option(.approve)?.needsReason ?? false, "whoever settles it says why")
+        XCTAssertEqual(InvoiceException.args(id: "AP-7101", option: try XCTUnwrap(decision.option(.approve)), way: card.startingWay, reason: "The quote says so"),
+                       json(#"{"p_invoice": "AP-7101", "p_how": "pay_po_price", "p_note": "The quote says so"}"#))
         XCTAssertEqual(InvoiceException.args(id: "AP-7101", option: try XCTUnwrap(decision.option(.hold)), way: card.startingWay, reason: "Waiting on a corrected invoice"),
                        json(#"{"p_invoice": "AP-7101", "p_how": "hold", "p_note": "Waiting on a corrected invoice"}"#))
     }

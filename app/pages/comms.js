@@ -14,7 +14,7 @@ const KINDS = [
 const canUse = o => KINDS.filter(k => k.value !== 'guardians_class' || o.classes !== false);
 const NO_FAMILIES = 'No family is on file yet. A principal or campus office loads Students, then Parents and guardians, on <a href="#/communications/import">Import</a>. It is the one list everyone uses, so it is never loaded twice.';
 const kindLabel = k => KINDS.find(x => x.value === k)?.label || k;
-const TEXTS = { kind: 'Law not yet supplied', cite: 'C-01: the federal telephone consumer protection law, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
+const TEXTS = { kind: 'Law not yet checked', cite: 'The federal telephone consumer protection law, the FCC ruling on school texts, and the district\'s directory information policy', verified: null,
   text: 'Texts are off until these are supplied. UNVERIFIED — LEGAL REVIEW REQUIRED.' };
 
 async function compose(prefill = {}) {
@@ -29,7 +29,7 @@ async function compose(prefill = {}) {
     const a = auds.find(x => x.id === f.saved);
     const r = await act('draft_message', { p_title: f.title, p_body: f.body, p_audience: a ? a.kind : f.kind, p_ref: a ? a.ref : (f.ref || null) }, 'Draft saved');
     if (r?.allowed) location.hash = '#/communications/messages';
-  }, (o.families === false ? NO_FAMILIES + ' ' : '') + 'Messages go by email and in the app. Texts: Pause and confirm (the texting rules, C-01, are not supplied).');
+  }, (o.families === false ? NO_FAMILIES + ' ' : '') + 'Messages go by email and in the app. Texts: Pause and confirm (the law on school texts has not been checked yet).');
 }
 
 const pages = {

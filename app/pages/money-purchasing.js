@@ -204,7 +204,8 @@ const pages = {
           { h: 'Expires', v: x => x.c?.expires ? day(x.c.expires) : '' },
           { h: 'Details', v: x => [x.c?.tax_id_last4 ? `Tax id ending ${x.c.tax_id_last4}` : '', x.c?.tax_classification || '', x.c?.note || ''].filter(Boolean).join(' · ') },
           { h: 'Verified', html: x => x.c?.verified_by ? esc(P[x.c.verified_by] || 'Yes') : x.c?.status === 'On file' ? `<button class="ghost sm" data-verify="${x.k}">Verify</button>` : '' }], { search: false, download: false }) +
-        `<p class="small pad">${pill('Pause and confirm', 'warn')} Which of these the law requires from which vendors has not been checked: ${[SOURCES.lgc176, SOURCES.gc2252908, SOURCES.irsW9].map(x => esc(x.cite)).join('; ')}. The district's own list decides what counts as missing.</p>
+        `<ul class="small pad">${[SOURCES.lgc176, SOURCES.gc2252908].map(x => `<li><b>${esc(x.cite)}</b>, checked ${day(x.verified)}: ${esc(x.text)}</li>`).join('')}<li>${pill('Pause and confirm', 'warn')} ${esc(SOURCES.irsW9.cite)}: ${esc(SOURCES.irsW9.text)}</li></ul>
+         <p class="small pad">The district's own list decides what counts as missing here.</p>
          <p class="pad"><button class="ghost sm" id="vcrec">Record an item</button></p>`);
       bind('[data-verify]', 'click', (e2, x) => act('verify_vendor_compliance', { p_vendor_key: key, p_kind: x.dataset.verify }, 'Verified'));
       bind('#vcrec', 'click', () => formDialog(`${key}: record an item`, [

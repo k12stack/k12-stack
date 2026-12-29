@@ -247,9 +247,13 @@ sees needs a second person. The phone shows all three to read.
 
 Tests: `core/tests/forecast_screens_demo.test.sql`.
 
+## Settling a bill that didn't match (0783)
+Accepting a price difference (`accept_variance`) and releasing a possible duplicate (`not_duplicate`) are refused without the person's
+own reason, on the website and the phone. The reason stays on the bill after the match runs again, and in the audit log.
+Tests: `stacks/finance/tests/plain_reasons.test.sql`.
+
 ## Not yet ported
 Payroll (its own work order), the state budget and actual files (BF-29, BF-30, needing V-01), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization waits for V-10. Depreciation is built (0369), but the accountant confirms its lives and accounts, because the FASRG capital asset section isn't supplied. See `docs/backlog.md`.
-Payroll (its own work order), the AFR data feed (V-02) and the financial rating worksheet (BF-32, V-13). Lease amortization and depreciation wait for V-10 and the FASRG capital asset section. See `docs/backlog.md`.
 
 ## Client
 `stacks/finance/index.js`. Tests: `stacks/finance/tests/finance.test.sql`, `stacks/finance/tests/chart-of-accounts.test.sql`, `stacks/finance/tests/journal.test.sql`, `stacks/finance/tests/closed-period.test.sql`, `stacks/finance/tests/bank-accounts.test.sql`, `stacks/finance/tests/bank-reconciliation.test.sql`, `stacks/finance/tests/receipts-deposits.test.sql`, `stacks/finance/tests/switching-over.test.sql`, `stacks/finance/tests/assets_and_old_checks_demo.test.sql`.

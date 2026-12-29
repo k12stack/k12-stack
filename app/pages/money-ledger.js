@@ -180,7 +180,7 @@ const pages = {
         <p class="muted small" style="padding:0 16px 12px">Nothing here is enforced: these fields record what the district did and cite the law behind each one. No date is worked out from them.</p>`) +
       card('Why the full account number is not here', `<p style="padding:0 16px 12px">
           The last four digits are the only part of a bank account number this system stores, anywhere, in any form. There is no encrypted copy and no hidden column.
-          A record that is given anything longer is refused. Bank files (BF-10) are where a real need for the whole number would be decided, and that will be its own reviewed change.</p>`);
+          A record that is given anything longer is refused. Bank files are where a real need for the whole number would be decided, and that will be its own reviewed change.</p>`);
 
     bind('#newbank', 'click', () => formDialog('Record a bank account', [
       { name: 'k', label: 'Short key', required: true, placeholder: 'OPER' },

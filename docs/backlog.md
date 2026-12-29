@@ -61,7 +61,6 @@ Work that is worth doing and is not in the current work order. One line each. No
   - Read the agency rules (Texas Ethics Commission on Form 1295, TEA, Workers' Compensation), FASRG Module 5 and the federal acquisition threshold, and add what they require.
   - Confirm with counsel or the grant office whether the Executive Order 11246 clause (2 CFR 200 Appendix II(C)) is still required, then change its row from Not confirmed.
   - Hold a construction change order for review before signature, as a contract is held today.
-  - Use the chapter 176 and § 2252.908 readings on the vendor paperwork screen, which still says "Pause and confirm" (0117).
   - Read the sections again after the 2027 legislative session.
   - Decide whether a PDF sent from the general Signatures screen, with no record behind it, should say whether it is a contract.
 - Scan a document (0310) follow-ons, not built: older `.doc` and `.xls` files, and languages other than English when reading a photo on the website.
@@ -290,7 +289,6 @@ Work that is worth doing and is not in the current work order. One line each. No
 
 - Governance: let a Manager in any department draft an agenda item for their own department (today Board Services drafts; other stacks reach the Board by event).
 - Governance: richer event payloads from Capital Projects and Purchasing (title, vendor name, funding source), so a proposed item starts with more than an id and an amount.
-- Governance: `procurement.contract.limit_reached` is in the stack map but nothing publishes it yet; when Purchasing does, add its handler.
 - Governance: read and verify the remaining requirements (budget hearing, tax rate, investment policy, trustee training, minutes online, the rest of §551.043 and §551.056, the closed-meeting exceptions) and move each from legal review to verified.
 - Governance: contract renewals as obligations by event, when Business and Finance announces a contract nearing its end date.
 - Governance: a drag handle to reorder items within a section (today drag moves between sections; order within a section follows placement).

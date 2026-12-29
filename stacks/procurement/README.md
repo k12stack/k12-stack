@@ -55,7 +55,7 @@ Tests: `stacks/procurement/tests/order-lines.test.sql`, `core/tests/order_lines_
   Specialist and above in Purchasing; the person who recorded an item cannot verify it.
 - `vendor_compliance_gaps(vendor)`, `payment_run_compliance(run)`. Settings `vendor_compliance_required`,
   `vendor_compliance_holds_payment`. Import kind `vendor_compliance`.
-- The law behind each item has not been read: every legal item says "Pause and confirm".
+- The two disclosures cite the sections read on December 22, 2026 (0311, 0783): Tex. Local Gov't Code § 176.006 and Tex. Gov't Code § 2252.908. The IRS instructions for the W-9 have not been read, so that item still says "Pause and confirm".
 
 ## Scan a document and Contract review (0310, 0311)
 Design: `docs/design/document-intake.md`. Sources: `docs/knowledge-base/contract-review/`.
