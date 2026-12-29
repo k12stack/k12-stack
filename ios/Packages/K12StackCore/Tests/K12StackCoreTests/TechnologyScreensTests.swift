@@ -28,7 +28,7 @@ final class TechnologyScreensTests: XCTestCase {
         XCTAssertEqual(o.open, 13)
         XCTAssertEqual(o.openWords, "7 not dispatched")
         XCTAssertEqual(o.mostUrgent.first?.campus, "Founders High")
-        XCTAssertEqual(o.mostUrgent.first?.detailWords, "Founders High · Critical · past its response time")
+        XCTAssertEqual(o.mostUrgent.first?.detailWords, "Founders High · Critical · past due")
         XCTAssertEqual(o.mostUrgent.first?.tone, "bad")
         XCTAssertEqual(o.byCampus.first?.campus, "Founders High")
         XCTAssertEqual(o.purchases.first?.stageWords, "Waiting for the IT Director")
@@ -46,6 +46,50 @@ final class TechnologyScreensTests: XCTestCase {
         XCTAssertEqual(step?.args["p_assign_to"]?.string, "p1")
         XCTAssertEqual(step?.args["p_channel"]?.string, "iPhone app")
         XCTAssertEqual(step?.args["p_requester"], .null, "Blank is for yourself")
+        XCTAssertEqual(call(TechnologyScreens.newTicketForm(o.ticketForm, device: "CB-1"), ["title": "Cracked", "priority": "Low", "device": "CB-1"])?.first?.args["p_device_key"]?.string, "CB-1")
+    }
+
+    // MARK: Tickets and one device (0786)
+
+    func testEveryTicketIsSearchedAndPagedOnTheServer() {
+        var f = ITTicketFilter()
+        XCTAssertEqual(f.args["p_show"]?.string, "Open")
+        XCTAssertEqual(f.args["p_q"], .null)
+        f.search = " fuser "
+        f.page = 3
+        XCTAssertEqual(f.args["p_q"]?.string, "fuser")
+        XCTAssertEqual(f.args["p_offset"]?.number, 150)
+        XCTAssertEqual(f.pages(151), 4)
+        let page = ITTicketPage(json: json(#"""
+        {"allowed": true, "total": 812, "open": 640, "campuses": [{"id": "c1", "name": "Founders High (demo)"}],
+         "rows": [{"id": "IT-7", "title": "Gym speaker hums", "status": "Waiting on parts", "priority": "Low", "sla": "Breached", "device": {"key": "CB-1", "name": "Chromebook"}}]}
+        """#))
+        XCTAssertEqual(page.total, 812)
+        XCTAssertEqual(page.rows.first?.deadline, "Past due")
+        XCTAssertEqual(page.campuses.first?.name, "Founders High")
+    }
+
+    func testADeviceIsChangedMovedAndRetired() {
+        let d = TechnologyScreens.Device(json: json(#"""
+        {"allowed": true, "may_change": true, "tag": "CB-1", "name": "Chromebook", "category": "Chromebook", "location": "RBE", "site": "Riverbend Elementary (demo)", "assigned": "Cart 1",
+         "serial": "SN-1", "purchased": "2026-08-01", "cost": 1250, "life_years": 4, "status": "In service", "checked_out": true, "open_tickets": 2,
+         "locations": [{"key": "RBE", "name": "Riverbend Elementary (demo)"}, {"key": "FHS", "name": "Founders High (demo)"}]}
+        """#))
+        XCTAssertEqual(d.place, "Riverbend Elementary · Cart 1")
+        XCTAssertEqual(d.statusWords, "In service, checked out to a student")
+        let form = TechnologyScreens.changeDeviceForm(d)
+        var v = SafetyScreens.values(form.fields)
+        XCTAssertEqual(v["cost"], "1250", "Typed back as a number, with no comma")
+        v["location"] = "FHS"
+        v["assigned"] = ""
+        let step = call(form, v)?.first
+        XCTAssertEqual(step?.call, .change_device)
+        XCTAssertEqual(step?.args["p_tag"]?.string, "CB-1")
+        XCTAssertEqual(step?.args["p_changes"]?["location"]?.string, "FHS")
+        XCTAssertEqual(step?.args["p_changes"]?["assigned"], .null, "A cleared answer is cleared on file")
+        XCTAssertNil(call(TechnologyScreens.retireDeviceForm(d), [:]), "Retiring says why")
+        XCTAssertEqual(call(TechnologyScreens.retireDeviceForm(d), ["why": "Broken"])?.first?.args["p_changes"]?["status"]?.string, "Retired")
+        XCTAssertEqual(TechnologyScreens.findArgs(" ", show: "Retired")["p_q"], .null)
     }
 
     // MARK: Equipment

@@ -89,14 +89,14 @@ public struct ITTicket: Sendable, Equatable, Identifiable, Hashable {
         [campus?.name, room.isEmpty ? nil : room].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// The response deadline, as a person would say it.
+    /// When it is due, as a person would say it. The clock runs until the ticket is fixed, not until someone answers.
     public var deadline: String {
         switch sla {
-        case "Breached": return "Past its response deadline"
-        case "At risk": return "Response deadline soon"
+        case "Breached": return "Past due"
+        case "At risk": return "Due soon"
         case "On track": return "On track"
-        case "Met": return "Resolved on time"
-        case "Missed": return "Resolved late"
+        case "Met": return "Fixed on time"
+        case "Missed": return "Fixed late"
         default: return ""
         }
     }
@@ -139,6 +139,58 @@ public struct ITTicketList: Sendable, Equatable {
     public var open: [ITTicket] { mine.filter { !$0.isDone } }
     public var finished: [ITTicket] { mine.filter(\.isDone) }
     public var next: ITTicket? { open.first }
+}
+
+/// The department's tickets a page at a time, searched and counted on the server (it_tickets_page, 0786).
+public struct ITTicketPage: Sendable, Equatable {
+    public struct Campus: Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var name: String
+    }
+
+    public var allowed: Bool
+    public var reason: String?
+    public var total: Int
+    public var open: Int
+    public var rows: [ITTicket]
+    public var campuses: [Campus]
+
+    public init(json: JSONValue) {
+        allowed = json["allowed"]?.bool ?? false
+        reason = json["reason"]?.string
+        total = Int(json["total"]?.number ?? 0)
+        open = Int(json["open"]?.number ?? 0)
+        rows = (json["rows"]?.array ?? []).compactMap(ITTicket.init(json:))
+        campuses = (json["campuses"]?.array ?? []).compactMap { row in
+            guard let id = row["id"]?.string else { return nil }
+            return Campus(id: id, name: TechnologyScreens.plain(row["name"]?.string ?? id))
+        }
+    }
+}
+
+/// The website's ticket lists, campus and search, as it_tickets_page takes them.
+public struct ITTicketFilter: Sendable, Equatable {
+    public var show = "Open"
+    public var campus = ""
+    public var search = ""
+    public var page = 0
+
+    public init() {}
+
+    public static let lists = ["Open", "Not dispatched", "Past due", "Mine", "Resolved", "All"]
+    public static let pageSize = 50
+
+    public var args: JSONValue {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(["p_show": .string(show), "p_campus": campus.isEmpty ? .null : .string(campus),
+                        "p_q": words.isEmpty ? .null : .string(words), "p_limit": .number(Double(Self.pageSize)),
+                        "p_offset": .number(Double(page * Self.pageSize))])
+    }
+
+    /// A key that changes whenever the list must be read again.
+    public var key: String { [show, campus, search, String(page)].joined(separator: "|") }
+
+    public func pages(_ total: Int) -> Int { max(1, Int((Double(total) / Double(Self.pageSize)).rounded(.up))) }
 }
 
 /// What happens next on a ticket and whose move it is, as the server says it.

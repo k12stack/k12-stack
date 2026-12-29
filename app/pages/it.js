@@ -1,10 +1,11 @@
-// Information Technology Stack: tickets tied to time and supplies, devices, supplies that reorder themselves,
-// purchasing in stages (Director, Finance, IT purchaser) with a recommendation at every decision, the team map and access.
-import { main, esc, money, num, day, when, ago, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card, tabs, peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share, problem } from '../ui.js';
+// Information Technology Stack: tickets tied to time and supplies, purchasing in stages (Director, Finance, IT purchaser) with a
+// recommendation at every decision, the team map and access. Equipment and Supplies are in it-inventory.js.
+import { main, esc, money, num, when, ago, sel, rpc, act, bind, pill, status, table, kpis, head, card, tabs, peopleNames, formDialog, openDialog, formData, toast, $, rec, stackOn, share, problem } from '../ui.js';
 import { unlessRefused } from '../parts.js';
 import { track } from '../progress.js';
 import { saveSheet } from '../sheet.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
+import { paged } from '../paged.js';
 import { accessPanel } from './access.js';
 import { linksPage, offerGuides, thread } from '../staff-help.js';
 import invPages from './it-inventory.js';
@@ -20,19 +21,34 @@ const tDue = t => CLOSED.includes(t.status) ? null : dueStatus(t.due_at);
 const tDueRow = t => tDue(t) ? `class="${dueClass(tDue(t))}"` : '';
 const prio = p => pill(p, p === 'Critical' ? 'bad' : p === 'High' ? 'warn' : '');
 const campus = n => String(n || '').replace(' (demo)', '');
-let ticketTab = 'Open', ticketCampus = '', lastNearby = null, opened = null;
+let ticketTab = 'Open', ticketCampus = '', ticketWords = '', lastNearby = null, opened = null;
+
+// What the clock says. It runs until the ticket is fixed, not until someone answers (0786).
+const DUE = { Breached: ['Past due', 'bad'], 'At risk': ['Due soon', 'warn'], 'On track': ['On track', 'ok'], Met: ['Fixed on time', 'ok'], Missed: ['Fixed late', 'bad'] };
+const dueSays = s => DUE[s] ? pill(...DUE[s]) : '';
 
 // ---------- shared loading ----------
 async function caps() {
   return new Set(await unlessRefused(rpc('my_capabilities', { p_app: 'technology' }), []));
 }
 async function itRecords() {
-  const rows = await sel('records', 'id,kind,key,name,data', q => q.in('kind', ['location', 'device', 'item', 'vendor', 'account_code']));
+  const rows = await sel('records', 'id,kind,key,name,data', q => q.in('kind', ['location', 'item', 'vendor', 'account_code']));
   const by = Object.fromEntries(rows.map(r => [r.id, r]));
   by.$list = kind => rows.filter(r => r.kind === kind && (kind !== 'item' || r.data?.department === 'technology')).sort((a, b) => a.name.localeCompare(b.name));
   by.$name = id => by[id]?.name || '';
   by.$campuses = () => rows.filter(r => r.kind === 'location' && r.data?.lat && r.key !== 'IT-DEPOT' && r.key !== 'WH-MAIN').sort((a, b) => a.name.localeCompare(b.name));
   return by;
+}
+// Every device in the district isn't sent with a screen: the server finds it as the tag is typed (0786).
+export function findDevice(input) {
+  if (!input) return;
+  const list = document.createElement('datalist'); list.id = 'devfound'; input.after(list); input.setAttribute('list', list.id); input.autocomplete = 'off';
+  let wait, asked = '';
+  input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(async () => {
+    const q = input.value.trim(); if (q.length < 2 || q === asked) return; asked = q;
+    const r = await rpc('it_find_devices', { p_q: q, p_show: null, p_limit: 12, p_offset: 0 }).catch(() => null);
+    if (q === asked) list.innerHTML = (r?.rows || []).map(d => `<option value="${esc(d.tag)}">${esc([d.tag, d.name, campus(d.site), d.assigned].filter(Boolean).join(' · '))}</option>`).join('');
+  }, 250); });
 }
 async function itStaff() {
   const [ra, P] = await Promise.all([sel('role_assignments', 'person_id,role', q => q.eq('department_id', 'technology')), peopleNames()]);
@@ -52,13 +68,13 @@ async function newTicket(C) {
     { name: 'l', label: 'Campus', type: 'select', options: R.$campuses().map(l => ({ value: l.key, label: campus(l.name) })) },
     { name: 'room', label: 'Room or area' },
     { name: 'c', label: 'Category', type: 'select', options: cats }, { name: 'p', label: 'Priority', type: 'select', options: PRIORITIES, value: 'Medium' },
-    { name: 'dev', label: 'Device (asset tag)', type: 'select', blank: '(none)', options: R.$list('device').map(d => ({ value: d.key, label: `${d.key} · ${d.name}` })) },
+    { name: 'dev', label: 'Device (asset tag)', placeholder: 'Tag, name or room', help: 'Type part of it and choose. Leave it blank if it isn\'t about one device.' },
     ...(C.has('technology.ticket.create') ? [{ name: 'by', label: 'Requested by', placeholder: 'Leave blank if it\'s for you' }] : []),
     ...(staff.length ? [{ name: 'to', label: 'Assign to', type: 'select', blank: '(dispatch later)', options: staff }] : [])],
   'Open ticket', f => act('create_it_ticket', { p_title: f.t, p_detail: f.d || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
-    p_device_key: f.dev || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. The response time is set by priority.`),
-  'Anyone can open a ticket for themselves. The response time comes from the priority (a district setting). Type a name or work email that is one person on staff, and they see the ticket too.');
-  offerGuides('technology');
+    p_device_key: f.dev?.trim() || null, p_requester: f.by || null, p_channel: 'Web form', p_assign_to: f.to || null }, r => `${r.id} opened. When it is due comes from its priority.`),
+  'Anyone can open a ticket for themselves. When it is due comes from the priority (a district setting). Type a name or work email that is one person on staff, and they see the ticket too.');
+  offerGuides('technology'); findDevice($('#dlgform [name=dev]'));
 }
 
 // ---------- ticket detail ----------
@@ -72,15 +88,15 @@ async function detail(id, C) {
   const myId = me.person?.id;
   const open = !CLOSED.includes(t.status);
   const running = time.find(e => !e.ended_at && e.person_id === myId);
-  const [assignRec, deviceRec] = await Promise.all([
+  const [assignRec, deviceRec, [dev]] = await Promise.all([
     open && !t.assigned_to && C.has('technology.ticket.assign') ? rpc('recommend_assignee', { p_ticket: id }).then(parseReasons).catch(() => null) : null,
-    t.device ? rpc('recommend_device_action', { p_ticket: id }).then(parseReasons).catch(() => null) : null]);
+    t.device ? rpc('recommend_device_action', { p_ticket: id }).then(parseReasons).catch(() => null) : null,
+    t.device ? sel('records', 'id,key,name,data', q => q.eq('id', t.device)) : []]);
   const staff = C.has('technology.ticket.assign') ? await itStaff() : [];
   const stock = Object.fromEntries(inv.map(i => [i.item, i]));
-  const dev = R[t.device];
   openDialog(`${t.id} · ${t.title}`, `<div class="facts">
     <div><span>Status</span>${status(t.status)}</div><div><span>Priority</span>${prio(t.priority)}</div>
-    <div><span>Response</span>${sla?.sla ? status(sla.sla) : ''} <small>${t.due_at ? when(t.due_at) : ''}</small></div>
+    <div><span>Due</span>${dueSays(sla?.sla)} <small>${t.due_at ? when(t.due_at) : ''}</small></div>
     <div><span>Where</span>${esc(campus(R.$name(t.location)))}${t.room ? ' · ' + esc(t.room) : ''}</div>
     <div><span>Device</span>${dev ? `${esc(dev.key)} · ${esc(dev.data?.model || dev.name)}` : '—'}</div><div><span>Category</span>${esc(t.category)}</div>
     <div><span>Assigned</span>${esc(P[t.assigned_to] || 'Not dispatched')}</div><div><span>Requested</span>${esc(t.requester || '')} · ${ago(t.created_at)}</div>
@@ -199,17 +215,17 @@ const pages = {
     const low = inv.filter(i => items.has(i.item) && +i.on_hand <= +i.reorder_point);
     const waiting = D.reqs.filter(q => D.stage(q) === 'department');
     const byCampus = R.$campuses().map(c => ({ c: campus(c.name), n: open.filter(t => t.location === c.id).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
-    main().innerHTML = head('Technology overview', 'Open tickets, response times, supplies and purchases waiting on a decision. Every decision comes with a recommendation; click the ⓘ to see why.',
+    main().innerHTML = head('Technology overview', 'Open tickets, what is past due, supplies and purchases waiting on a decision. Every decision comes with a recommendation; click the ⓘ to see why.',
       '<button class="primary" id="new">New ticket</button>') +
       kpis([{ label: 'Open tickets', value: open.length, sub: `${open.filter(t => !t.assigned_to).length} not dispatched` },
         { label: 'Critical and high', value: open.filter(t => /Critical|High/.test(t.priority)).length, tone: 'warn' },
-        { label: 'Past response time', value: open.filter(t => S[t.id] === 'Breached').length, tone: 'bad', sub: `${open.filter(t => S[t.id] === 'At risk').length} at risk` },
+        { label: 'Past due', value: open.filter(t => S[t.id] === 'Breached').length, tone: 'bad', sub: `${open.filter(t => S[t.id] === 'At risk').length} at risk` },
         { label: 'Purchases waiting on IT', value: waiting.length, tone: waiting.length ? 'warn' : 'ok', sub: 'Director approval' },
         { label: 'Supplies at reorder point', value: low.length, tone: low.length ? 'warn' : 'ok' },
         { label: 'Resolved', value: tickets.filter(t => CLOSED.includes(t.status)).length, tone: 'ok' }]) +
       `<div class="cols">` + card('Most urgent', table(open.filter(t => S[t.id] === 'Breached' || t.priority === 'Critical' || t.priority === 'High').slice(0, 8), [
         { h: 'Ticket', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b> ${esc(t.title)}</a>` }, { h: 'Campus', v: t => campus(R.$name(t.location)) },
-        { h: '', html: t => prio(t.priority) + ' ' + status(S[t.id] || '') }], { empty: 'Nothing urgent.' })) +
+        { h: '', html: t => prio(t.priority) + ' ' + dueSays(S[t.id]) }], { empty: 'Nothing urgent.' })) +
       card('Open by campus', table(byCampus, [{ h: 'Campus', k: 'c' }, { h: 'Open', k: 'n', num: true }, { h: 'Share', html: x => share(x.n, open.length, 101) }])) + `</div>` +
       card('Purchases in progress', D.reqs.filter(q => !['received', 'returned'].includes(D.stage(q))).length
         ? table(D.reqs.filter(q => !['received', 'returned'].includes(D.stage(q))), [{ h: 'Request', html: q => `<b>${esc(q.id)}</b> ${esc(q.title)}` },
@@ -220,24 +236,23 @@ const pages = {
   },
 
   async Tickets() {
-    const [C, tickets, sla, R, P, me] = await Promise.all([caps(), sel('it_tickets', '*', q => q.order('created_at', { ascending: false }).limit(500)),
-      sel('it_ticket_sla', 'ticket,sla'), itRecords(), peopleNames(), rpc('whoami')]);
-    const S = Object.fromEntries(sla.map(s => [s.ticket, s.sla]));
-    const T = ['Open', 'Not dispatched', 'Past response time', 'Mine', 'Resolved', 'All'];
-    const shown = tickets.filter(t => (!ticketCampus || t.location === ticketCampus) && (ticketTab === 'All' ? true : ticketTab === 'Open' ? !CLOSED.includes(t.status)
-      : ticketTab === 'Not dispatched' ? !t.assigned_to && !CLOSED.includes(t.status) : ticketTab === 'Past response time' ? S[t.id] === 'Breached'
-      : ticketTab === 'Mine' ? t.assigned_to === me.person?.id && !CLOSED.includes(t.status) : CLOSED.includes(t.status)));
+    const C = await caps();
+    const T = ['Open', 'Not dispatched', 'Past due', 'Mine', 'Resolved', 'All'];
     dueStyles();
-    main().innerHTML = head('Tickets', 'Click a ticket to dispatch it, log time, use supplies or resolve it.', '<button class="primary" id="new">New ticket</button>') +
-      `<div class="toolbar">${tabs(T, ticketTab)}<label class="inline">Campus <select id="campus"><option value="">All campuses</option>${R.$campuses().map(l => `<option value="${l.id}" ${l.id === ticketCampus ? 'selected' : ''}>${esc(campus(l.name))}</option>`).join('')}</select></label></div>` +
-      table(shown, [{ h: 'Id', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b></a>` },
-        { h: 'Problem', html: t => `<a href="#" data-t="${t.id}">${esc(t.title)}</a><div class="small muted">${esc(t.category)}${t.device ? ' · ' + esc(R[t.device]?.key || '') : ''}</div>${dueWord(tDue(t))}` },
-        { h: 'Where', html: t => `${esc(campus(R.$name(t.location)))}<div class="small muted">${esc(t.room || '')}</div>` }, { h: 'Priority', html: t => prio(t.priority) },
-        { h: 'Status', html: t => status(t.status) }, { h: 'Assigned', v: t => P[t.assigned_to] || '' }, { h: 'Opened', v: t => ago(t.created_at) },
-        { h: 'Response', html: t => S[t.id] ? status(S[t.id]) : '' }], { empty: 'No tickets match.', rowAttr: tDueRow });
+    main().innerHTML = head('Tickets', 'Click a ticket to dispatch it, log time, use supplies or resolve it. Open tickets start with the one due first.', '<button class="primary" id="new">New ticket</button>') +
+      `<div class="toolbar">${tabs(T, ticketTab)}<label class="inline">Campus <select id="campus"><option value="">All campuses</option></select></label></div><div id="tickets"></div>`;
+    paged($('#tickets'), { size: 50, placeholder: 'Search every ticket: words in it, the replies, the fix, a tag or a name', empty: 'No tickets match.', rowAttr: tDueRow, q: ticketWords,
+      load: ({ q, offset }) => { ticketWords = q; return rpc('it_tickets_page', { p_show: ticketTab, p_campus: ticketCampus || null, p_q: q || null, p_limit: 50, p_offset: offset }); },
+      ready: (box, r) => { const c = $('#campus');
+        if (c && c.options.length === 1) c.insertAdjacentHTML('beforeend', (r.campuses || []).map(l => `<option value="${l.id}" ${l.id === ticketCampus ? 'selected' : ''}>${esc(campus(l.name))}</option>`).join(''));
+        box.querySelectorAll('[data-t]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); detail(a.dataset.t, C); })); },
+      cols: [{ h: 'Id', html: t => `<a href="#" data-t="${t.id}"><b>${esc(t.id)}</b></a>` },
+        { h: 'Problem', html: t => `<a href="#" data-t="${t.id}">${esc(t.title)}</a><div class="small muted">${esc(t.category)}${t.device ? ' · ' + esc(t.device.key) : ''}</div>${dueWord(tDue(t))}` },
+        { h: 'Where', html: t => `${esc(campus(t.campus?.name))}<div class="small muted">${esc(t.room || '')}</div>` }, { h: 'Priority', html: t => prio(t.priority) },
+        { h: 'Status', html: t => status(t.status) }, { h: 'Assigned', v: t => t.assignee || '' }, { h: 'Opened', v: t => ago(t.created_at) },
+        { h: 'Due', html: t => `${dueSays(t.sla)}${t.due_at ? `<div class="small muted">${esc(when(t.due_at))}</div>` : ''}` }] });
     bind('.tabs button', 'click', (e, b) => { ticketTab = b.dataset.tab; pages.Tickets(); });
     bind('#campus', 'change', (e, s) => { ticketCampus = s.value; pages.Tickets(); });
-    bind('[data-t]', 'click', (e, a) => detail(a.dataset.t, C));
     bind('#new', 'click', () => newTicket(C));
   },
 
@@ -279,56 +294,6 @@ const pages = {
       if (lastNearby) lastNearby.nearby = lastNearby.nearby.map(n => n.id === b.dataset.take ? { ...n, assigned_to: myId } : n); await pages['My work'](); } });
     bind('[data-start]', 'click', (e, b) => act('start_it_timer', { p_ticket: b.dataset.start }, 'Timer started'));
     bind('[data-stop]', 'click', (e, b) => act('stop_it_timer', { p_ticket: b.dataset.stop, p_note: null }, r => `Logged ${r.minutes} minutes`));
-  },
-
-  async Devices() {
-    const [C, R, tickets, costs] = await Promise.all([caps(), itRecords(), sel('it_tickets', 'id,device,status,created_at'), sel('it_ticket_costs', '*')]);
-    const cost = Object.fromEntries(costs.map(c => [c.ticket, +c.labor_cost + +c.supply_cost]));
-    const rows = R.$list('device').map(d => { const mine = tickets.filter(t => t.device === d.id); const age = d.data?.purchased ? (Date.now() - new Date(d.data.purchased)) / 31557600000 : null;
-      return { ...d, age, open: mine.filter(t => !CLOSED.includes(t.status)).length, spent: mine.reduce((a, t) => a + (cost[t.id] || 0), 0), n: mine.length }; });
-    const camp = Object.fromEntries(R.$list('location').map(l => [l.key, campus(l.name)]));
-    main().innerHTML = head('Devices', 'Every device with its age against expected life, warranty, open tickets and what it has cost to repair. A ticket on a device recommends repair or replace.',
-      C.has('technology.device.manage') ? '<button class="primary" id="add">Add device</button>' : '') +
-      kpis([{ label: 'Devices', value: rows.length }, { label: 'Past expected life', value: rows.filter(r => r.age >= (r.data?.life_years || 4)).length, tone: 'warn' },
-        { label: 'Under warranty', value: rows.filter(r => r.data?.warranty_ends && new Date(r.data.warranty_ends) >= new Date()).length, tone: 'ok' },
-        { label: 'With open tickets', value: rows.filter(r => r.open).length, tone: 'warn' }, { label: 'Repair cost to date', value: money(rows.reduce((a, r) => a + r.spent, 0)) }]) +
-      table(rows, [{ h: 'Device', html: d => `<b>${esc(d.key)}</b> ${esc(d.name)}<div class="small muted">${esc(d.data?.model || '')} · ${esc(d.data?.serial || '')}</div>` },
-        { h: 'Campus', v: d => camp[d.data?.location] || '' }, { h: 'Assigned', v: d => d.data?.assigned || '' }, { h: 'Category', v: d => d.data?.category || '' },
-        { h: 'Age', html: d => d.age == null ? '' : `${bar(d.age, d.data?.life_years || 4, 100, 'Past its expected life')}<span class="small">${d.age.toFixed(1)} of ${d.data?.life_years || 4} yrs</span>` },
-        { h: 'Warranty', html: d => d.data?.warranty_ends ? (new Date(d.data.warranty_ends) >= new Date() ? pill('Until ' + day(d.data.warranty_ends), 'ok') : pill('Expired', '')) : '' },
-        { h: 'Tickets', num: true, v: d => d.open ? `${d.open} open / ${d.n}` : d.n }, { h: 'Repairs', num: true, v: d => money(d.spent) },
-        { h: 'Replace at', num: true, v: d => money(d.data?.replacement_cost) }]);
-    bind('#add', 'click', () => formDialog('Add a device', [
-      { name: 'k', label: 'Asset tag', required: true }, { name: 'n', label: 'Name', required: true },
-      { name: 'c', label: 'Category', type: 'select', options: ['Chromebook', 'Laptop', 'Desktop', 'Tablet', 'Classroom AV', 'Network', 'Printing', 'Phone'] },
-      { name: 'l', label: 'Campus', type: 'select', options: R.$campuses().map(l => ({ value: l.key, label: campus(l.name) })) },
-      { name: 'm', label: 'Model' }, { name: 's', label: 'Serial' }, { name: 'a', label: 'Assigned to', placeholder: 'Room, cart or person' },
-      { name: 'p', label: 'Purchased', type: 'date' }, { name: 'w', label: 'Warranty ends', type: 'date' }, { name: 'cost', label: 'Cost', type: 'number' },
-      { name: 'rep', label: 'Replacement cost', type: 'number' }, { name: 'life', label: 'Expected life (years)', type: 'number', value: '4' }],
-    'Save device', f => act('save_device', { p_key: f.k, p_name: f.n, p_category: f.c, p_location_key: f.l, p_model: f.m || null, p_serial: f.s || null, p_assigned: f.a || null,
-      p_purchased: f.p || null, p_warranty_ends: f.w || null, p_cost: f.cost ? +f.cost : null, p_replacement_cost: f.rep ? +f.rep : null, p_life_years: f.life ? +f.life : 4, p_status: 'In service' }, 'Device saved')));
-  },
-
-  async Supplies() {
-    const [C, R, inv, used, D, P] = await Promise.all([caps(), itRecords(), sel('inventory', '*'), sel('it_ticket_supplies', '*', q => q.order('used_at', { ascending: false }).limit(40)), purchasingData(), peopleNames()]);
-    const stock = Object.fromEntries(inv.map(i => [i.item, i]));
-    const onOrder = item => D.reqs.find(q => D.L[q.id]?.item === item && !['received', 'returned', 'stopped'].includes(D.stage(q)));
-    const rows = R.$list('item').map(i => ({ ...i, s: stock[i.id] || {}, order: onOrder(i.id) }));
-    main().innerHTML = head('Supplies', 'Stock in the technology depot. Using a supply on a ticket takes it out of stock. At the reorder point, a restock request is drafted for the IT Director automatically, with a recommendation.') +
-      kpis([{ label: 'Supplies', value: rows.length }, { label: 'At reorder point', value: rows.filter(r => +r.s.on_hand <= +r.s.reorder_point).length, tone: 'warn' },
-        { label: 'On order', value: rows.filter(r => r.order).length }, { label: 'Stock value', value: money(rows.reduce((a, r) => a + (+r.s.on_hand || 0) * (+r.s.unit_cost || 0), 0)) }]) +
-      card('Stock', table(rows, [{ h: 'Supply', html: r => `<b>${esc(r.name)}</b><div class="small muted">${esc(r.key)} · ${esc(R.$name(R.$list('vendor').find(v => v.key === r.data?.vendor)?.id) || r.data?.vendor || '')}</div>` },
-        { h: 'On hand', num: true, v: r => num(r.s.on_hand) }, { h: 'Reorder at', num: true, v: r => num(r.s.reorder_point) }, { h: 'Order qty', num: true, v: r => num(r.s.reorder_qty) },
-        { h: 'Unit cost', num: true, v: r => money(r.s.unit_cost, true) },
-        { h: '', html: r => r.order ? pill(`On order · ${r.order.id}`, 'warn') : +r.s.on_hand <= +r.s.reorder_point ? pill('Reorder', 'bad') : pill('OK', 'ok') },
-        ...(C.has('technology.inventory.adjust') ? [{ h: '', html: r => `<button class="ghost sm" data-adj="${esc(r.key)}">Adjust</button>` }] : [])])) +
-      card('Recently used', table(used, [{ h: 'Ticket', html: u => `<b>${esc(u.ticket)}</b>` }, { h: 'Supply', v: u => R.$name(u.item) }, { h: 'Qty', k: 'qty', num: true },
-        { h: 'Cost', num: true, v: u => money(u.qty * u.unit_cost, true) }, { h: 'By', v: u => P[u.used_by] || '' }, { h: 'When', v: u => when(u.used_at) }], { empty: 'Nothing used yet.' }));
-    bind('[data-adj]', 'click', (e, b) => { const r = rows.find(x => x.key === b.dataset.adj);
-      formDialog(`Adjust ${r.name}`, [{ name: 'oh', label: 'On hand (count)', type: 'number', value: r.s.on_hand }, { name: 'rp', label: 'Reorder at', type: 'number', value: r.s.reorder_point },
-        { name: 'rq', label: 'Order quantity', type: 'number', value: r.s.reorder_qty }], 'Save',
-      f => act('adjust_it_stock', { p_item_key: r.key, p_on_hand: +f.oh, p_reorder_point: +f.rp, p_reorder_qty: +f.rq }, 'Stock updated'),
-      'Use this after a physical count. Every change is recorded.'); });
   },
 
   async Purchasing() {
@@ -391,7 +356,7 @@ const pages = {
     const ev = await unlessRefused(sel('events', 'name,created_at', q => q.in('name', names).order('created_at', { ascending: false }).limit(1000)), []);
     const count = n => ev.filter(e => e.name === n).length, last = n => ev.find(e => e.name === n)?.created_at;
     const rules = [
-      ['A ticket is opened', 'Set the response deadline from its priority; recommend a technician by workload, distance and who is already at that campus.', 'technology.ticket.opened', false],
+      ['A ticket is opened', 'Set when it is due from its priority; recommend a technician by workload, distance and who is already at that campus.', 'technology.ticket.opened', false],
       ['A supply is used on a ticket', 'Take it out of stock and add it to the job cost.', 'technology.supply.used', false],
       ['Stock reaches its reorder point', 'Draft a restock request for the department\'s Director, with a budget recommendation.', 'procurement.stock.low', false],
       ['The Director approves', 'Run the procurement checks and send it to Finance with a recommendation.', 'technology.requisition.approved', false],
@@ -405,6 +370,5 @@ const pages = {
         { h: 'Runs', num: true, v: r => r[2] ? count(r[2]) : '' }, { h: 'Last', v: r => r[2] && last(r[2]) ? ago(last(r[2])) : '' }]);
   },
 };
-delete pages.Devices;
 Object.assign(pages, invPages, netPages, cyberPages, { Links: linksPage });
 export default pages;

@@ -1058,6 +1058,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case technology_app_automations
     case equipment_search
     case save_device
+    case it_device
+    case change_device
+    case it_find_devices
+    case it_tickets_page
     case request_restock
     case adjust_it_stock
     case create_replacement_plan

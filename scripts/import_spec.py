@@ -988,7 +988,7 @@ KINDS = [
     col("condition", False, "New | Good | Worn | Damaged", "Blank means Good.", "Good"),
     col("due_on", False, "date YYYY-MM-DD", "Today or later. Blank means no date.", "")]},
  {"kind": "devices", "title": "Devices", "who": "Technology staff who may add and edit devices",
-  "description": "Laptops, tablets, printers and other equipment Technology keeps, by asset tag. A tag already on file is replaced by its row, so the sheet can be loaded again.",
+  "description": "Laptops, tablets, printers and other equipment Technology keeps, by asset tag. A tag already on file takes the cells its row holds and keeps the rest, so the sheet can be loaded again.",
   "columns": [
     col("asset_tag", True, "text", "The number on the sticker.", "CB-RBE-0412"),
     col("name", True, "text", "", "Chromebook 0412"),

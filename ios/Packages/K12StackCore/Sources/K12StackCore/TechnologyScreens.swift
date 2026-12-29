@@ -147,9 +147,9 @@ public enum TechnologyScreens {
             sla = TechnologyScreens.text(json["sla"]) ?? ""
         }
 
-        /// "Founders High · Critical · past its response time".
+        /// "Founders High · Critical · past due".
         public var detailWords: String {
-            [campus, priority, sla == "Breached" ? "past its response time" : (sla == "At risk" ? "response time at risk" : "")]
+            [campus, priority, sla == "Breached" ? "past due" : (sla == "At risk" ? "due soon" : "")]
                 .filter { !$0.isEmpty }.joined(separator: " · ")
         }
 
@@ -236,7 +236,7 @@ public enum TechnologyScreens {
         }
 
         public var openWords: String { "\(notDispatched) not dispatched" }
-        public var responseWords: String { "\(atRisk) at risk" }
+        public var responseWords: String { "\(atRisk) due soon" }
     }
 
     /// A purchase on the Overview: what, how much, and where it stands.
@@ -286,8 +286,8 @@ public enum TechnologyScreens {
         }
     }
 
-    /// The website's New ticket form. Anyone may open one for themselves.
-    public static func newTicketForm(_ f: TicketForm) -> Form {
+    /// The website's New ticket form. Anyone may open one for themselves. `device` is the tag of the device it was opened from.
+    public static func newTicketForm(_ f: TicketForm, device: String = "") -> Form {
         var fields: [Field] = [
             Field("title", "Problem", required: true, help: "For example: Projector in Room 104 won't turn on"),
             Field("detail", "Details", .longText),
@@ -296,10 +296,10 @@ public enum TechnologyScreens {
             Field("category", "Category", .choice(f.categories.map { Option($0) }), value: f.categories.first),
             Field("priority", "Priority", .choice(f.priorities.map { Option($0) }), required: true, value: "Medium"),
         ]
-        if !f.devices.isEmpty { fields.append(Field("device", "Device (asset tag)", .choice(f.devices))) }
+        fields.append(Field("device", "Device (asset tag)", help: "The tag on the sticker, exactly. Equipment finds it by name or room. Leave it blank if it isn't about one device.", value: device))
         if f.canRequestFor { fields.append(Field("by", "Requested by", help: "Leave it blank if it's for you.")) }
         if !f.staff.isEmpty { fields.append(Field("to", "Assign to", .choice(f.staff), help: "Leave it blank to dispatch it later.")) }
-        return Form("New ticket", intro: "Anyone can open a ticket for themselves. The response time is set by its priority, a district setting.",
+        return Form("New ticket", intro: "Anyone can open a ticket for themselves. When it is due comes from its priority, a district setting.",
                     fields: fields, submit: "Open ticket", steps: { v in
             guard let title = answer(v, "title") else { return nil }
             return [Step(.create_it_ticket, .object([
@@ -307,7 +307,7 @@ public enum TechnologyScreens {
                 "p_priority": .string(answer(v, "priority") ?? "Medium"), "p_location_key": opt(v, "campus"), "p_room": opt(v, "room"),
                 "p_device_key": opt(v, "device"), "p_requester": opt(v, "by"), "p_channel": .string("iPhone app"), "p_assign_to": opt(v, "to"),
             ]))]
-        }, done: { r in "\(TechnologyScreens.text(r["id"]) ?? "The ticket") opened. The response time is set by its priority." })
+        }, done: { r in "\(TechnologyScreens.text(r["id"]) ?? "The ticket") opened. When it is due comes from its priority." })
     }
 
     // MARK: - Equipment
@@ -463,7 +463,7 @@ public enum TechnologyScreens {
 
     /// The website's Add a device form (save_device). Network gear is added by discovery instead.
     public static func addDeviceForm(locations: [Option]) -> Form {
-        Form("Add a device", intro: "Network gear is added by discovery in Network; add classroom and staff devices here.", fields: [
+        Form("Add a device", intro: "Add classroom and staff devices here. Switches, access points and battery backups come from discovery, on Network.", fields: [
             Field("tag", "Asset tag", required: true), Field("name", "Name", required: true),
             Field("category", "Category", .choice(deviceCategories.map { Option($0) }), required: true, value: "Chromebook"),
             Field("location", "Campus", .choice(locations)), Field("model", "Model"), Field("serial", "Serial"),
@@ -481,6 +481,151 @@ public enum TechnologyScreens {
                 "p_replacement_cost": numberArg(v, "replacement"), "p_life_years": .number(Double(life)), "p_status": .string("In service"),
             ]))]
         }, done: { _ in "Device saved." })
+    }
+
+    // MARK: - One device (it_device, change_device and it_find_devices, 0786)
+
+    public struct Device: Sendable, Equatable {
+        public var allowed: Bool
+        public var reason: String?
+        public var mayChange: Bool
+        public var tag: String
+        public var name: String
+        public var category: String
+        public var location: String
+        public var site: String
+        public var model: String
+        public var serial: String
+        public var assigned: String
+        public var purchased: String
+        public var warrantyEnds: String
+        public var cost: Double?
+        public var replacementCost: Double?
+        public var lifeYears: Int
+        public var status: String
+        public var retiredOn: String
+        public var retiredWhy: String
+        public var checkedOut: Bool
+        public var openTickets: Int
+        public var locations: [Option]
+
+        public init(json: JSONValue) {
+            func t(_ key: String) -> String { TechnologyScreens.text(json[key]) ?? "" }
+            allowed = json["allowed"]?.bool ?? false
+            reason = TechnologyScreens.text(json["reason"])
+            mayChange = TechnologyScreens.flag(json["may_change"])
+            tag = t("tag")
+            name = t("name")
+            category = t("category")
+            location = t("location")
+            site = TechnologyScreens.plain(t("site"))
+            model = t("model")
+            serial = t("serial")
+            assigned = t("assigned")
+            purchased = t("purchased")
+            warrantyEnds = t("warranty_ends")
+            cost = TechnologyScreens.number(json["cost"])
+            replacementCost = TechnologyScreens.number(json["replacement_cost"])
+            lifeYears = max(1, TechnologyScreens.int(json["life_years"]))
+            status = t("status")
+            retiredOn = t("retired_on")
+            retiredWhy = t("retired_why")
+            checkedOut = TechnologyScreens.flag(json["checked_out"])
+            openTickets = TechnologyScreens.int(json["open_tickets"])
+            locations = (json["locations"]?.array ?? []).compactMap { row in
+                guard let key = TechnologyScreens.text(row["key"]) else { return nil }
+                return Option(key, TechnologyScreens.plain(TechnologyScreens.text(row["name"]) ?? key))
+            }
+        }
+
+        public var isRetired: Bool { status == "Retired" || status == "Disposed" }
+        public var place: String { [site, assigned].filter { !$0.isEmpty }.joined(separator: " · ") }
+        public var statusWords: String { checkedOut ? status + ", checked out to a student" : status }
+    }
+
+    /// A device in a list the server searched.
+    public struct FoundDevice: Sendable, Equatable, Identifiable, Hashable {
+        public var tag: String
+        public var name: String
+        public var detail: String
+        public var id: String { tag }
+
+        init?(json: JSONValue) {
+            guard let tag = TechnologyScreens.text(json["tag"]) else { return nil }
+            self.tag = tag
+            name = TechnologyScreens.text(json["name"]) ?? tag
+            let place = TechnologyScreens.plain(TechnologyScreens.text(json["site"]))
+            let parts: [String] = [place, TechnologyScreens.text(json["assigned"]) ?? "", TechnologyScreens.text(json["serial"]) ?? "", TechnologyScreens.text(json["status"]) ?? ""]
+            detail = parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    public struct FoundDevices: Sendable, Equatable {
+        public var allowed: Bool
+        public var reason: String?
+        public var total: Int
+        public var rows: [FoundDevice]
+
+        public init(json: JSONValue) {
+            allowed = json["allowed"]?.bool ?? false
+            reason = TechnologyScreens.text(json["reason"])
+            total = TechnologyScreens.int(json["total"])
+            rows = (json["rows"]?.array ?? []).compactMap { FoundDevice(json: $0) }
+        }
+    }
+
+    /// The devices Equipment leaves out: retired ones, and ones with no purchase date to age.
+    public static let otherLists = ["Retired", "No purchase date"]
+    public static let otherPageSize = 50
+
+    public static func findArgs(_ search: String, show: String, page: Int = 0) -> JSONValue {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .object(["p_q": words.isEmpty ? .null : .string(words), "p_show": .string(show),
+                        "p_limit": .number(Double(otherPageSize)), "p_offset": .number(Double(page * otherPageSize))])
+    }
+
+    public static let deviceStatuses = ["In service", "In repair", "Spare", "Lost"]
+
+    static func changeArgs(_ tag: String, _ changes: [String: JSONValue], why: JSONValue = .null) -> JSONValue {
+        .object(["p_tag": .string(tag), "p_changes": .object(changes), "p_why": why])
+    }
+
+    /// The website's Change form. What is cleared is sent empty, so it is cleared on file too.
+    public static func changeDeviceForm(_ d: Device) -> Form {
+        func plainNumber(_ n: Double?) -> String { n.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "" }
+        let categories: [String] = deviceCategories.contains(d.category) || d.category.isEmpty ? deviceCategories : [d.category] + deviceCategories
+        let statuses: [String] = deviceStatuses.contains(d.status) ? deviceStatuses : [d.status] + deviceStatuses
+        return Form("Change \(d.tag)", intro: "What changed, from what and by whom, is kept on record.", fields: [
+            Field("name", "Name", required: true, value: d.name),
+            Field("category", "Category", .choice(categories.map { Option($0) }), value: d.category),
+            Field("location", "Campus", .choice(d.locations), required: true, value: d.location),
+            Field("assigned", "Assigned to", help: "Room, cart or person", value: d.assigned),
+            Field("status", "Status", .choice(statuses.map { Option($0) }), required: true, value: d.status),
+            Field("model", "Model", value: d.model), Field("serial", "Serial", value: d.serial),
+            Field("purchased", "Purchased", .date, value: d.purchased), Field("warranty_ends", "Warranty ends", .date, value: d.warrantyEnds),
+            Field("cost", "Cost", .number, value: plainNumber(d.cost)), Field("replacement_cost", "Replacement cost", .number, value: plainNumber(d.replacementCost)),
+            Field("life_years", "Expected life (years)", .number, value: String(d.lifeYears)), Field("why", "Note for the record"),
+        ], submit: "Save changes", steps: { v in
+            guard answer(v, "name") != nil else { return nil }
+            var changes: [String: JSONValue] = [:]
+            for key in ["name", "category", "location", "assigned", "status", "model", "serial", "purchased", "warranty_ends"] { changes[key] = opt(v, key) }
+            for key in ["cost", "replacement_cost", "life_years"] { changes[key] = numberArg(v, key) }
+            return [Step(.change_device, changeArgs(d.tag, changes, why: opt(v, "why")))]
+        }, done: { _ in "\(d.tag) is up to date." })
+    }
+
+    public static func retireDeviceForm(_ d: Device) -> Form {
+        Form("Retire \(d.tag)", intro: "It leaves Equipment, the replacement plan and check-out. Its tickets stay, and it can be put back.",
+             fields: [Field("why", "Why", required: true, help: "Broken and not worth fixing, sold, recycled or replaced")], submit: "Retire it", steps: { v in
+            guard let why = answer(v, "why") else { return nil }
+            return [Step(.change_device, changeArgs(d.tag, ["status": .string("Retired")], why: .string(why)))]
+        }, done: { _ in "\(d.tag) is retired." })
+    }
+
+    public static func restoreDeviceForm(_ d: Device) -> Form {
+        Form("Put \(d.tag) back in service", submit: "Put it back", steps: { _ in
+            [Step(.change_device, changeArgs(d.tag, ["status": .string("In service")]))]
+        }, done: { _ in "\(d.tag) is back in service." })
     }
 
     // MARK: - Supplies
