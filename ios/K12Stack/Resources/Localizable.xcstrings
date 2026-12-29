@@ -14091,6 +14091,56 @@
           }
         }
       }
+    },
+    "Categories and weights": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categorías y su peso"
+          }
+        }
+      }
+    },
+    "Change the categories": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar las categorías"
+          }
+        }
+      }
+    },
+    "Your district sets these for every class.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu distrito las establece para todas las clases."
+          }
+        }
+      }
+    },
+    "Each student's average is made of these. Work you haven't graded never counts, and a category with no grades yet is left out until it has some.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El promedio de cada estudiante se forma con estas. Lo que no has calificado nunca cuenta, y una categoría sin calificaciones se deja fuera hasta que tenga alguna."
+          }
+        }
+      }
+    },
+    "Use the district's categories": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar las categorías del distrito"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

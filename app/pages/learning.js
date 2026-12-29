@@ -9,6 +9,7 @@ import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs, problem } from '../ui.js';
 import { part } from '../parts.js';
+import { categoriesDialog } from '../class-weights.js';
 import { changeWork, takeBack, giveAgain, studentDates, copyWork } from '../class-change.js';
 
 const list = v => Array.isArray(v) ? v : [];
@@ -75,7 +76,7 @@ async function gradebook() {
   const overdue = as.filter(a => a.overdue).length;
   main().innerHTML = head('Gradebook', `${esc(strip(g.class.course))} · ${esc(strip(g.class.campus))}${g.class.period ? ` · Period ${esc(g.class.period)}` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
       `<select id="pick" aria-label="Class">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
-       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
+       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher ? '<button class="ghost" id="cats">Categories and weights</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
     (noPosting ? problem(noPosting) : '') + (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
     kpis([{ label: 'Students', value: st.length }, { label: 'Assignments', value: as.length },
           { label: 'Below passing', value: `<a href="#" id="low">${st.filter(s => s.average != null && s.average < g.passing).length}</a>`, sub: `under ${g.passing}` },
@@ -99,7 +100,7 @@ async function gradebook() {
   bind('#miss', 'click', () => openDialog('Missing work', table(st.flatMap(s => as.filter(a => s.work?.[a.id]?.state === 'missing').map(a => ({ s: s.name, a: a.title, d: a.due_at }))),
     [{ h: 'Student', k: 's' }, { h: 'Assignment', k: 'a' }, { h: 'Due', v: r => day(r.d) }])));
   if (!teacher) return;
-  bind('#new', 'click', () => newAssignment(g)); bind('#drops', 'click', () => dropDialog(g));
+  bind('#new', 'click', () => newAssignment(g)); bind('#drops', 'click', () => dropDialog(g)); bind('#cats', 'click', () => categoriesDialog(g.class.id));
   bind('#post', 'click', () => formDialog('Post grades for a grading period', [{ name: 'p', label: 'Grading period', type: 'select', required: true, options: list(due.periods).map(x => ({ value: x.id,
       label: x.name + (x.posted_at ? `, posted ${day(x.posted_at)}` : '') })) }], 'Post', async f => { if (!f.p) return toast('Load School year and grading periods on Import first.', 'bad');
     const r = await rpc('post_class_grades', { p_class: current, p_period: f.p }); closeDialog(); toast(`${r.posted} posted${r.ungraded ? `, ${r.ungraded} with no grade yet` : ''}.`, 'ok'); gradebook(); },

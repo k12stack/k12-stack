@@ -199,3 +199,97 @@ extension LearningScreens {
                     })
     }
 }
+
+// MARK: - Categories and weights (0831)
+
+extension LearningScreens {
+    /// A class's grading categories, the district's own, and whether the teacher may change them (class_categories).
+    public struct Weights: Sendable, Equatable {
+        public struct Row: Sendable, Equatable, Hashable {
+            public var id: String
+            public var name: String
+            public var weight: Double
+            public var drop: Int
+            public var work: Int
+        }
+
+        public var allowed: Bool
+        public var locked: Bool
+        public var same: Bool
+        public var noCategory: Int
+        public var rows: [Row]
+        public var district: [Category]
+
+        public init(json: JSONValue) {
+            allowed = json["allowed"]?.bool ?? true
+            locked = LearningScreens.flag(json["locked"])
+            same = LearningScreens.flag(json["same"])
+            noCategory = LearningScreens.int(json["no_category"])
+            rows = (json["categories"]?.array ?? []).compactMap { r in
+                guard let id = LearningScreens.id(r["id"]) else { return nil }
+                return Row(id: id, name: LearningScreens.text(r["name"]) ?? "", weight: LearningScreens.number(r["weight"]) ?? 0, drop: LearningScreens.int(r["drop"]), work: LearningScreens.int(r["work"]))
+            }
+            district = (json["district"]?.array ?? []).compactMap { r in
+                guard let name = LearningScreens.text(r["name"]) else { return nil }
+                return Category(name: name, weight: LearningScreens.number(r["weight"]) ?? 0)
+            }
+        }
+
+        /// "Daily work 40%, Assessments 60%".
+        public var districtWords: String { district.map { "\($0.name) \(LearningScreens.figure($0.weight))%" }.joined(separator: ", ") }
+        /// Categories with work in them that the district's set doesn't have.
+        public var leaving: [Row] {
+            let names = Set(district.map { $0.name.lowercased() })
+            return rows.filter { $0.work > 0 && !names.contains($0.name.lowercased()) }
+        }
+    }
+
+    static func averagesWords(_ r: JSONValue) -> String {
+        let n = int(r["changed"])
+        return n > 0 ? "Saved. \(count(n, "average", "averages")) changed." : "Saved. No average changed."
+    }
+
+    /// The website's Categories and weights, through save_categories. An empty name takes a category out; two empty places are for new ones.
+    public static func categoriesForm(_ w: Weights, classID: String) -> Form {
+        var fields: [Field] = []
+        let places = min(w.rows.count + 2, 12)
+        for i in 0..<places {
+            let row: Weights.Row? = i < w.rows.count ? w.rows[i] : nil
+            let help = row.map { "Assignments: \($0.work). Empty the name to take it out." } ?? "Leave it empty if you don't need another."
+            fields.append(Field("n\(i)", row == nil ? "Another category" : "Category", help: help, value: row?.name))
+            fields.append(Field("w\(i)", "Percent", .number, value: row.map { figure($0.weight) }))
+        }
+        let busy: [Option] = w.rows.map { Option($0.name, $0.name) }
+        if w.rows.contains(where: { $0.work > 0 }) {
+            fields.append(Field("to", "Work in a category you take out goes to", .choice(busy), help: "Only used if you take one out."))
+        }
+        return Form("Categories and weights", intro: "The percents add up to 100. Averages change as soon as you save. Grades already posted to a report card stay until you post them again.", fields: fields,
+                    steps: { v in
+                        var out: [JSONValue] = []
+                        for i in 0..<places {
+                            guard let name = answer(v, "n\(i)") else { continue }
+                            guard let weight = amount(answer(v, "w\(i)")), weight >= 0 else { return nil }
+                            var one: [String: JSONValue] = ["name": .string(name), "weight": .number(weight)]
+                            if i < w.rows.count {
+                                one["id"] = .string(w.rows[i].id)
+                                one["drop"] = .number(Double(w.rows[i].drop))
+                            }
+                            out.append(.object(one))
+                        }
+                        return out.isEmpty ? nil : [Step(.save_categories, .object(["p_class": .string(classID), "p_categories": .array(out), "p_move_to": opt(v, "to")]))]
+                    },
+                    done: { r in averagesWords(r) })
+    }
+
+    /// Take the district's own set: the only change while the district holds them.
+    public static func districtCategoriesForm(_ w: Weights, classID: String) -> Form {
+        var fields: [Field] = []
+        if !w.leaving.isEmpty {
+            let names = w.leaving.map(\.name).joined(separator: ", ")
+            fields.append(Field("to", "Work in \(names) goes to", .choice(w.district.map { Option($0.name, $0.name) }), required: true))
+        }
+        return Form("Use the district's categories", intro: "The district's categories: \(w.districtWords).", fields: fields, submit: "Use the district's categories",
+                    steps: { v in [Step(.save_categories, .object(["p_class": .string(classID), "p_categories": .null, "p_move_to": opt(v, "to")]))] },
+                    done: { r in averagesWords(r) })
+    }
+}

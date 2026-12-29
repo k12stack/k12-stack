@@ -74,4 +74,32 @@ final class ClassChangeTests: XCTestCase {
         let a = LearningScreens.Assignment(json: json(#"{"id": "a1", "title": "Set 1", "points": 20, "submission_type": "online", "status": "closed", "only_some": true, "for": ["p1"], "stopped": true}"#))
         XCTAssertEqual(a?.detailWords, "No category · 20 points · Online · Stopped")
     }
+
+    // MARK: Categories and weights
+
+    private let weights = #"""
+    {"allowed": true, "locked": false, "same": false, "total": 100, "no_category": 0,
+     "categories": [{"id": "g1", "name": "Tests", "weight": 60, "drop": 0, "work": 4}, {"id": "g2", "name": "Daily work", "weight": 40, "drop": 1, "work": 9}],
+     "district": [{"name": "Tests", "weight": 70}, {"name": "Homework", "weight": 30}]}
+    """#
+
+    func testTheWholeSetIsSavedAtOnce() {
+        let w = LearningScreens.Weights(json: json(weights)), form = LearningScreens.categoriesForm(w, classID: "m3")
+        XCTAssertEqual(form.fields.map(\.name), ["n0", "w0", "n1", "w1", "n2", "w2", "n3", "w3", "to"])
+        XCTAssertEqual(form.calls(["n0": "Tests", "w0": "50", "n1": "Daily work", "w1": "30", "n2": "Projects", "w2": "20"]),
+                       [step(.save_categories, #"{"p_class": "m3", "p_categories": [{"id": "g1", "name": "Tests", "weight": 50, "drop": 0}, {"id": "g2", "name": "Daily work", "weight": 30, "drop": 1}, {"name": "Projects", "weight": 20}], "p_move_to": null}"#)])
+        XCTAssertEqual(form.calls(["n0": "Tests", "w0": "100", "n1": "", "w1": "40", "to": "Tests"]),
+                       [step(.save_categories, #"{"p_class": "m3", "p_categories": [{"id": "g1", "name": "Tests", "weight": 100, "drop": 0}], "p_move_to": "Tests"}"#)], "An empty name takes it out")
+        XCTAssertNil(form.calls(["n0": "Tests", "w0": "half"]))
+        XCTAssertEqual(form.done(json(#"{"allowed": true, "changed": 12}"#)), "Saved. 12 averages changed.")
+        XCTAssertEqual(form.done(json(#"{"allowed": true, "changed": 0}"#)), "Saved. No average changed.")
+    }
+
+    func testTheDistrictsOwnSetSaysWhereOtherWorkGoes() {
+        let w = LearningScreens.Weights(json: json(weights)), form = LearningScreens.districtCategoriesForm(w, classID: "m3")
+        XCTAssertEqual(w.districtWords, "Tests 70%, Homework 30%")
+        XCTAssertEqual(form.fields.map(\.label), ["Work in Daily work goes to"])
+        XCTAssertNil(form.calls([:]))
+        XCTAssertEqual(form.calls(["to": "Homework"]), [step(.save_categories, #"{"p_class": "m3", "p_categories": null, "p_move_to": "Homework"}"#)])
+    }
 }

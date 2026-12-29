@@ -262,6 +262,7 @@ struct LearningGradebookView: View {
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
+                            NavigationLink("Categories and weights") { LEWeightsView(classID: g.classID) }
                             if g.categories.contains(where: { $0.id != nil }) {
                                 Button("Leave out lowest scores") { ask(SafetyAction(LearningScreens.dropForm(g))) }
                             }
@@ -314,6 +315,35 @@ struct LearningGradebookView: View {
             posting = LearningScreens.postingPeriods(reply)
         }
         return LearningGradebookBoth(book: book, posting: posting, standards: standards)
+    }
+}
+
+/// The class's grading categories and what percent of the average each is (0831).
+private struct LEWeightsView: View {
+    let classID: String
+
+    var body: some View {
+        SafetyPage("Categories and weights", closed: "Only the class's teachers change how it is graded.", load: { () async throws -> LearningScreens.Weights? in
+            let w = LearningScreens.Weights(json: try await leCall(.class_categories, .object(["p_class": .string(classID)])))
+            return w.allowed ? w : nil
+        }) { w, ask in
+            Section {
+                ForEach(w.rows, id: \.id) { r in
+                    LERow(title: r.name, detail: "\(LearningScreens.figure(r.weight))%", more: "Assignments: \(r.work)")
+                }
+                if !w.locked { Button("Change the categories") { ask(SafetyAction(LearningScreens.categoriesForm(w, classID: classID))) } }
+            } footer: {
+                if w.locked { Text("Your district sets these for every class.") } else { Text("Each student's average is made of these. Work you haven't graded never counts, and a category with no grades yet is left out until it has some.") }
+            }
+            if w.noCategory > 0 {
+                Section { Text(schoolWords("Work with no category: \(w.noCategory). It counts in no average until you choose one for it.")).font(.footnote) }
+            }
+            Section {
+                if !w.same { Button("Use the district's categories") { ask(SafetyAction(LearningScreens.districtCategoriesForm(w, classID: classID))) } }
+            } footer: {
+                Text(schoolWords("The district's categories: \(w.districtWords)."))
+            }
+        }
     }
 }
 

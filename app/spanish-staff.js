@@ -2027,4 +2027,35 @@ Something else still uses this work, or a legal hold keeps it. Stop giving it in
 Students don't have this work now.	Los estudiantes no tienen este trabajo ahora.
 Choose today or a later day.	Elige hoy o un día posterior.
 Change a quiz in Quizzes, where its questions are.	Cambia un cuestionario en Cuestionarios, donde están sus preguntas.
+# Grading categories and weights (0831)
+Categories and weights	Categorías y su peso
+Saved. {n} average[s] changed.	Guardado. [Cambió|Cambiaron] {n} promedio[s].
+Saved. No average changed.	Guardado. No cambió ningún promedio.
+The district's categories: {x}.	Las categorías del distrito: {x}.
+Use the district's categories	Usar las categorías del distrito
+Work in {x} goes to	Los trabajos de {x} pasan a
+Work with no category: {n}.	Trabajos sin categoría: {n}.
+It counts in no average until you choose one for it.	No cuentan en ningún promedio hasta que elijas una.
+Your district sets these for every class.	Tu distrito las establece para todas las clases.
+Percent	Porcentaje
+Each student's average is made of these.	El promedio de cada estudiante se forma con estas.
+Work you haven't graded never counts, and a category with no grades yet is left out until it has some.	Lo que no has calificado nunca cuenta, y una categoría sin calificaciones se deja fuera hasta que tenga alguna.
+Add a category	Agregar una categoría
+Averages change as soon as you save.	Los promedios cambian en cuanto guardas.
+Grades already posted to a report card stay until you post them again.	Las calificaciones ya enviadas a la boleta se quedan igual hasta que las envíes otra vez.
+The percents add up to 100.	Los porcentajes suman 100.
+The percents add up to {n}.	Los porcentajes suman {n}.
+Make them add up to 100.	Haz que sumen 100.
+Assignments: {n}	Trabajos: {n}
+A class has 1 to 12 categories.	Una clase tiene de 1 a 12 categorías.
+{n} assignment[s] came in with no category.	[Llegó|Llegaron] {n} trabajo[s] sin categoría.
+Choose one in the gradebook, or it counts in no average.	Elige una en el libro de calificaciones, o no contará en ningún promedio.
+Your district sets the categories and their percents for every class.	Tu distrito establece las categorías y sus porcentajes para todas las clases.
+Two categories have the same name.	Dos categorías tienen el mismo nombre.
+Give each category a name of up to 60 letters.	Da a cada categoría un nombre de hasta 60 letras.
+Give {x} a percent from 0 to 100.	Da a {x} un porcentaje de 0 a 100.
+{x} has work in it.	{x} tiene trabajos.
+Choose the category that work goes to.	Elige la categoría a la que pasan esos trabajos.
+Change the categories	Cambiar las categorías
+Another category	Otra categoría
 `;
