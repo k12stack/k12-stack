@@ -100,7 +100,14 @@ Who rides, from which stop, on which run, on which bus, with which driver. Built
   nothing. Families are emailed only when `transportation_family_late_email` is on (default off, the district's
   choice): once a run and day, to the guardians of riders whose stop the bus has not reached, saying the bus number,
   the minutes and the last report time, never a stop or a name, and only to a guardian who may see that child's card.
-  A sandbox sends none.
+  A sandbox sends none. A guardian who turned notices on for a phone or a browser gets one there too (0814), unless they
+  chose none or are in their quiet hours; it is never held for later.
+- **A change to a child's bus** (0814, `transportation_change_sweep`, with the district's hourly work, 6 am to 8 pm). Each
+  rider's stops, times and routes for the next week day are compared with what the family was last told (`tr_rider_told`, two
+  hashes). When they differ, each guardian who may see the card gets one email and one notice on their devices, at most once
+  a day for a child: it says the stop or time changed (or only the bus) and never names the child, the stop or the time. The
+  first run, a first placement, and a child taken off every bus tell nobody. `transportation_notices_on` turns it off; what
+  changes meanwhile is not told later. The card shows the day something changed and the next day's plan when it differs.
 - **The parent's card follows Student Records' rules** (0243). `tr_family_bus` answers only a signed-in guardian, for
   their own child, when the link is active and verified, the parent may receive information, the guardian is not a
   restricted contact, no court order about possession or pickup names them (reviewed with a limit, or not yet
@@ -352,7 +359,7 @@ the only choice until a routing worker is connected), `transportation_estimate_f
 stop times (0242). `transportation_gps_provider` (Simulator, Zonar), `transportation_late_minutes` (3 to 60, default
 10), `transportation_arrive_meters` (50 to 500, default 150), `transportation_parent_bus_meters` (100 to 3000,
 default 800), `transportation_family_late_email` (default off), `transportation_position_days` (1 to 365, default
-30) (0243). `transportation_driver_credentials` (a list of Human Resource credential type codes, default empty) and
+30) (0243), `transportation_notices_on` (default on) (0814). `transportation_driver_credentials` (a list of Human Resource credential type codes, default empty) and
 `transportation_credential_warning_days` (0 to 180, default 30) (0244). `transportation_trip_route_window_minutes`
 (0 to 240, default 90), how close to a route's bell a trip counts as running at the same time (0245).
 
