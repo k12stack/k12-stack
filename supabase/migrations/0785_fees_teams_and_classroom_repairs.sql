@@ -2,6 +2,8 @@
 -- Fees and lunch (0552): a student who has left and still owes, or whose lunch account is below zero, is found by name; a list of more
 -- than 200 says so and goes on; the lunch accounts below zero are a list to open and to download. The office's own campuses only, as
 -- before, and every download is written down (0543).
+-- Classes: the gradebook tells the teacher whether missing work counts as zero (lms_missing_as_zero) and how many mastery levels the
+-- district uses (lms_mastery_levels), so the page can say so and the grade box offers those levels.
 -- Functions only: no table, no column, no row, no timed job. Checks: stacks/student/tests/fees_lists.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
@@ -78,6 +80,14 @@ do $do$ declare f regprocedure := 'student_fees_screen(jsonb)'; begin
   perform pg_temp.swap(f, $x$else 'No student matches that.' end)));$x$, $x$else 'No student matches that.' end,
       jsonb_build_object('footer', concat_ws(' ', _fee_shown(from_, shown, n), case when q <> '' and n > shown then 'Type more of the name to find the rest.' end))))
       || case when q = '' then _fee_more(from_, shown, n, 'from/') else '[]'::jsonb end);$x$);
+end $do$;
+
+-- ------------------------------------------------------------------ classes
+do $do$ begin
+  perform pg_temp.swap('_class_gradebook_body(uuid)', $x$    'letters', (select nullif(value$x$,
+    $x$    'missing_zero', coalesce((select (value #>> '{}')::boolean from settings where key = 'lms_missing_as_zero'), false),
+    'levels', coalesce((select (value #>> '{}')::int from settings where key = 'lms_mastery_levels'), 4),
+    'letters', (select nullif(value$x$);
 end $do$;
 
 select _hand_functions_to_app();

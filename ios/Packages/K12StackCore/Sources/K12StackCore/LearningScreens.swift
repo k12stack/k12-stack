@@ -353,6 +353,15 @@ public enum LearningScreens {
         }
     }
 
+    /// The mastery levels to choose from. The four words are the four-level scale's; any other scale is numbered, as on the website.
+    public static func levelOptions(_ count: Int) -> [Option] {
+        let top = max(2, count)
+        return (1...top).map { n in
+            if top == 4 { return Option(String(n), levelWords(n)) }
+            return Option(String(n), n == 1 ? "1 Lowest" : n == top ? "\(n) Highest" : "\(n)")
+        }
+    }
+
     public struct Student: Sendable, Equatable, Identifiable, Hashable {
         public var id: String
         public var name: String
@@ -448,8 +457,14 @@ public enum LearningScreens {
         /// Percent of the points a day, and the most. Nil when the district takes nothing off.
         public var latePerDay: Double?
         public var lateMost: Double?
+        /// The district counts missing work as zero in averages.
+        public var missingZero: Bool
+        /// How many levels the district's mastery scale has.
+        public var levels: Int
 
         public init(json: JSONValue) {
+            missingZero = json["missing_zero"]?.bool ?? false
+            levels = LearningScreens.number(json["levels"]).map { Int($0) } ?? 4
             letters = LearningScreens.text(json["letters"])
             latePerDay = LearningScreens.number(json["late_rule"]?["per_day"])
             lateMost = LearningScreens.number(json["late_rule"]?["most"])
@@ -511,7 +526,8 @@ public enum LearningScreens {
         }
 
         public var footer: String {
-            "Averages count only grades entered. \"Not graded yet\" and \"Turned in\" never count as zero. Grades reflect mastery and no minimum grade is required (TEC 28.0216). Below \(LearningScreens.figure(passing)) at the end of a grading period affects extracurricular eligibility (TEC 33.081)."
+            (missingZero ? "Averages count the grades entered, and missing work counts as zero." : "Averages count only grades entered.")
+                + " \"Not graded yet\" and \"Turned in\" never count as zero. Grades reflect mastery and no minimum grade is required (TEC 28.0216). Below \(LearningScreens.figure(passing)) at the end of a grading period affects extracurricular eligibility (TEC 33.081)."
         }
     }
 
@@ -527,7 +543,7 @@ public enum LearningScreens {
                             help: "Leave it at None to use the score.", value: current))
         for (i, standard) in a.standards.enumerated() {
             let code = i < a.teks.count ? a.teks[i] : ""
-            fields.append(Field("m_" + standard, "TEKS \(code) mastery", .choice((1...4).map { Option(String($0), levelWords($0)) }),
+            fields.append(Field("m_" + standard, "TEKS \(code) mastery", .choice(levelOptions(g.levels)),
                                 help: "None means no evidence."))
         }
         let wasWaived = w?.lateWaived == true

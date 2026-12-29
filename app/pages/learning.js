@@ -86,7 +86,8 @@ async function gradebook() {
     <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
       <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>${s.letter ? ` ${esc(s.letter)}` : ''}` : '<span class="small muted">no grades yet</span>'}</td>
       ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${teacher ? `<button type="button" class="linkbtn gbcell" aria-label="${esc(s.name)}, ${esc(a.title)}: ${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)).replace(/<[^>]*>/g, ' ').trim() || 'nothing yet'}">${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)) || '…'}</button>` : cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.${dropLine(g)}${g.late_rule ? ` Late work turned in online loses ${+g.late_rule.per_day}% of the points a day, ${+g.late_rule.most}% at most, unless you take nothing off.` : ''}${g.letters ? ` Letters: ${esc(g.letters)}.` : ''}
+    <p class="small muted"><span>${g.missing_zero ? 'Averages count the grades you\'ve entered, and missing work counts as zero. "Not graded yet" and "Turned in" never count as zero.'
+      : 'Averages count only grades you\'ve entered. "Not graded yet" and "Turned in" never count as zero.'}</span>${dropLine(g)}${g.late_rule ? ` Late work turned in online loses ${+g.late_rule.per_day}% of the points a day, ${+g.late_rule.most}% at most, unless you take nothing off.` : ''}${g.letters ? ` Letters: ${esc(g.letters)}.` : ''}
       Grades reflect mastery and no minimum grade is required (TEC §28.0216). Below ${g.passing} at the end of a grading period affects extracurricular eligibility (TEC §33.081).</p>` +
     (st.some(s => list(s.mastery).length) ? card('TEKS mastery', table(st, [{ h: 'Student', v: s => s.name },
       ...[...new Map(st.flatMap(s => list(s.mastery)).map(m => [m.code, m])).values()].map(m => ({ h: m.code, html: s => {
@@ -158,6 +159,10 @@ function assignmentMenu(g, a) {
   });
 }
 
+// The district sets how many levels there are (2 to 10). The four words are the four-level scale's; any other scale is numbered
+export const masteryLevels = n => Array.from({ length: n }, (_, i) => ({ value: String(i + 1),
+  label: n === 4 ? ['1 Beginning', '2 Approaching', '3 Meets', '4 Masters'][i] : i === 0 ? '1 Lowest' : i === n - 1 ? `${n} Highest` : String(i + 1) }));
+
 function gradeDialog(g, a, s) {
   const w = s.work?.[a.id] || {};
   if (a.only_some && !list(a.for).includes(s.id)) return toast(`${a.title} isn't for ${s.name}. Add them under Who gets it.`);
@@ -168,7 +173,7 @@ function gradeDialog(g, a, s) {
       options: [{ value: '', label: 'Use the score' }, { value: 'missing', label: 'Mark missing' }, { value: 'excused', label: 'Excuse it (not counted)' }] },
     ...(g.late_rule && (w.late || w.late_waived) ? [{ name: 'lw', label: 'It came in late', type: 'select', value: w.late_waived ? 'no' : 'yes', options: [{ value: 'yes', label: 'Follow the district\'s late rule' }, { value: 'no', label: 'Take nothing off' }] }] : []),
     ...ids.map((id, i) => ({ name: 'm_' + id, label: `TEKS ${teks[i] || ''} mastery`, type: 'select', blank: 'No evidence',
-      options: ['1', '2', '3', '4'].map(v => ({ value: v, label: { 1: '1 Beginning', 2: '2 Approaching', 3: '3 Meets', 4: '4 Masters' }[v] })) })),
+      options: masteryLevels(+g.levels || 4) })),
     { name: 'fb', label: 'Feedback', type: 'textarea', full: true }],
     'Save grade', f => {
       const levels = Object.fromEntries(Object.entries(f).filter(([k, v]) => k.startsWith('m_') && v).map(([k, v]) => [k.slice(2), +v]));

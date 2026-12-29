@@ -133,6 +133,17 @@ final class LearningScreensTests: XCTestCase {
         XCTAssertEqual(step?.args["p_excused"]?.bool, false)
     }
 
+    func testTheDistrictsMasteryLevelsAndItsRuleOnMissingWorkAreSaid() {
+        let usual = LearningScreens.Gradebook(json: json(book))
+        XCTAssertTrue(usual.footer.hasPrefix("Averages count only grades entered."))
+        XCTAssertEqual(LearningScreens.levelOptions(usual.levels).map(\.label), ["1 Beginning", "2 Approaching", "3 Meets", "4 Masters"])
+        let own = LearningScreens.Gradebook(json: json(book.replacingOccurrences(of: "\"passing\": 70,", with: "\"passing\": 70, \"missing_zero\": true, \"levels\": 5,")))
+        XCTAssertTrue(own.footer.hasPrefix("Averages count the grades entered, and missing work counts as zero."))
+        let form = LearningScreens.gradeForm(own, own.assignments[0], own.students[1])
+        guard case let .choice(levels)? = form.fields.first(where: { $0.name == "m_s1" })?.kind else { return XCTFail("Mastery is a choice") }
+        XCTAssertEqual(levels.map(\.label), ["1 Lowest", "2", "3", "4", "5 Highest"])
+    }
+
     func testMarkingMissingSendsNoScoreAndANonNumberIsRefused() {
         let g = LearningScreens.Gradebook(json: json(book))
         let form = LearningScreens.gradeForm(g, g.assignments[1], g.students[0])
