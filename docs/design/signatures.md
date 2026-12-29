@@ -138,6 +138,28 @@ signature, find it under "Documents you sent or signed" below your task list. Ev
 edge and a word: red "Past due", yellow "Due soon" (within 24 hours), green "On track"; a task with no due date has
 neither.
 
+## Templates, one to many, and a signer put right (0843)
+- **Templates.** "Save as a template" on your own envelope keeps its PDF, boxes, words and days, and turns each person into
+  a role (Employee, Principal). No name or email is kept, except a role marked as always the same employee. A template is its
+  maker's own until they share it with all staff; whoever may use it can open its PDF, so use a blank form. Using one fills in
+  the roles and sends, or keeps a draft. The PDF is not copied: envelopes point at the one stored file, named by its
+  fingerprint. Contract review (0311) goes by that fingerprint and by the kind of record, so a contract stays a contract.
+- **One to many.** `core.signatures.send_many` (level 2 and up). One role goes to everyone, a campus, a department, a job
+  title, or a sheet of names read in the browser; each person gets one envelope. "Check the list" counts who gets it, who has
+  no email, who is on it twice and who has it already. At most `signature_batch_limit` (200) in one send and
+  `signature_batch_daily` (75) in a day, and never past half of `email_daily_limit`: an email past that limit is dropped, not
+  kept. The first 25 go at once, the open page asks for more, and the hourly signature timer sends the rest. There is no new
+  timer. A send is known by a key its screen makes once, so a second press sends nothing. The sender hears once, at the end.
+  A template with an access code goes to one person at a time: one code for everyone would not be private.
+- **Put right.** While an envelope is out, its sender may change the name, email or employee of anyone who has not signed or
+  declined. The old link stops, a new one goes out if it is their turn, and any code, viewing or consent before is cleared.
+  `corrected` is written in the signing history with who it was and who it is, and prints on the certificate.
+- **On the phone.** "Documents you sent or signed" lists templates and sends to many: fill in the roles and send, send to a
+  group of staff, watch or stop a send, and change who signs. On the website only: making a template (boxes are placed on the
+  PDF), a sheet of names, and templates for papers that move money.
+- **Space.** One stored PDF for a template however many times it is used. In the database, about 3 KB for each envelope (its people, boxes and history) and
+  200 bytes for each person on a send to many. Each signed envelope still stores its own sealed copy in file storage.
+
 ## Evidence
 - `sig_events` is one hash chain per envelope: each row's hash covers its number, time, event, actor, recipient,
   detail and the hash before it. A trigger sets these on insert, whoever inserts. Rows can't be updated or deleted (a
@@ -159,7 +181,7 @@ neither.
 ## Who sees what
 | Who | Sees | Does |
 |---|---|---|
-| The sender | Their own envelopes, drafts included | Edit a draft, send, remind, void, delete a draft |
+| The sender | Their own envelopes, drafts included | Edit a draft, send, remind, void, delete a draft, change who signs (0843) |
 | A staff signer | Envelopes they are named on (not drafts) | Sign now from the screen when it is their turn |
 | Chiefs and the superintendent (`core.signatures.oversee`) | Every sent envelope in the district | Void any |
 | A link holder | That envelope's document, their own fields and earlier signers' filled fields | Prove, consent, sign or decline; download the document, then the sealed copy for 60 days |
@@ -170,7 +192,9 @@ Screens read only server functions; the four tables are closed to the browser.
 ## Server functions
 Records (0206): `signature_start`, `signatures_for_record`, `signature_seal_certificate`. Staff: `signature_envelopes`, `signature_envelope`, `signature_envelope_save`, `signature_file_path`,
 `signature_document_set`, `signature_recipients_save`, `signature_fields_save`, `signature_send`, `signature_remind`,
-`signature_void`, `signature_delete_draft`, `signature_sign_link`. Signer (anon): `public_signature_open`,
+`signature_void`, `signature_delete_draft`, `signature_sign_link`. Staff (0843): `signature_templates`, `signature_template_save`,
+`signature_template_take_out`, `signature_from_template`, `signature_groups`, `signature_batch_start`, `signature_batch_more`,
+`signature_batch`, `signature_batch_stop`, `signature_fix_recipient`. Signer (anon): `public_signature_open`,
 `public_signature_send_code`, `public_signature_prove`, `public_signature_consent`, `public_signature_submit`,
 `public_signature_decline`, `public_signature_file`, `public_signature_verify`. Service role only:
 `signature_seal_queue`, `signature_seal_input`, `signature_seal_done`, `signature_seal_failed`, `signature_seal_identity`, `signature_seal_identity_save`. Hourly: `_sig_sweep`

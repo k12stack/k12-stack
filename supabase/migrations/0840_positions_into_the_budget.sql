@@ -359,6 +359,8 @@ do $$ begin
         jsonb_build_object('title', 'Roll-up by fund', 'empty', 'The roll-up is for finance.',$x$);
 end $$;
 
+-- A new district starts with no retirement rate, whatever the demo shows (0352)
+select pg_temp.swap('_settings_start_unanswered()', $x$('public_bond_dashboard', 'false'),$x$, $x$('public_bond_dashboard', 'false'), ('position_retirement_rate', 'null'),$x$);
 update settings set label = 'Benefits that follow pay, as a percent of salary', description = 'Used for each position in next year''s budget. When Human Resources holds your benefit plans, their flat cost for each person comes from there, and this percent is only used if you ask for both. Empty until the district sets it.' where key = 'position_benefit_rate';
 
 revoke all on function _budget_account(text), _budget_open(text, text), recommend_budget_line(text, text, numeric, text), decide_budget_lines(text, jsonb), _benefit_plan_by(uuid, date), _position_costs(int), people_on_position_costs_asked(bigint), finance_on_position_costs(bigint), decide_position_proposal(text, boolean, text), close_position_proposal(text),

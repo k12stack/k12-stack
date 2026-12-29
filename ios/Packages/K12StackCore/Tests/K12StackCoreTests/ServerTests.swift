@@ -122,6 +122,7 @@ final class ServerTests: XCTestCase {
             "api_key_calls", "enter_class_grades", "enter_period_grade", "save_course", "grade_posting", "save_supply", "onboarding_checklist",
             "save_onboarding_step",
             "signature_envelopes", "signature_envelope", "signature_remind", "signature_void", "signature_sign_link",
+            "signature_templates", "signature_from_template", "signature_groups", "signature_batch_start", "signature_batch", "signature_batch_stop", "signature_fix_recipient",
             "public_signature_open", "public_signature_send_code", "public_signature_prove", "public_signature_consent",
             "public_signature_decline", "signature_challenge",
             "ss_campuses", "ss_save_campus_profile", "ss_counsel", "ss_grants", "ss_grant", "ss_revoke_grant", "ss_grant_people",

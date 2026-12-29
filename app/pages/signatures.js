@@ -4,13 +4,14 @@
 // everything; this screen only shows it. A stack can open a draft for one of its records with newSignatureDraft().
 import '../decide.js';
 import { sb, main, esc, rpc, sel, act, head, card, kpis, table, pill, status, bind, toast, openDialog, closeDialog, formDialog, decide, when, day, problem, trouble } from '../ui.js';
+import { templateCards, wireTemplates, batchPage, saveAsTemplate, fixSigner } from '../signature-templates.js';
 import { KINDS, SIZE, COLORS, openPdf, pageSizes, renderPages, place, fieldLabel, sha256 } from '../sigkit.js';
 
 const BUCKET = 'signature-files';
 // Signatures opens by link (the to-do list, the emails, a record's Signatures button; no stack's menu has it since 0299):
 // stay in the stack the person is working in.
 const base = () => `#/${(location.hash.match(/^#\/([a-z_]+)/) || [])[1] || 'core'}/signatures`;
-const go = id => { location.hash = `${base()}${id ? `?e=${id}` : ''}`; };
+const go = (id, k = 'e') => { location.hash = `${base()}${id ? `?${k}=${id}` : ''}`; };
 const param = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
 const TONE = { Draft: '', Sent: 'warn', Completed: 'ok', Declined: 'bad', Voided: 'bad', Expired: 'bad' };
 const VERIFY = { Link: 'The emailed link', 'Access code': 'Link + access code you give them', 'Email code': 'Link + emailed code', 'Sign-in': 'Link + their district sign-in' };
@@ -34,7 +35,8 @@ async function pdfBytes(e) {
 // ---------------------------------------------------------------- the list
 async function listPage() {
   let r;
-  try { r = await rpc('signature_envelopes'); } catch (e) { main().innerHTML = head('Signatures') + problem(e); return; }
+  let t = null;
+  try { [r, t] = await Promise.all([rpc('signature_envelopes'), rpc('signature_templates').catch(() => null)]); } catch (e) { main().innerHTML = head('Signatures') + problem(e); return; }
   const all = r.envelopes || [];
   const show = param('f') || 'All';
   const groups = { 'Waiting on you': x => x.my_turn, 'Out for signature': x => x.status === 'Sent', Completed: x => x.status === 'Completed',
@@ -50,7 +52,8 @@ async function listPage() {
       { h: 'Signed', v: x => x.signers ? `${x.signed} of ${x.signers}` : '' },
       { h: 'Waiting on', v: x => (x.waiting_on || []).join(', ') },
       { h: 'From', k: 'from' },
-      { h: 'Sent', v: x => day(x.sent_at) }], { empty: 'Nothing here yet. Choose New envelope to send a PDF for signature.' }), show !== 'All' ? `<a class="small" href="${base()}">Show all</a>` : '');
+      { h: 'Sent', v: x => day(x.sent_at) }], { empty: 'Nothing here yet. Choose New envelope to send a PDF for signature.' }), show !== 'All' ? `<a class="small" href="${base()}">Show all</a>` : '') + (show === 'All' ? templateCards(t, base()) : '');
+  if (t?.allowed) wireTemplates(t, go);
   bind('#seal', 'click', async () => {
     let c; try { c = await rpc('signature_seal_certificate'); } catch (x) { return toast(x.message, 'bad'); }
     openDialog('The district\'s digital seal', c.subject ? `<p>Every signed copy is sealed with this certificate. PDF readers check the seal and show any change made after it.</p>
@@ -76,8 +79,9 @@ async function envelopePage(id) {
   const btns = [e.my_turn ? '<button class="primary" id="signnow">Sign now</button>' : '',
     e.status === 'Sent' && e.mine ? '<button class="ghost" id="remind">Send a reminder</button>' : '',
     e.status === 'Sent' ? '<button class="ghost" id="void">Void</button>' : '',
+    e.mine ? '<button class="ghost" id="astpl">Save as a template</button>' : '',
     `<button class="ghost" id="dl">${e.sealed?.path ? 'Download signed copy' : 'Download document'}</button>`].join('');
-  main().innerHTML = head(e.title, `From ${esc(e.from)} · ${pill(e.status, TONE[e.status])}${e.source?.ref ? ` · for <a href="${esc(e.source.ref)}">${esc(e.source.kind || 'record')} ${esc(e.source.id || '')}</a>` : ''}`, btns) +
+  main().innerHTML = head(e.title, `From ${esc(e.from)} · ${pill(e.status, TONE[e.status])}${e.source?.ref ? ` · for <a href="${esc(e.source.ref)}">${esc(e.source.kind || 'record')} ${esc(e.source.id || '')}</a>` : ''}${e.batch && e.mine ? ` · <a href="${base()}?b=${e.batch}">one of many</a>` : ''}`, btns) +
     (e.close_reason ? `<div class="notice">${esc(e.close_reason)}</div>` : '') +
     (e.status === 'Completed' && !e.sealed?.path ? `<div class="notice warn">Everyone signed. The sealed copy is being built${e.sealed?.error ? `; the last try failed (${esc(e.sealed.error)}) and will be retried` : ''}.</div>` : '') +
     `<div class="cols">` +
@@ -87,7 +91,8 @@ async function envelopePage(id) {
       { h: 'Step', v: r => r.role === 'Signer' ? r.step : 'Copy' },
       { h: 'Check', v: r => r.role === 'Signer' ? VERIFY[r.verify] : '' },
       { h: 'Status', html: r => r.role === 'Copy' ? '' : status(r.status) + `<div class="small muted">${esc(when(r.signed_at || r.declined_at || r.viewed_at || r.notified_at))}</div>` },
-      { h: 'Signature', html: r => r.signature_png ? `<img class="sigthumb" alt="Signature of ${esc(r.name)}" src="${r.signature_png}">` : '' }], { search: false })) +
+      { h: 'Signature', html: r => r.signature_png ? `<img class="sigthumb" alt="Signature of ${esc(r.name)}" src="${r.signature_png}">`
+        : e.mine && e.status === 'Sent' && r.status !== 'Declined' ? `<button class="ghost sm" data-fix="${r.id}">Change who signs</button>` : '' }], { search: false })) +
     card('Facts', `<dl class="facts">
       <div><dt>Sent</dt><dd>${esc(when(e.sent_at))}</dd></div><div><dt>Signing closes</dt><dd>${esc(when(e.expires_at))}</dd></div>
       ${e.completed_at ? `<div><dt>Completed</dt><dd>${esc(when(e.completed_at))}</dd></div>` : ''}
@@ -101,9 +106,11 @@ async function envelopePage(id) {
       { h: 'By', k: 'by' }, { h: 'Detail', k: 'detail' }, { h: 'From', k: 'ip' }, { h: 'Fingerprint', html: x => `<code class="small">${esc(x.hash.slice(0, 12))}…</code>` }], { search: false, limit: 500 })) +
     card('Document', '<div id="doc" class="sigdoc"><p class="loading">Opening the document…</p></div>');
   bind('#signnow', 'click', async () => { try { const r = await rpc('signature_sign_link', { p_envelope: e.id }); location.hash = `#/sign/${r.token}`; } catch (x) { toast(x.message, 'bad'); } });
+  bind('[data-fix]', 'click', (ev, b) => fixSigner(e.recipients.find(r => r.id === b.dataset.fix)));
+  bind('#astpl', 'click', () => saveAsTemplate(e, e.recipients));
   bind('#remind', 'click', () => act('signature_remind', { p_envelope: e.id }, r => `Reminded ${r.reminded}. Each got a fresh link.`));
   bind('#void', 'click', () => decide('Void this envelope', { facts: [['Document', esc(e.title)], ['Signed so far', `${e.signed} of ${e.signers}`]],
-    rec: { verdict: 'Void only if it should not be signed', tone: 'warn', summary: 'Voiding stops signing for good; the links say it was voided, with your reason. Signatures already given stay in the signing history. Send a corrected copy as a new envelope.' },
+    rec: { verdict: 'Void only if it should not be signed', tone: 'warn', summary: 'Voiding stops signing for good; the links say it was voided, with your reason. Signatures already given stay in the signing history. If only a name or an email is wrong, choose Change who signs instead. Otherwise send a corrected copy as a new envelope.' },
     basis: [{ kind: 'Built-in control', cite: 'Checked by K12 Stack every time', verified: 'built-in', text: 'The sender voids their own envelope; a chief or the superintendent may void any in the district.' }],
     options: [{ label: 'Void', primary: true, what: 'Stops it and emails everyone who was asked to sign.', when: 'the document is wrong, or no longer needed.',
       run: () => formDialog('Why is it being voided?', [{ name: 'reason', label: 'Reason (signers see it)', required: true, full: true }], 'Void', f => act('signature_void', { p_envelope: e.id, p_reason: f.reason }, 'Voided')) }] }));
@@ -135,7 +142,7 @@ async function draftPage(e) {
   const colorOf = key => COLORS[Math.max(0, signerList().findIndex(r => r.key === key)) % COLORS.length];
 
   main().innerHTML = head(e.title, `Draft · ${e.message ? esc(e.message) : 'No message to signers'}`,
-      '<button class="ghost" id="edit">Edit title and message</button><button class="ghost" id="del">Delete draft</button><button class="primary" id="send">Send for signature</button>') +
+      '<button class="ghost" id="edit">Edit title and message</button><button class="ghost" id="astpl">Save as a template</button><button class="ghost" id="del">Delete draft</button><button class="primary" id="send">Send for signature</button>') +
     `<ol class="sigsteps"><li class="${e.file.path ? 'done' : 'on'}">Document</li><li class="${recips.length ? 'done' : ''}">Recipients</li><li class="${fields.length ? 'done' : ''}">Fields</li><li>Send</li></ol>` +
     card('1. Document', `<div class="pad">${e.file.path ? `<p><b>${esc(e.file.name)}</b> · ${e.file.pages.length} page(s) <span class="small muted mono">SHA-256 ${esc(e.file.sha256)}</span></p>` : '<p>Choose the PDF to be signed. It is stored privately for this envelope, with its fingerprint.</p>'}
       <label class="btn ghost"><input type="file" accept="application/pdf,.pdf" id="pdf" hidden>${e.file.path ? 'Replace the PDF' : 'Choose a PDF'}</label>
@@ -244,6 +251,15 @@ async function draftPage(e) {
         run: async () => { clearTimeout(saveTimer); try { await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields }); } catch { /* the send says what is missing */ } act('signature_send', { p_envelope: e.id }, 'Sent'); } }] });
   });
 
+  // A template keeps what is on the page: the people and boxes are saved first, then each person becomes a role
+  bind('#astpl', 'click', async () => {
+    try {
+      if (JSON.stringify(listed()) !== saved) { await saveRecips(); drawRecips(); palette(); redraw(); }
+      clearTimeout(saveTimer); await rpc('signature_fields_save', { p_envelope: e.id, p_list: fields });
+      saveAsTemplate(e, recips.map(r => ({ id: r.key, person: r.person, name: r.name, title: r.title })));
+    } catch (x) { toast(x.message, 'bad'); }
+  });
+
   if (!e.file.path) return;
   let pages;
   try { pages = await renderPages(await openPdf(await pdfBytes(e)), document.getElementById('doc')); } catch (x) { document.getElementById('doc').innerHTML = problem(x); return; }
@@ -301,7 +317,7 @@ async function draftPage(e) {
 
 export default {
   async Signatures() {
-    const id = param('e');
-    return id ? envelopePage(id) : listPage();
+    const id = param('e'), many = param('b');
+    return id ? envelopePage(id) : many ? batchPage(many, base()) : listPage();
   },
 };

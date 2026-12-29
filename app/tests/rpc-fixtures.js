@@ -430,6 +430,16 @@ RPC.signature_envelope = { allowed: true, id: '5a9e0000-0000-4000-8000-000000000
 RPC.public_signature_verify = { found: true, match: 'sealed', district: 'Demo ISD (synthetic)', title: 'Field trip permission: Grade 5 museum (demo)', sealed_at: '2026-12-02T09:00:00-06:00',
   signers: [{ name: 'Gina Alvarez (synthetic)', signed_at: '2026-12-02T08:55:00-06:00' }], chain_ok: true };
 RPC.signatures_for_record = { allowed: true, envelopes: [{ id: '5a9e0000-0000-4000-8000-000000000001', title: 'Vendor agreement: Coastal HVAC (demo)', status: 'Sent', signed: 1, signers: 2, sealed: false, digital_seal: false }] };   // 0205, synthetic
+RPC.signature_templates = { allowed: true, may_many: true, limit: 200, today: 75, templates: [   // 0843, synthetic
+  { id: '7e000000-0000-4000-8000-000000000001', name: 'Device agreement', title: 'Device agreement', message: 'Please sign before the first day.', link_days: 30, reminder_days: 3, shared: true, mine: true, may_take_out: true, from: 'Demo HR Director', website_only: false, sample: true, boxes: 3,
+    file: { name: 'permission-slip.pdf', path: 'sample:permission-slip.pdf', pages: 1 }, updated_at: '2026-12-10T09:00:00-06:00',
+    roles: [{ key: 'r1', name: 'Employee', role: 'Signer', step: 1, verify: 'Sign-in', person: null, person_name: null }, { key: 'r2', name: 'Principal', role: 'Signer', step: 2, verify: 'Sign-in', person: 'd0000000-0000-0000-0000-000000000003', person_name: 'Demo Operations Chief' }] }],
+  sends: [{ id: '7b000000-0000-4000-8000-000000000001', title: 'Device agreement for new hires', template: 'Device agreement', for_whom: 'Teacher', from: 'Demo HR Director', mine: true, at: '2026-12-10T10:00:00-06:00', people: 3, waiting: 0, not_sent: 1, sent: 2, signed: 1, out: 1, closed: 0, stop_reason: null, state: 'Out for signature' }] };
+RPC.signature_groups = { allowed: true, limit: 200, today: 75, everyone: 41, units: [{ id: 'RIV', name: 'Riverbend Elementary (demo)', kind: 'campus' }, { id: 'human_resources', name: 'Human Resources', kind: 'department' }], titles: [{ title: 'Teacher', people: 12 }] };
+RPC.signature_batch = { ...RPC.signature_templates.sends[0], allowed: true, today: 73, daily: 75, list: [
+  { name: 'Hannah Brooks (synthetic)', email: 'hannah@demo.example', envelope: '5a9e0000-0000-4000-8000-000000000001', sent_at: '2026-12-10T10:00:00-06:00', signed_at: '2026-12-11T10:00:00-06:00', waiting_on: null, status: 'Signed', why: null },
+  { name: 'Luis Vega (synthetic)', email: 'luis@demo.example', envelope: '5a9e0000-0000-4000-8000-000000000002', sent_at: '2026-12-10T10:00:00-06:00', signed_at: null, waiting_on: 'Luis Vega (synthetic)', status: 'Out for signature', why: null },
+  { name: 'Ana Ruiz (synthetic)', email: 'ana@demo.example', envelope: null, sent_at: null, signed_at: null, waiting_on: null, status: 'Not sent', why: 'Stopped before it was sent.' }] };
 RPC.signature_seal_certificate = { allowed: true, subject: 'Demo ISD (synthetic) document seal', fingerprint: 'c54e4ce91a6ec943a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718', not_after: '2036-12-10T00:00:00Z', cert_pem: '-----BEGIN CERTIFICATE-----\nDEMO\n-----END CERTIFICATE-----\n' };
 
 // The public job board and the sample application (0330), recorded from the demo district on a local database.
