@@ -81,6 +81,9 @@ public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {
     public var mine: Bool
     public var mayUpdate: Bool
     public var mayAssign: Bool
+    /// The others on the job, not the person who leads it (0828), and whether this person leads it.
+    public var crew: [String] = []
+    public var leads = true
 
     public init(id: String, title: String, detail: String = "", room: String = "", priority: String = "Medium",
                 status: String = "Open", kind: String = "Corrective", category: String = "", note: String = "",
@@ -132,7 +135,12 @@ public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {
         mine = json["mine"]?.bool ?? false
         mayUpdate = json["may_update"]?.bool ?? false
         mayAssign = json["may_assign"]?.bool ?? false
+        crew = (json["crew"]?.array ?? []).compactMap(\.string)
+        leads = json["lead"]?.bool ?? mine
     }
+
+    /// Who else is on it, in a line; nil when nobody is.
+    public var crewWords: String? { crew.isEmpty ? nil : crew.joined(separator: ", ") }
 
     public var isDone: Bool { status == "Completed" }
 
@@ -304,10 +312,19 @@ public struct WorkOrderCard: Sendable, Equatable {
     public var stock: [StockItem]
     public var mayIssueParts: Bool
     public var team: [TeamMember]
+    /// The steps it opened with, and who answered each (0820). Nil when it came with none.
+    public var checklist: WorkOrderChecklist?
+    /// The procedures that can put their steps on it.
+    public var procedures: [ProcedureChoice]
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
         reason = json["reason"]?.string
+        checklist = WorkOrderChecklist(json: json["checklist"])
+        procedures = (json["procedures"]?.array ?? []).compactMap { row in
+            guard let id = row["id"]?.text else { return nil }
+            return ProcedureChoice(id: id, title: row["title"]?.string ?? "Procedure")
+        }
         order = allowed ? WorkOrder(json: json) : nil
         parts = (json["parts"]?.array ?? []).compactMap { row in
             guard let item = row["item"]?.text else { return nil }
@@ -323,8 +340,60 @@ public struct WorkOrderCard: Sendable, Equatable {
     }
 }
 
+/// A procedure whose steps can go on a work order.
+public struct ProcedureChoice: Sendable, Equatable, Identifiable, Hashable {
+    public var id: String
+    public var title: String
+}
+
+/// The steps of one work order, as they were when it opened (0820).
+public struct WorkOrderChecklist: Sendable, Equatable {
+    public struct Step: Sendable, Equatable, Identifiable {
+        public var number: Int
+        public var words: String
+        /// "Done", "Does not apply", or nil while nobody has answered it.
+        public var state: String?
+        public var by: String?
+        public var id: Int { number }
+        public var isDone: Bool { state == "Done" }
+        public var isSkipped: Bool { state == "Does not apply" }
+    }
+
+    public var title: String
+    public var safety: [String]
+    public var steps: [Step]
+    public var mayAnswer: Bool
+
+    init?(json: JSONValue?) {
+        guard let json, let rows = json["steps"]?.array, !rows.isEmpty else { return nil }
+        title = json["title"]?.string ?? "Steps"
+        safety = (json["safety"]?.array ?? []).compactMap { $0.string }
+        mayAnswer = json["may_answer"]?.bool ?? false
+        steps = rows.enumerated().map { index, row in
+            Step(number: Int(row["n"]?.number ?? Double(index + 1)), words: row["text"]?.string ?? "", state: row["state"]?.string, by: row["by"]?.string)
+        }
+    }
+
+    public var left: Int { steps.filter { $0.state == nil }.count }
+
+    /// "2 of 5 steps left", or "Every step is answered".
+    public var leftWords: String {
+        left == 0 ? "Every step is answered" : "\(left) of \(steps.count) steps left"
+    }
+}
+
 /// The arguments for the stack's own functions. The server checks each one again.
 public enum WorkOrderArgs {
+    /// One step answered. The time goes with it, so a step marked with no signal keeps when it was done.
+    public static func step(_ id: String, _ number: Int, state: String, at: Date = Date()) -> JSONValue {
+        .object(["p_id": .string(id), "p_step": .number(Double(number)), "p_state": .string(state),
+                 "p_at": .string(ISO8601DateFormatter().string(from: at))])
+    }
+
+    public static func putSteps(_ id: String, procedure: String) -> JSONValue {
+        .object(["p_id": .string(id), "p_procedure": .string(procedure)])
+    }
+
     public static func card(_ id: String) -> JSONValue {
         .object(["p_id": .string(id)])
     }

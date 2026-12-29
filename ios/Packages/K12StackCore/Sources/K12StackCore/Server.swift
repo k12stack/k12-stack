@@ -34,6 +34,22 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case my_work_orders
     case work_order_card
     case update_work_order
+    // The steps on a job, and the procedures and schedules they come from (0820)
+    case set_work_order_step
+    case put_work_order_steps
+    case save_work_procedure
+    case set_work_procedure_use
+    case save_asset_schedule
+    case end_asset_schedule
+    // The district's own inspection checklists, and the places inspected (0821)
+    case save_inspection_checklist
+    case set_inspection_checklist_use
+    case save_inspection_point
+    case set_inspection_point_use
+    // One asset's page (0822)
+    case change_asset
+    case retire_asset
+    case return_asset
     case issue_part
     case approve_absence
     case deny_absence
@@ -73,6 +89,21 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case work_order_photo_path
     case add_work_order_photo
     case work_order_photos
+    // The same three for a tech ticket (Technology 0824), kept in the same private bucket.
+    case it_ticket_photo_path
+    case add_it_ticket_photo
+    case it_ticket_photos
+    // A loaner on a repair ticket, and a ticket from a damage record (0825)
+    case hand_out_loaner
+    case take_back_loaner
+    case open_repair_ticket
+    // Rules for who a new tech ticket goes to (0827)
+    case save_ticket_rule
+    case remove_ticket_rule
+    // Several people on a job, joining two requests, and many jobs at once (0828)
+    case set_work_order_crew
+    case join_work_orders
+    case update_many_work_orders
     // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
     case arrival_notices
     case set_arrival_notices
@@ -1876,11 +1907,11 @@ public struct ServerRequests: Sendable, Equatable {
     /// The one bucket the phone stores into or reads from (Facilities 0235), always as the signed-in person.
     public static let photoBucket = "work-order-photos"
 
-    /// A storage path the server handed out: "<org>/<WO-n>/<sha256>.<jpg|heic|png>", nothing else.
+    /// A storage path the server handed out: "<org>/<WO-n or IT-n>/<sha256>.<jpg|heic|png>", nothing else.
     public static func isPhotoPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 3, UUID(uuidString: String(parts[0])) != nil,
-              parts[1].hasPrefix("WO-"), parts[1].dropFirst(3).allSatisfy(\.isNumber), parts[1].count > 3 else { return false }
+              parts[1].hasPrefix("WO-") || parts[1].hasPrefix("IT-"), parts[1].dropFirst(3).allSatisfy(\.isNumber), parts[1].count > 3 else { return false }
         let file = parts[2].split(separator: ".")
         guard file.count == 2, file[0].count == 64, file[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
               ["jpg", "heic", "png"].contains(String(file[1])) else { return false }

@@ -22,7 +22,7 @@ const student = screens => each('student', screens);
 
 export default {
   work_orders: {
-    needs: { ...each(ST, ['Assets and PM', 'Inspections', 'Campus health', 'Parts', 'Asbestos and pests', 'Import']), Cleanliness: MG, Settings: MG },
+    needs: { ...each(ST, ['Calendar', 'Assets and PM', 'Procedures', 'Inspections', 'Checklists', 'Campus health', 'Parts', 'Asbestos and pests', 'Import']), Cleanliness: MG, 'Give out work': MG, Settings: MG },
     brief: ['Overview', 'Work orders', 'Campus health', 'Cleanliness'],
   },
   facility_rentals: {

@@ -588,6 +588,8 @@ public enum MaintenanceScreens {
         public var allowed: Bool
         public var reason: String?
         public var canRecord: Bool
+        /// Each item starts with no answer (0821). An older server doesn't say, and then it is so too.
+        public var startBlank: Bool
         public var counts: [String: Int]
         public var due: [Checklist]
         public var recent: [InspectionResult]
@@ -596,6 +598,7 @@ public enum MaintenanceScreens {
             allowed = json["allowed"]?.bool ?? false
             reason = MaintenanceScreens.filled(json["reason"]?.string)
             canRecord = json["can_record"]?.bool ?? false
+            startBlank = json["start_blank"]?.bool ?? true
             var counts: [String: Int] = [:]
             for state in MaintenanceScreens.inspectionStates {
                 counts[state] = MaintenanceScreens.int(json["counts"]?[state])
@@ -618,15 +621,17 @@ public enum MaintenanceScreens {
         public func checklist(_ point: String) -> Checklist? { due.first { $0.point == point } }
     }
 
-    /// One walk through a checklist on the phone. Every pass/fail item starts at Pass, as on the website; a text item
-    /// must be filled in.
+    /// One walk through a checklist on the phone. Every pass/fail item starts with no answer, as on the website, unless the
+    /// district set them to start at Pass (0821); a text item must be filled in.
     public struct InspectionDraft: Sendable, Equatable {
         public var answers: [String: Bool] = [:]   // item id: true for pass
         public var texts: [String: String] = [:]
         public var notes = ""
 
-        public init(_ checklist: Checklist) {
-            for item in checklist.items where item.isPassFail { answers[item.id] = true }
+        public init(_ checklist: Checklist, startBlank: Bool = true) {
+            if !startBlank {
+                for item in checklist.items where item.isPassFail { answers[item.id] = true }
+            }
             for item in checklist.items where !item.isPassFail { texts[item.id] = "" }
         }
 
@@ -637,8 +642,12 @@ public enum MaintenanceScreens {
 
         /// What still stops it from being recorded.
         public func problems(_ checklist: Checklist) -> [String] {
-            checklist.items.filter { !$0.isPassFail && MaintenanceScreens.filled(texts[$0.id]) == nil }
-                .map { "Fill in \"\($0.label)\". Write None if there's nothing to note." }
+            var out: [String] = []
+            let open = checklist.items.filter { $0.isPassFail && answers[$0.id] == nil }.count
+            if open > 0 { out.append(open == 1 ? "1 item still needs Pass or Fail." : "\(open) items still need Pass or Fail.") }
+            let blank = checklist.items.filter { !$0.isPassFail && MaintenanceScreens.filled(texts[$0.id]) == nil }
+            out += blank.map { "Fill in \"\($0.label)\". Write None if there's nothing to note." }
+            return out
         }
 
         /// The arguments for record_inspection, or nil while something is missing.

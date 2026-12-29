@@ -67,8 +67,9 @@ Work that is worth doing and is not in the current work order. One line each. No
 ## Work Order
 - Work orders for a whole district (0360, 0361) follow-ons, not built: one invoice over several jobs, and an invoice voided after it was
   attached; documents and retention for the asbestos and pest registers; sending the yearly asbestos notice; internal event requests; recurring
-  grounds and custodial routes, and custodial staffing; vehicle service by miles; bringing in old work orders; joining two requests for one problem;
+  grounds and custodial routes, and custodial staffing; vehicle service by miles; bringing in old work orders;
   boiler, elevator, water and backflow certificates.
+- Upkeep, inspections and the help desk (0820 to 0828), left for later: upkeep that comes due by a meter reading; a ticket or a work order by email (needs a mail service that receives); device facts from the district's own management service (waits on its accounts); a loaner that is lost by a student is recorded on Check-out.
 - Counsel: the four rules marked UNVERIFIED in `building_rules`, and the pest rules against the Texas Administrative Code itself.
 - Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
@@ -353,7 +354,6 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Network (0786): nothing asks a real district's devices whether they are up. A poller beside the collector (ping and SNMP every few minutes, writing `net_nodes`, `net_links`, `net_ups` and `net_events` through its own function) would make health, alerts and uptime true; mind the free plan's disk. Uplinks between two devices found in the same first scan aren't drawn until a later scan; network gear has no purchase date to type in, so discovered gear isn't in the replacement plan.
 - Check-out: a signed agreement by the student and a parent before a device goes home (Core › Signatures is built; the wording is counsel's) (0378).
 - Check-out: family fees for lost and damaged items. `technology.item.lost` and `.damaged` carry the proposed amount; what a district may charge, waive or hold needs counsel first (0378).
-- Check-out: a loaner tied to a repair ticket, and a repair ticket opened from a damage record (0378).
 - Check-out: a read-only feed of last sign-in and health from the district's device management service, matched by serial number; and locking a lost device stays in that service (0378).
 - Check-out: items lent to staff, and moving a tag to another campus from the count screen (today on Equipment, or by sheet) (0378).
 - Check-out: the state allotment balance and orders for instructional materials; read the State's rules first (0378).
@@ -430,4 +430,4 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Vendors (0619, 0620), left for later: a vendor sending its own new price list for Purchasing to accept; a vendor saying an order is on its way; sending the order itself to the vendor's system (cXML OrderRequest; 0805 sends a link by email); a column for each vendor's order contact on the Vendors import sheet; the vendor pressing that it got the order; a quote asked for and answered on the vendor's page; one trip to a vendor's website with a real vendor.
 - Deleting a visitor's demo copy (found Dec 24): 7 seconds locally and up to 2 minutes on the small live server, because each of the copy's 97 people and 587 events is looked for in every table that points at one, and most of those columns have no index. Deleting table by table would take most of it away. Nothing more is planned here: one shared demo is to replace the copies (Thomas, Dec 24).
 - The live database (412 MB on Dec 24, plan limit 500): 86 MB for the shared demo and empty tables, about 8 MB for each visitor's copy, 62 MB for Postgres's own lists, 83 MB for the log of timed jobs until 0721.
-- Notices for people (0808 to 0811), left for later: texts to substitutes (the path is there, no provider is set); work hours on the technology ticket clock; the sub office told when everyone who can take a job has it and nobody has accepted; a trustee's phone notice in the iPhone app (the website's browser has it); notices sent to the iPhone itself while the app is closed (it shows them in My notices when opened).
+- Notices for people (0808 to 0811), left for later: texts to substitutes (the path is there, no provider is set); the sub office told when everyone who can take a job has it and nobody has accepted; a list of past due training on My team, behind the supervisor's weekly notice; a trustee's phone notice in the iPhone app (the website's browser has it); notices sent to the iPhone itself while the app is closed (it shows them in My notices when opened).

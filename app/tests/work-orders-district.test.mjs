@@ -4,9 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { WORK_ORDERS as W } from './work-orders-fixtures.js';
-import { hoursText, minutesFrom, costText, jobHtml, photosHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
+import { hoursText, minutesFrom, costText, jobHtml, photosHtml, joinedHtml, stepsHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
 import { listHtml } from '../wo-list.js';
 import { stockHtml, linesFrom } from '../wo-stock.js';
+import { calendarHtml, span } from '../wo-calendar.js';
 import { registersHtml } from '../wo-registers.js';
 
 const root = new URL('../../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
@@ -73,6 +74,35 @@ test('photos on a work order show on the website, and adding one follows the ser
   const html = photosHtml(p, { 'o/WO-1/a.jpg': 'https://x/a', 'o/WO-1/b.heic': 'https://x/b' });
   assert.match(html, /<img src="https:\/\/x\/a" alt="Photo added [^"]+ by you"/); assert.match(html, /Open the photo/); assert.match(html, /id="addphoto"/);
   assert.match(photosHtml(p, {}), /didn’t load/);
+  assert.match(photosHtml(p, {}, 'ticket'), /Open the ticket again/);
   assert.doesNotMatch(photosHtml({ ...p, may_add: false }, {}), /addphoto/);
   assert.equal(photosHtml({ allowed: false }), '');
+});
+
+test('a job says which requests were joined to it, and only a manager is offered to join one (0828)', () => {
+  const html = joinedHtml({ id: 'WO-1', joined: [{ id: 'WO-2', title: '<b>Leak</b>', by: 'Pat Lee' }], may_give_out: true });
+  assert.match(html, /Joined to it: WO-2, &lt;b&gt;Leak&lt;\/b&gt; \(Pat Lee\)/); assert.match(html, /give-out-work\?ref=WO-1/);
+  assert.match(joinedHtml({ id: 'WO-2', joined_into: 'WO-1' }), /joined with WO-1/);
+  assert.equal(joinedHtml({ id: 'WO-3', joined: [] }), '');
+});
+
+test('a job shows its steps, who answered each, and what can still be put on it', () => {
+  const steps = [{ n: 1, text: 'Turn it off <now>', state: 'Done', by: 'Demo HVAC Technician', at: '2026-12-29T15:00:00Z' }, { n: 2, text: 'Swap the filters', state: 'Does not apply', by: 'Demo HVAC Technician', at: '2026-12-29T15:05:00Z' }, { n: 3, text: 'Turn it on', state: null }];
+  const html = stepsHtml({ checklist: { title: 'Change the filters', safety: ['Lock out the disconnect'], left: 1, may_answer: true, steps }, procedures: [] }); whole(html);
+  assert.match(html, /1 of 3 left/); assert.match(html, /data-step="1" checked/); assert.match(html, /Turn it off &lt;now&gt;/); assert.match(html, /Safety first/); assert.doesNotMatch(html, /id="putsteps"/);
+  const read = stepsHtml({ checklist: { title: 'x', safety: [], left: 1, may_answer: false, steps }, procedures: [] }); whole(read);
+  assert.doesNotMatch(read, /data-step/); assert.match(read, /Not answered/);
+  assert.equal(stepsHtml({ checklist: null, procedures: [] }), ''); assert.match(stepsHtml({ checklist: null, procedures: [{ id: 'p', title: 'Roof access' }] }), /id="putsteps"[\s\S]*Roof access/);
+});
+
+test('the calendar draws a week by technician and a month by day, with everything on it', () => {
+  const job = (day, person, who, extra = {}) => ({ day, what: 'job', ref: 'WO-1', title: 'Paint <the> hall', place: 'Riverbend', person, who, status: 'Dispatched', open: true, ...extra });
+  const g = { kind: 'week', from: '2027-01-03', to: '2027-01-09', today: '2027-01-05', who: 'all', before: 'week:2026-12-27:all', after: 'week:2027-01-10:all', now: 'week:2027-01-05:all', other: 'month:2027-01-05:all',
+    people: [{ id: 'a', name: 'Demo HVAC Technician' }, { id: 'b', name: 'Demo Electrician' }],
+    items: [job('2027-01-05', 'a', 'Demo HVAC Technician', { time: '9:00 AM' }), job('2027-01-06', null, null), job('2027-01-07', 'z', 'Someone who left'), { day: '2027-01-08', what: 'inspection', ref: 'aed', title: 'AED, 3 places', place: 'Riverbend', status: 'Inspection due' }] };
+  const week = calendarHtml({ grid: g }); whole(week);
+  assert.equal((week.match(/scope="row"/g) || []).length, 5, 'both technicians, the one who left, nobody, and upkeep'); assert.match(week, /9:00 AM/); assert.match(week, /Paint &lt;the&gt; hall/); assert.match(week, /Tuesday<span class="small muted"> Jan 5, today/); assert.match(week, /ref=week%3A2027-01-10%3Aall/);
+  const month = calendarHtml({ grid: { ...g, kind: 'month', from: '2027-02-01', to: '2027-02-28', items: Array.from({ length: 6 }, () => job('2027-02-28', 'a', 'Demo HVAC Technician')) } }); whole(month);
+  assert.equal((month.match(/<tr>/g) || []).length, 6, 'a heading and five weeks'); assert.match(month, /2 more/); assert.equal((month.match(/WO-1/g) || []).length, 6);
+  assert.equal(calendarHtml({}), ''); assert.equal(span('2027-03-13', '2027-03-15').length, 3, 'the day the clocks change is one day');
 });

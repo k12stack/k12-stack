@@ -50,18 +50,27 @@ export function offerGuides(stack) {
 export const thread = replies => list(replies).length ? `<ul class="plain">${list(replies).map(r => `<li><b>${esc(strip(r.who))}</b> <span class="small muted">${esc(when(r.at))}</span><div style="white-space:pre-wrap">${esc(r.body)}</div></li>`).join('')}</ul>`
   : '<p class="muted">No replies yet.</p>';
 
+/** A photo that goes with a new ticket (0824): the field, and what sends it once the ticket has its number. */
+export const photoField = { name: 'photo', label: 'A photo, if it helps', type: 'file', accept: 'image/*', full: true, help: 'It is made smaller first, and where and when it was taken is left out. Leave students out of it.' };
+export async function withPhoto(r, file) {
+  if (!r?.id || !file?.size) return r;
+  const said = await (await import('./photo-up.js')).addPhoto(r.id, file, 'The photo didn\'t go through. Your ticket did, and you can add the photo to it.');
+  toast(said === true ? 'Your photo is with it.' : said, said === true ? 'ok' : 'bad'); return r;
+}
+const photosOn = (id, d) => import('./wo-job.js').then(m => m.showPhotos(id, d)).catch(() => {});
 export async function openMyTicket(id) {
   let t;
   try { t = list((await rpc('my_it_tickets')).sent).find(x => x.id === id); } catch (e) { return toast(e.message, 'bad'); }
   if (!t) return toast(`${id} isn't one of the tickets you sent.`, 'bad');
   openDialog(`${t.id} · ${t.title}`, `${track(ticketSteps(t))}<div class="facts"><div><span>Status</span>${status(t.status)}</div><div><span>Sent</span>${esc(when(t.created_at))}</div>
       ${t.place ? `<div><span>Where</span>${esc(t.place)}</div>` : ''}${t.category ? `<div><span>Kind</span>${esc(t.category)}</div>` : ''}</div>
-    <p><b>${esc(strip(t.next))}</b></p>${t.detail ? `<p style="white-space:pre-wrap">${esc(t.detail)}</p>` : ''}${t.resolution ? `<p>What was done: ${esc(t.resolution)}</p>` : ''}
+    <p><b>${esc(strip(t.next))}</b></p>${t.detail ? `<p style="white-space:pre-wrap">${esc(t.detail)}</p>` : ''}${t.resolution ? `<p>What was done: ${esc(t.resolution)}</p>` : ''}<div id="wophotos"></div>
     <h3>Replies</h3>${thread(t.replies)}
     ${t.may_reply ? `<form id="reply" class="grid2"><label class="full">${t.may_reopen ? 'Add something, or say what still happens' : 'Your reply'}<textarea name="b" rows="3" maxlength="4000"></textarea></label>
       <div class="full formactions">${t.may_close ? `<button type="button" class="ghost" id="closeit">${t.may_reopen ? 'It\'s fixed, close it' : 'I don\'t need this any more'}</button>` : ''}
         ${t.may_reopen ? '<button type="button" class="ghost" id="notfixed">It isn\'t fixed</button>' : ''}<button class="primary">Send reply</button></div></form>
       <p class="small muted">Never put a password in a reply.</p>` : ''}`, d => {
+    photosOn(t.id, d);
     const words = () => d.querySelector('#reply [name=b]').value.trim();
     const send = async then => { if (!words()) return toast(then ? 'Say what still happens, so IT knows where to look.' : 'Write your reply first.', 'bad');
       if (await act('reply_it_ticket', { p_id: t.id, p_body: words(), p_then: then }, then ? 'Opened again. IT was told.' : 'Sent to IT.')) openMyTicket(t.id); };

@@ -193,6 +193,11 @@ public struct ScannedAsset: Sendable, Equatable {
     public var nextService: String?
     public var campus: Campus?
     public var openCount: Int
+    /// "2027-01-31", when the district recorded one (0822).
+    public var warrantyEnds: String?
+    public var retiredOn: String?
+    /// This person may open its whole page.
+    public var mayOpen: Bool
     public var history: [Past]
 
     /// Nil when the code matched nothing. Throws nothing: a refusal comes back as `refusal`.
@@ -205,6 +210,9 @@ public struct ScannedAsset: Sendable, Equatable {
         nextService = asset["next_pm"]?.string
         campus = Campus(json: json["campus"])
         openCount = Int(json["open"]?.number ?? 0)
+        warrantyEnds = asset["warranty_ends"]?.string
+        retiredOn = asset["retired_on"]?.string
+        mayOpen = json["may_open"]?.bool ?? false
         history = (json["history"]?.array ?? []).compactMap { row in
             guard let id = row["id"]?.text else { return nil }
             return Past(id: id, title: row["title"]?.string ?? id, status: row["status"]?.string ?? "",

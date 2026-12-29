@@ -55,6 +55,9 @@ const MAY_CALL = [
   'file_vendor_paper', 'keep_document', 'contract_review_form', 'submit_contract_review', 'contract_review',
   // Work Orders (0004, 0227)
   'my_work_orders', 'work_order_card', 'update_work_order', 'issue_part',
+  // The steps on a job, procedures and upkeep schedules (0820)
+  'set_work_order_step', 'put_work_order_steps', 'save_work_procedure', 'set_work_procedure_use', 'save_asset_schedule', 'end_asset_schedule',
+  'save_inspection_checklist', 'set_inspection_checklist_use', 'save_inspection_point', 'set_inspection_point_use', 'change_asset', 'retire_asset', 'return_asset',
   // Human Resource leave decisions (0019)
   'approve_absence', 'deny_absence',
   // Finance approvals (0003, 0086, 0091): the decision card's Approve, Hold (send back) and Decline
@@ -76,6 +79,14 @@ const MAY_CALL = [
   // Photos on a work order (0235): where to store one, recording it, and the list. The photo goes to the private
   // work-order-photos bucket as the person, where the bucket's own policy checks who may add or read it.
   'work_order_photo_path', 'add_work_order_photo', 'work_order_photos',
+  // and on a tech ticket (0824), by the same path into the same bucket
+  'it_ticket_photo_path', 'add_it_ticket_photo', 'it_ticket_photos',
+  // A loaner on a repair ticket, and a ticket from a damage record (0825)
+  'hand_out_loaner', 'take_back_loaner', 'open_repair_ticket',
+  // Rules for who a new tech ticket goes to (0827)
+  'save_ticket_rule', 'remove_ticket_rule',
+  // Several people on a job, joining two requests, and many jobs at once (0828)
+  'set_work_order_crew', 'join_work_orders', 'update_many_work_orders',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
   // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and

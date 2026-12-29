@@ -21,6 +21,7 @@ private func maintenanceProblem(_ text: String) -> some View {
 
 private let campusHealthScreen = AppArea.Screen(stack: "work_orders", screen: "Campus health", title: "Campus health", symbol: "building.2")
 private let inspectionsScreen = AppArea.Screen(stack: "work_orders", screen: "Inspections", title: "Inspections", symbol: "checklist")
+private let checklistsScreen = AppArea.Screen(stack: "work_orders", screen: "Checklists", title: "Checklists", symbol: "checklist.checked")
 private let assetsScreen = AppArea.Screen(stack: "work_orders", screen: "Assets and PM", title: "Assets and PM", symbol: "shippingbox")
 
 /// One work order in a list, opening the phone's own work order screen.
@@ -271,7 +272,7 @@ struct MaintenanceAssetsView: View {
             }
             ForEach(shown) { asset in
                 NavigationLink {
-                    MaintenanceAssetDetailView(asset: asset)
+                    GovernanceScreenView(stack: "work_orders", screen: "Assets and PM", title: asset.name, ref: asset.key)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(alignment: .firstTextBaseline) {
@@ -290,6 +291,13 @@ struct MaintenanceAssetsView: View {
         } header: {
             Text("Assets, next PM first")
         }
+        Section {
+            NavigationLink {
+                GovernanceScreenView(stack: "work_orders", screen: "Assets and PM", title: "Assets")
+            } label: {
+                Label("Find any asset, retired ones too", systemImage: "magnifyingglass")
+            }
+        }
     }
 
     private func load() async {
@@ -299,71 +307,6 @@ struct MaintenanceAssetsView: View {
         } catch {
             problem = Assistant.message(error)
         }
-    }
-}
-
-struct MaintenanceAssetDetailView: View {
-    let asset: MaintenanceScreens.Asset
-
-    var body: some View {
-        List {
-            GlassRows {
-                Section {
-                    Text(asset.nextWords)
-                } header: {
-                    Text("What's next")
-                }
-                Section {
-                    LabeledContent("Asset tag", value: asset.key)
-                    if let makeModel = asset.makeModel { LabeledContent("Make and model", value: makeModel) }
-                    if let campus = asset.campus { LabeledContent("Campus", value: campus) }
-                    if let category = asset.category { LabeledContent("Category", value: category) }
-                }
-                Section {
-                    Text(asset.pmWords).foregroundStyle(maintenanceTone(asset.pmTone))
-                    if let days = asset.pmIntervalDays {
-                        LabeledContent("PM every", value: "\(days) days")
-                    }
-                } header: {
-                    Text("Preventive maintenance")
-                }
-                Section {
-                    if let life = asset.lifeWords {
-                        Text(life).foregroundStyle(asset.pastLife ? Color.orange : Color.primary)
-                        if let pct = asset.lifeUsedPct {
-                            ProgressView(value: min(Double(pct), 100), total: 100)
-                        }
-                    } else {
-                        Text("The district hasn't recorded when it was bought or how long it should last.")
-                            .foregroundStyle(.secondary)
-                    }
-                    if asset.acquired != nil {
-                        LabeledContent("Acquired", value: MaintenanceScreens.dayWords(asset.acquired))
-                    }
-                    if let cost = asset.cost { LabeledContent("Cost", value: MaintenanceScreens.dollars(cost)) }
-                    if let replacement = asset.replacementCost {
-                        LabeledContent("Replacement cost", value: MaintenanceScreens.dollars(replacement))
-                    }
-                } header: {
-                    Text("Life and value")
-                } footer: {
-                    Text("Replacement value feeds the campus's FCI. An asset past its expected life counts toward FCI.")
-                }
-                Section {
-                    if asset.openOrders.isEmpty {
-                        Text("No work order is open on it.").foregroundStyle(.secondary)
-                    }
-                    ForEach(asset.openOrders) { order in
-                        MaintenanceOrderRow(order: order, showWho: false)
-                    }
-                } header: {
-                    Text("Open work")
-                }
-            }
-        }
-        .glassList()
-        .navigationTitle(asset.key)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -404,7 +347,7 @@ struct MaintenanceAssetForm: View {
             } header: {
                 Text("What it is")
             } footer: {
-                Text("Saving a tag that's already on the list updates that asset.")
+                Text("For a tag that's already on the list, open that asset and tap Change it.")
             }
             Section {
                 TextField("Make (optional)", text: $draft.make)
@@ -533,6 +476,9 @@ struct MaintenanceInspectionsView: View {
             Text("Life-safety and condition checklists by location. A failed item opens follow-up work automatically.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            NavigationLink(value: Route.screen(checklistsScreen)) {
+                Label("Checklists and places", systemImage: "list.bullet.clipboard")
+            }
             if !i.canRecord {
                 Text("Maintenance staff record inspections. You can see what's due and the results.")
                     .font(.footnote)
@@ -556,7 +502,7 @@ struct MaintenanceInspectionsView: View {
             Section {
                 ForEach(group.checklists) { checklist in
                     NavigationLink {
-                        MaintenanceChecklistView(checklist: checklist, canRecord: i.canRecord) { words in
+                        MaintenanceChecklistView(checklist: checklist, canRecord: i.canRecord, startBlank: i.startBlank) { words in
                             note = words
                             Task { await load() }
                         }
@@ -631,6 +577,7 @@ private struct MaintenanceResultRow: View {
 struct MaintenanceChecklistView: View {
     let checklist: MaintenanceScreens.Checklist
     let canRecord: Bool
+    let startBlank: Bool
     let onRecorded: @MainActor (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -640,11 +587,12 @@ struct MaintenanceChecklistView: View {
     @State private var problem: String?
     @State private var done: String?
 
-    init(checklist: MaintenanceScreens.Checklist, canRecord: Bool, onRecorded: @escaping @MainActor (String) -> Void) {
+    init(checklist: MaintenanceScreens.Checklist, canRecord: Bool, startBlank: Bool = true, onRecorded: @escaping @MainActor (String) -> Void) {
         self.checklist = checklist
         self.canRecord = canRecord
+        self.startBlank = startBlank
         self.onRecorded = onRecorded
-        _draft = State(initialValue: MaintenanceScreens.InspectionDraft(checklist))
+        _draft = State(initialValue: MaintenanceScreens.InspectionDraft(checklist, startBlank: startBlank))
     }
 
     var body: some View {
@@ -697,8 +645,9 @@ struct MaintenanceChecklistView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(item.label)
                         Picker(item.label, selection: passBinding(item.id)) {
-                            Text("Pass").tag(true)
-                            Text("Fail").tag(false)
+                            Text("Not checked").tag(Bool?.none)
+                            Text("Pass").tag(Bool?.some(true))
+                            Text("Fail").tag(Bool?.some(false))
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -710,7 +659,7 @@ struct MaintenanceChecklistView: View {
         } header: {
             Text("Walk the checklist")
         } footer: {
-            Text("Every item starts at Pass. Mark what fails; a failed item opens a follow-up work order for Maintenance.")
+            Text("Answer every item. A failed item opens a follow-up work order for Maintenance.")
         }
         Section {
             TextField("Notes (optional)", text: $draft.notes, axis: .vertical)
@@ -736,8 +685,8 @@ struct MaintenanceChecklistView: View {
         }
     }
 
-    private func passBinding(_ id: String) -> Binding<Bool> {
-        Binding(get: { draft.answers[id] ?? true }, set: { draft.answers[id] = $0 })
+    private func passBinding(_ id: String) -> Binding<Bool?> {
+        Binding(get: { draft.answers[id] }, set: { draft.answers[id] = $0 })
     }
 
     private func textBinding(_ id: String) -> Binding<String> {

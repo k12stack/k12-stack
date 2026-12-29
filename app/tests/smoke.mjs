@@ -1448,7 +1448,8 @@ await page.click('.tabs button:has-text("Rules")'); await page.waitForFunction((
 // Inspections: record one
 await page.goto(base + '/#/work_orders/inspections'); await settled();
 await page.click('[data-ins]'); await page.waitForSelector('#insp');
-for (const i of await page.locator('#insp input[required]').all()) await i.fill('20x25x2');
+for (const i of await page.locator('#insp input[value="pass"]').all()) await i.check();   // every item starts unanswered (0821)
+for (const i of await page.locator('#insp input[required]:not([type="radio"])').all()) await i.fill('20x25x2');
 await page.click('#insp button.primary');
 await page.waitForFunction(() => window.__calls.some(c => c.fn === 'record_inspection'));
 ok(Object.keys((await calls('record_inspection'))[0].params.p_results).length > 0, 'Recording an inspection sends each checklist answer');

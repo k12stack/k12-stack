@@ -263,8 +263,19 @@ private struct AssetPanel: View {
             if let model = asset.model { LabeledContent("Model", value: model) }
             if let serial = asset.serial { LabeledContent("Serial", value: serial) }
             if let next = asset.nextService { LabeledContent("Next service", value: next) }
+            if let warranty = asset.warrantyEnds { LabeledContent("Warranty ends", value: PlainDay.words(warranty)) }
+            if let retired = asset.retiredOn {
+                Label("Retired \(PlainDay.words(retired))", systemImage: "archivebox").foregroundStyle(Color.orange)
+            }
             if let campus = asset.campus {
                 CampusPlaceRow(label: "Where", place: campus.name, campus: campus)
+            }
+            if asset.mayOpen {
+                NavigationLink {
+                    GovernanceScreenView(stack: "work_orders", screen: "Assets and PM", title: asset.name, ref: asset.key)
+                } label: {
+                    Label("Upkeep, history and cost", systemImage: "clock.arrow.circlepath")
+                }
             }
             Button(action: start) {
                 Label("Start a work order", systemImage: "plus.circle")

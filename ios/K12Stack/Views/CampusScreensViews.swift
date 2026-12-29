@@ -420,9 +420,11 @@ struct CampusQuickRequestForm: View {
     let onSent: @MainActor (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     @State private var draft: CampusScreens.QuickRequest
     @State private var options: CampusScreens.RequestOptions?
     @State private var guides: [StaffHelp.Guide] = []
+    @State private var jpeg: Data?
     @State private var confirming = false
     @State private var working = false
     @State private var problem: String?
@@ -467,6 +469,7 @@ struct CampusQuickRequestForm: View {
                          ? "Emergency means a safety problem: water, gas, power, a broken lock on an outside door. Maintenance sets the response time from how urgent it is."
                          : "Never put a password in a ticket. For a locked account, choose Account and access.")
                 }
+                PhotoToSendSection(jpeg: $jpeg)
                 GuideSuggestionsSection(guides: guides) {
                     onSent("Glad that worked. Nothing was sent.")
                 }
@@ -535,9 +538,15 @@ struct CampusQuickRequestForm: View {
         defer { working = false }
         do {
             let call: ServerCall = kind == .workOrder ? .create_work_order : .create_it_ticket
-            let result = CampusScreens.quickSent(try await Backend.shared.call(call, args), kind: kind)
+            let answer = try await Backend.shared.call(call, args)
+            let result = CampusScreens.quickSent(answer, kind: kind)
             if result.ok {
-                onSent(result.words)
+                // It is sent either way; only the photo can fail, and it can be added again from the request.
+                if let jpeg, let id = answer["id"]?.string, let stopped = await model.addPhoto(jpeg, to: id) {
+                    onSent("\(result.words) The photo wasn't kept: \(stopped)")
+                } else {
+                    onSent(result.words)
+                }
             } else {
                 problem = result.words
             }

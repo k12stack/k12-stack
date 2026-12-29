@@ -146,8 +146,12 @@ export default {
         "default": [
           "Overview",
           "Work orders",
+          "Give out work",
+          "Calendar",
           "Assets and PM",
+          "Procedures",
           "Inspections",
+          "Checklists",
           "Campus health",
           "Cleanliness",
           "Parts",
@@ -157,7 +161,7 @@ export default {
         ]
       },
       "menuNeeds": {},
-      "importKinds": ["places", "hand_over_answers", "assets", "inspection_points", "records", "work_orders", "inventory"],
+      "importKinds": ["places", "hand_over_answers", "assets", "procedures", "upkeep_schedules", "inspection_checklists", "inspection_points", "records", "work_orders", "inventory"],
       "settingsCategories": [
         "Facilities"
       ],
@@ -781,12 +785,15 @@ export default {
           "My work",
           "Equipment",
           "Check-out",
+          "Loaners",
           "Supplies",
           "Replacement plan",
           "Purchasing",
           "Network",
           "Cybersecurity",
           "Team",
+          "Procedures",
+          "Ticket rules",
           "Automations",
           "Links",
           "Import",

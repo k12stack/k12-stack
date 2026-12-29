@@ -10,7 +10,7 @@ import { part, unlessRefused } from '../parts.js';
 import { accessPanel } from './access.js';
 import { callFunction } from '../cloud.js';
 import { clockCard, bindClock, subDays } from '../time-screens.js';
-import { myTicketsPage, guidesPage, directoryPage, offerGuides } from '../staff-help.js';
+import { myTicketsPage, guidesPage, directoryPage, offerGuides, photoField, withPhoto } from '../staff-help.js';
 
 const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v || '[]') : []);
 const strip = s => String(s || '').replace(/ \(synthetic\)/g, '');
@@ -436,9 +436,9 @@ async function quickTicket(d) {
     { name: 't', label: 'What\'s wrong', required: true, full: true, placeholder: 'Projector in Room 104 won\'t turn on' },
     { name: 'l', label: 'Campus', type: 'select', value: mine?.key, options: locs.map(l => ({ value: l.key, label: strip(l.name.replace(' (demo)', '')) })) },
     { name: 'room', label: 'Room or area' }, { name: 'c', label: 'Kind of problem', type: 'select', options: cats },
-    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }],
-    'Send to IT', f => act('create_it_ticket', { p_title: f.t, p_detail: f.dt || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
-      p_device_key: null, p_requester: null, p_channel: 'Web form', p_assign_to: null }, r => `${r.id} opened with IT. It is under My tickets.`),
+    { name: 'p', label: 'How urgent', type: 'select', value: 'Medium', options: ['Low', 'Medium', 'High', 'Critical'] }, { name: 'dt', label: 'Details', type: 'textarea', full: true }, photoField],
+    'Send to IT', async f => withPhoto(await act('create_it_ticket', { p_title: f.t, p_detail: f.dt || null, p_category: f.c, p_priority: f.p, p_location_key: f.l, p_room: f.room || null,
+      p_device_key: null, p_requester: null, p_channel: 'Web form', p_assign_to: null }, r => `${r.id} opened with IT. It is under My tickets.`), f.photo),
     'Never put a password in a ticket. For a locked account, choose "Account and access".');
   offerGuides('technology');
 }

@@ -45,6 +45,23 @@ final class ITTicketsTests: XCTestCase {
         XCTAssertFalse(read.mayAssign)
     }
 
+    /// A ticket waiting on the person who sent it isn't late, whatever its due time says (0826).
+    func testAPausedTicketHasNoDueColor() throws {
+        let paused = try XCTUnwrap(ITTicket(json: json(#"{"id": "IT-1", "title": "x", "priority": "Medium", "status": "Waiting on requester", "due_at": "2020-01-01T00:00:00Z", "sla": "Paused"}"#)))
+        XCTAssertNil(paused.dueStatus())
+        XCTAssertEqual(paused.deadline, "Paused until they answer")
+        XCTAssertEqual(paused.tone, "ok")
+    }
+
+    /// The loaner on a ticket is said in the server's own words (0825), and only to somebody who may act on one.
+    func testALoanerIsSaidInTheServersWords() {
+        let out = ITTicketCard(json: json(#"{"allowed": true, "id": "IT-1", "title": "x", "status": "New", "loaner": {"words": "CB-9 is out to Pat Lee, and was due back Jan 4, 2027.", "late": true, "out": true, "may_take": true}}"#))
+        XCTAssertEqual(out.loanerWords, "CB-9 is out to Pat Lee, and was due back Jan 4, 2027.")
+        XCTAssertTrue(out.loanerLate)
+        XCTAssertEqual(ITTicketCard(json: json(#"{"allowed": true, "id": "IT-1", "title": "x", "status": "New", "loaner": {"late": false, "may_hand": true}}"#)).loanerWords, "None handed out")
+        XCTAssertNil(ITTicketCard(json: json(#"{"allowed": true, "id": "IT-1", "title": "x", "status": "New", "loaner": null}"#)).loanerWords)
+    }
+
     func testARefusedCardHasNoTicket() {
         let read = ITTicketCard(json: json(#"{"allowed": false, "reason": "No ticket IT-9 that you can see."}"#))
         XCTAssertNil(read.ticket)

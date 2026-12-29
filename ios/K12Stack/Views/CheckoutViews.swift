@@ -150,6 +150,14 @@ struct CheckoutView: View {
                     ForEach(o.losses) { l in
                         VStack(alignment: .leading, spacing: 6) {
                             CheckoutRow(title: "\(l.name) · \(l.code)", detail: l.line, more: l.amountWords)
+                            if let ticket = l.ticket {
+                                Text("Repair ticket \(ticket)").font(.footnote).foregroundStyle(.secondary)
+                            } else if l.mayRepair {
+                                Button("Open a repair ticket") { ask(SafetyAction(StudentCheckout.repairForm(l))) }
+                                    .buttonStyle(.borderless)
+                                    .font(.footnote)
+                                    .accessibilityLabel("Open a repair ticket for \(l.code)")
+                            }
                             Button(l.kind == "Lost" ? "It was found" : "Take back") { ask(SafetyAction(StudentCheckout.foundForm(l))) }
                                 .buttonStyle(.borderless)
                                 .font(.footnote)

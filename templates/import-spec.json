@@ -984,8 +984,8 @@
    {
     "name": "template",
     "required": true,
-    "type": "fire_extinguisher | aed | exit_lighting | playground | hvac_filter | roof | custodial_walkthrough",
-    "help": "The checklist to use.",
+    "type": "text",
+    "help": "The name of the checklist to use, as it is on Checklists.",
     "example": "fire_extinguisher"
    },
    {
@@ -10048,6 +10048,149 @@
     "type": "date YYYY-MM-DD",
     "help": "Blank means until you change it.",
     "example": "2027-06-30"
+   }
+  ]
+ },
+ {
+  "kind": "procedures",
+  "title": "Procedures",
+  "who": "Managers in Maintenance and Technology",
+  "description": "How your district does a job safely, one row each. A row with a name already on file replaces it.",
+  "columns": [
+   {
+    "name": "title",
+    "required": true,
+    "type": "text",
+    "help": "The job.",
+    "example": "Change rooftop unit filters"
+   },
+   {
+    "name": "department",
+    "required": false,
+    "type": "Maintenance | Technology",
+    "help": "Blank means Maintenance.",
+    "example": "Maintenance"
+   },
+   {
+    "name": "steps",
+    "required": true,
+    "type": "text",
+    "help": "Put | between steps, or one on each line.",
+    "example": "Turn off the unit | Take out the old filters | Put in new ones"
+   },
+   {
+    "name": "safety",
+    "required": false,
+    "type": "text",
+    "help": "Read first. Put | between them.",
+    "example": "Lock out the disconnect | Follow the roof steps"
+   },
+   {
+    "name": "keywords",
+    "required": false,
+    "type": "text",
+    "help": "Words people use for it, separated by commas.",
+    "example": "filter, rooftop, rtu"
+   }
+  ]
+ },
+ {
+  "kind": "upkeep_schedules",
+  "title": "Upkeep schedules",
+  "who": "Maintenance managers",
+  "description": "What each asset needs and how often: an asset can have several. Load Assets first, and Procedures if you use them. A row with a name already on that asset replaces it.",
+  "columns": [
+   {
+    "name": "asset_key",
+    "required": true,
+    "type": "asset tag",
+    "help": "",
+    "example": "RTU-3"
+   },
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "The work.",
+    "example": "Change the filters"
+   },
+   {
+    "name": "every_days",
+    "required": false,
+    "type": "whole number",
+    "help": "Blank means once, on next_on.",
+    "example": "90"
+   },
+   {
+    "name": "next_on",
+    "required": false,
+    "type": "date YYYY-MM-DD",
+    "help": "Blank counts from today.",
+    "example": "2027-01-15"
+   },
+   {
+    "name": "procedure",
+    "required": false,
+    "type": "text",
+    "help": "One from Procedures, by its name. Its steps go on each job.",
+    "example": "Change rooftop unit filters"
+   },
+   {
+    "name": "steps",
+    "required": false,
+    "type": "text",
+    "help": "Or write steps here. Put | between them.",
+    "example": ""
+   }
+  ]
+ },
+ {
+  "kind": "inspection_checklists",
+  "title": "Inspection checklists",
+  "who": "Maintenance managers",
+  "description": "Your own checklists, one row each. A row with a name already on file replaces its items. Load Inspection points after it to say where.",
+  "columns": [
+   {
+    "name": "name",
+    "required": true,
+    "type": "text",
+    "help": "",
+    "example": "Boiler room, weekly"
+   },
+   {
+    "name": "category",
+    "required": true,
+    "type": "work order category",
+    "help": "The kind of work a failed item opens.",
+    "example": "HVAC"
+   },
+   {
+    "name": "frequency_days",
+    "required": true,
+    "type": "whole number",
+    "help": "Days between inspections.",
+    "example": "7"
+   },
+   {
+    "name": "items",
+    "required": true,
+    "type": "text",
+    "help": "Answered Pass or Fail. Put | between items.",
+    "example": "No leaks at the pump | Relief valve clear | Gauge in range"
+   },
+   {
+    "name": "written_items",
+    "required": false,
+    "type": "text",
+    "help": "Answered in words. Put | between items.",
+    "example": "Pressure reading"
+   },
+   {
+    "name": "basis",
+    "required": false,
+    "type": "text",
+    "help": "The rule or practice it follows.",
+    "example": "District practice."
    }
   ]
  }

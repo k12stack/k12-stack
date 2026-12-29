@@ -145,6 +145,9 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "family", target == "Marked work", let work = open.ref, let student {
             // The pages with the teacher's drawing on them, which a described screen can't show (0593).
             NavigationLink { FamilyMarkedWorkView(student: student, assignment: work) } label: { label() }
+        } else if stack == "work_orders", target == "Work orders", let order = open.ref {
+            // A job, from an asset's page or the calendar (0822).
+            NavigationLink(value: Route.workOrder(order)) { label() }
         } else if stack == "learning", target == "Quizzes", let quiz = open.ref {
             // One quiz, from District tests (0680) or Falling behind (0684): a class's results, or the questions the office writes.
             NavigationLink {

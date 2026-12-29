@@ -147,6 +147,20 @@ public enum GovernanceScreens {
         .set_outside_check,
         // The district's own walkthrough forms (0833)
         .elevate_walk_form_save, .elevate_walk_question_save, .elevate_walk_question_move, .elevate_walk_question_remove, .elevate_walk_form_status,
+        // Procedures and an asset's upkeep (0820)
+        .save_work_procedure, .set_work_procedure_use, .save_asset_schedule, .end_asset_schedule,
+        // Inspection checklists and places (0821)
+        .save_inspection_checklist, .set_inspection_checklist_use, .save_inspection_point, .set_inspection_point_use,
+        // One asset: a new job on it, changing it, retiring it (0822)
+        // and the calendar: a time and a person for a job (0823)
+        .plan_work_order, .update_work_order,
+        .create_work_order, .change_asset, .retire_asset, .return_asset,
+        // Loaners (0825)
+        .hand_out_loaner, .take_back_loaner, .open_repair_ticket,
+        // Who a new ticket goes to (0827)
+        .save_ticket_rule, .remove_ticket_rule,
+        // Give out work (0828)
+        .set_work_order_crew, .join_work_orders, .update_many_work_orders,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -194,6 +208,8 @@ public enum GovernanceScreens {
                "Required training"],
         "elevate": ["Walkthrough forms"],
         "campus": ["My job", "My benefits", "Shop", "Training", "Staffing"],
+        "work_orders": ["Give out work", "Calendar", "Assets and PM", "Procedures", "Checklists"],
+        "technology": ["Loaners", "Ticket rules", "Procedures"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

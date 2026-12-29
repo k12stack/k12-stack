@@ -205,6 +205,7 @@ struct MyTicketView: View {
         if let problem {
             Section { helpProblem(problem) }
         }
+        WorkOrderPhotosSection(id: ticket.id)
         TicketRepliesSection(replies: ticket.replies)
         if ticket.mayReply {
             Section {

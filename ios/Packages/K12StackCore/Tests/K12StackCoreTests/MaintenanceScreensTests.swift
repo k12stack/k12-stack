@@ -165,10 +165,16 @@ final class MaintenanceScreensTests: XCTestCase {
     func testRecordingAnInspectionAsksForTheTextItemsAndSendsEveryAnswer() {
         let fire = MaintenanceScreens.Inspections(json: json(inspections)).due[0]
         var draft = MaintenanceScreens.InspectionDraft(fire)
-        XCTAssertEqual(draft.answers, ["fe1": true, "fe2": true])
+        // Every item starts with no answer, and none can be left that way (0821)
+        XCTAssertEqual(draft.answers, [:])
         XCTAssertNil(draft.args(fire))
-        XCTAssertEqual(draft.problems(fire).count, 1)
+        XCTAssertEqual(draft.problems(fire).first, "2 items still need Pass or Fail.")
+        XCTAssertEqual(draft.problems(fire).count, 2)
+        draft.answers["fe1"] = true
         draft.texts["fe7"] = "None"
+        XCTAssertEqual(draft.problems(fire), ["1 item still needs Pass or Fail."])
+        XCTAssertNil(draft.args(fire))
+        draft.answers["fe2"] = true
         XCTAssertEqual(draft.readBack(fire), "Record Fire extinguisher at Riverbend Elementary, Gym: every item passes?")
         draft.answers["fe2"] = false
         draft.notes = "  Gauge in the red  "
@@ -181,6 +187,14 @@ final class MaintenanceScreensTests: XCTestCase {
         XCTAssertEqual(args["p_results"]?["fe2"]?.string, "fail")
         XCTAssertEqual(args["p_results"]?["fe7"]?.string, "None")
         XCTAssertEqual(args["p_notes"]?.string, "Gauge in the red")
+    }
+
+    func testADistrictCanStartEachItemAtPass() {
+        let old = json(#"{"allowed": true, "can_record": true, "start_blank": false, "counts": {}, "due": [], "recent": []}"#)
+        XCTAssertFalse(MaintenanceScreens.Inspections(json: old).startBlank)
+        let read = MaintenanceScreens.Inspections(json: json(inspections))
+        XCTAssertTrue(read.startBlank)
+        XCTAssertEqual(MaintenanceScreens.InspectionDraft(read.due[0], startBlank: false).answers, ["fe1": true, "fe2": true])
     }
 
     func testARecordedInspectionSaysWhatItOpened() {

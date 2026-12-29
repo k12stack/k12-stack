@@ -47,15 +47,17 @@ export const vendorHtml = j => !j.vendor_jobs || (!j.vendor_jobs.length && !j.ma
   ${j.may_send_vendor ? '<p><button class="ghost" id="tovendor">Send it to a vendor</button></p>' : ''}`;
 
 // ---------- photos on the work order (0235), the same ones the phone shows ----------
-export const photosHtml = (p, urls = {}) => !p?.allowed ? '' : `<h3>Photos</h3>${list(p.photos).length ? `<div class="wophotos">${p.photos.map(x => { const said = `Photo added ${when(x.at)}${x.mine ? ' by you' : ''}`;
-    return `<figure>${urls[x.path] ? (/\.heic$/i.test(x.path) ? `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener">Open the photo</a>` : `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.path])}" alt="${esc(said)}" loading="lazy"></a>`) : '<span class="small">This photo didn’t load. Open the work order again.</span>'}<figcaption class="small muted">${esc(said)}</figcaption></figure>`; }).join('')}</div>` : '<p class="muted">No photos yet.</p>'}
+export const photosHtml = (p, urls = {}, what = 'work order') => !p?.allowed ? '' : `<h3>Photos</h3>${list(p.photos).length ? `<div class="wophotos">${p.photos.map(x => { const said = `Photo added ${when(x.at)}${x.mine ? ' by you' : ''}`;
+    return `<figure>${urls[x.path] ? (/\.heic$/i.test(x.path) ? `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener">Open the photo</a>` : `<a href="${esc(urls[x.path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.path])}" alt="${esc(said)}" loading="lazy"></a>`) : `<span class="small">This photo didn’t load. Open the ${what} again.</span>`}<figcaption class="small muted">${esc(said)}</figcaption></figure>`; }).join('')}</div>` : '<p class="muted">No photos yet.</p>'}
   ${p.may_add && list(p.photos).length < p.most ? `<label class="full">Add a photo<input type="file" id="addphoto" accept="image/*"></label><p class="small muted">It is made smaller first, and where and when it was taken is left out. Up to ${num(p.most)}.</p>` : ''}`;
-async function showPhotos(id, d) {
+/** The photos on a work order, or on a tech ticket (0824), in the dialog's #wophotos. */
+export async function showPhotos(id, d) {
+  const tech = /^IT-/.test(id), what = tech ? 'ticket' : 'work order';
   const box = d.querySelector('#wophotos'); if (!box) return;
-  let p; try { p = await rpc('work_order_photos', { p_id: id }); } catch { box.innerHTML = '<p class="small muted">The photos didn’t load. Open the work order again.</p>'; return; }
+  let p; try { p = await rpc(tech ? 'it_ticket_photos' : 'work_order_photos', { p_id: id }); } catch { box.innerHTML = `<p class="small muted">The photos didn’t load. Open the ${what} again.</p>`; return; }
   const urls = {};
   await Promise.all(list(p?.photos).map(async x => { try { const { data } = await sb.storage.from('work-order-photos').createSignedUrl(x.path, 600); if (data?.signedUrl) urls[x.path] = data.signedUrl; } catch { /* its place says so */ } }));
-  box.innerHTML = photosHtml(p, urls);
+  box.innerHTML = photosHtml(p, urls, what);
   box.querySelector('#addphoto')?.addEventListener('change', async e => {
     const file = e.target.files?.[0]; if (!file) return;
     e.target.disabled = true;
@@ -65,14 +67,32 @@ async function showPhotos(id, d) {
   });
 }
 
+// ---------- the job's steps (0820), as they were when it opened ----------
+export const stepsHtml = c => { const k = c.checklist, offer = list(c.procedures), steps = list(k?.steps);
+  return !k && !offer.length ? '' : `<h3>Steps</h3>${!k ? '' : `<p class="small"><b>${esc(k.title)}</b>: ${k.left ? `${num(k.left)} of ${num(steps.length)} left` : 'every step is answered'}.</p>
+    ${list(k.safety).length ? `<div class="notice"><b>Safety first.</b><ul class="plain">${k.safety.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}<ol class="wosteps">${steps.map(s => `<li>${k.may_answer
+      ? `<label class="inline"><input type="checkbox" data-step="${s.n}" ${s.state === 'Done' ? 'checked' : ''}> ${esc(s.text)}</label> <button type="button" class="linkbtn small" data-skip="${s.n}" data-is="${esc(s.state || '')}" aria-label="${s.state === 'Does not apply' ? 'It does apply' : 'Does not apply'}: ${esc(s.text)}">${s.state === 'Does not apply' ? 'It does apply' : 'Does not apply'}</button>`
+      : esc(s.text)}${s.state ? ` ${s.state === 'Done' ? '' : pill('Does not apply')} <span class="small muted">${k.may_answer ? '' : s.state === 'Done' ? 'Done, ' : ''}${esc(s.by || '')} ${when(s.at)}</span>` : k.may_answer ? '' : ' <span class="small muted">Not answered</span>'}</li>`).join('')}</ol>`}
+  ${offer.length ? `<form id="putsteps" class="row"><label>${k ? 'Use another procedure' : 'Put a procedure\'s steps on it'}<select name="p">${opts(offer, '', p => p.title, p => p.id)}</select></label><button class="ghost">${k ? 'Change' : 'Add steps'}</button></form>` : ''}`; };
+async function wireSteps(id, d) {
+  const box = d.querySelector('#wosteps'); if (!box) return;
+  const send = async (fn, args) => { try { await rpc(fn, { p_id: id, ...args }); box.innerHTML = stepsHtml(await rpc('work_order_card', { p_id: id })); wireSteps(id, d); } catch (e) { toast(e.message, 'bad'); } };
+  box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('change', () => send('set_work_order_step', { p_step: +b.dataset.step, p_state: b.checked ? 'Done' : 'Not done' })));
+  box.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => send('set_work_order_step', { p_step: +b.dataset.skip, p_state: b.dataset.is === 'Does not apply' ? 'Not done' : 'Does not apply' })));
+  box.querySelector('#putsteps')?.addEventListener('submit', e => { e.preventDefault(); send('put_work_order_steps', { p_procedure: formData(e.target).p }); });
+}
+
 export const notesHtml = j => list(j.building_notes).map(n => `<div class="notice"><b>${esc(n.kind)}.</b> ${esc(n.words)}</div>`).join('');
+
+/** Two requests for one problem (0828), and where a manager adds people or joins one. */
+export const joinedHtml = j => `${j.joined_into ? `<div class="notice">This request was joined with ${esc(j.joined_into)}, the same problem.</div>` : ''}${list(j.joined).length ? `<p class="small">Joined to it: ${j.joined.map(x => `${esc(x.id)}, ${esc(x.title)}${x.by ? ` (${esc(x.by)})` : ''}`).join('; ')}.</p>` : ''}${j.may_give_out ? `<p class="small"><a href="#/work_orders/give-out-work?ref=${encodeURIComponent(j.id)}">Add people, or join it with another request</a></p>` : ''}`;
 
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
 export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${status(c.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(c.priority)}</div>
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
-    <div><span>Asset</span>${esc(c.asset?.name || '—')}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
+    <div><span>Asset</span>${c.asset ? `<a href="#/work_orders/assets-and-pm?ref=${encodeURIComponent(c.asset.key)}">${esc(c.asset.name)}</a>` : '—'}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}${list(j.crew).length ? `<small>With ${esc(j.crew.join(', '))}</small>` : ''}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
-  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wophotos"></div>
+  ${joinedHtml(j)}${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wosteps">${stepsHtml(c)}</div><div id="wophotos"></div>
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>
     <label>Assign to<select name="a"><option value="">(no change)</option>${opts(list(j.team), '', t => `${t.name}${t.title ? `, ${t.title}` : ''}`, t => t.id)}</select></label>` : ''}
     <label>Estimated cost<input name="e" type="number" step="1" min="0"></label><label class="full">Note<input name="n" placeholder="What was done or found"></label>
@@ -88,7 +108,7 @@ export async function openJob(id) {
   let c, j;
   try { [c, j] = await Promise.all([rpc('work_order_card', { p_id: id }), rpc('work_order_job', { p_id: id })]); } catch (e) { toast(e.message, 'bad'); return; }
   openDialog(`${c.id} · ${c.title}`, jobHtml(c, j), d => {
-    wireTalk(d, j); showPhotos(id, d);
+    wireTalk(d, j); showPhotos(id, d); wireSteps(id, d);
     const on = (sel, fn) => d.querySelector(sel)?.addEventListener('submit', e => { e.preventDefault(); fn(formData(e.target)); });
     on('#upd', f => act('update_work_order', { p_id: id, p_status: f.s !== c.status ? f.s : null, p_assign_to: f.a || null, p_note: f.n || null, p_priority: f.p && f.p !== c.priority ? f.p : null, p_estimated_cost: f.e ? +f.e : null }, 'Work order updated'));
     on('#plan', f => act('plan_work_order', { p_id: id, p_scheduled_for: f.w ? districtIso(f.w) : null, p_waiting_on: f.o && f.o !== j.waiting_on ? f.o : null }, 'Planned, and the person who asked has been told'));

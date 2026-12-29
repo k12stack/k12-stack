@@ -181,4 +181,45 @@ final class WorkOrderTests: XCTestCase {
         XCTAssertEqual(decision.recommended, .decline)
         XCTAssertNotNil(decision.note)
     }
+
+    /// Shaped like work_order_card() for a job that opened with steps (0820).
+    static let stepped = ##"""
+    {"allowed": true, "id": "WO-1", "title": "PM: RTU-3", "status": "In progress", "may_update": true,
+     "checklist": {"title": "Change the filters", "safety": ["Lock out the disconnect"], "left": 2, "may_answer": true,
+       "steps": [{"n": 1, "text": "Turn it off", "state": "Done", "by": "Demo HVAC Technician"}, {"n": 2, "text": "Swap the filters", "state": null}, {"n": 3, "text": "Turn it on", "state": null}]},
+     "procedures": [{"id": "p1", "title": "Roof access"}]}
+    """##
+
+    func testAJobCarriesItsSteps() throws {
+        let card = WorkOrderCard(json: json(Self.stepped))
+        let list = try XCTUnwrap(card.checklist)
+        XCTAssertEqual(list.leftWords, "2 of 3 steps left")
+        XCTAssertEqual(list.steps.map(\.isDone), [true, false, false])
+        XCTAssertEqual(list.safety, ["Lock out the disconnect"])
+        XCTAssertEqual(card.procedures.map(\.title), ["Roof access"])
+        XCTAssertNil(WorkOrderCard(json: json(#"{"allowed": true, "id": "WO-2", "checklist": null}"#)).checklist)
+    }
+
+    /// Others can be on a job beside the person who leads it (0828).
+    func testAJobSaysWhoElseIsOnIt() throws {
+        let helping = try XCTUnwrap(WorkOrder(json: json(#"{"id": "WO-1", "title": "x", "status": "In progress", "assignee": "Pat Lee", "mine": true, "lead": false, "crew": ["Sam Roy", "Tom Vu"], "may_update": true}"#)))
+        XCTAssertTrue(helping.mine && helping.mayUpdate)
+        XCTAssertFalse(helping.leads)
+        XCTAssertEqual(helping.crewWords, "Sam Roy, Tom Vu")
+        let alone = try XCTUnwrap(WorkOrder(json: json(#"{"id": "WO-2", "title": "x", "mine": true}"#)))
+        XCTAssertTrue(alone.leads)
+        XCTAssertNil(alone.crewWords)
+    }
+
+    func testAStepMarkedWithNoSignalWaitsAndShows() throws {
+        let args = WorkOrderArgs.step("WO-1", 2, state: "Does not apply", at: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(args["p_at"]?.string, "1970-01-01T00:00:00Z")
+        XCTAssertTrue(Outbox.mayWait(.set_work_order_step, args))
+        XCTAssertFalse(Outbox.mayWait(.put_work_order_steps, WorkOrderArgs.putSteps("WO-1", procedure: "p1")))
+        var copy = OfflineCopy(name: "Demo", roleLabel: "Technician", district: "Demo", email: nil)
+        copy.keep(card: json(Self.stepped), for: "WO-1")
+        let waiting = [PendingChange(call: .set_work_order_step, args: args), PendingChange(call: .set_work_order_step, args: WorkOrderArgs.step("WO-1", 1, state: "Not done"))]
+        let list = try XCTUnwrap(copy.card(for: "WO-1", pending: waiting)?.checklist)
+        XCTAssertEqual(list.steps.map(\.state), [nil, "Does not apply", nil])
+    }
 }

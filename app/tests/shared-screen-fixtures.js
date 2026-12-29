@@ -30752,6 +30752,2211 @@ export const SCREENS = {
    }
   ]
  },
+ "technology/Loaners": {
+  "ref": null,
+  "intro": "Devices lent while someone's own is repaired. Hand one out from its ticket.",
+  "stack": "technology",
+  "tiles": [
+   {
+    "label": "Out now",
+    "value": "2"
+   },
+   {
+    "tone": "bad",
+    "label": "Past due",
+    "value": "1"
+   }
+  ],
+  "title": "Loaners",
+  "screen": "Loaners",
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "63e974b4-a69e-40e5-a316-3a18518ac7d7",
+      "open": {
+       "ref": "IT-1006",
+       "screen": "Loaners"
+      },
+      "tone": "bad",
+      "title": "CB-FHS-2201 · Room 214 teacher",
+      "value": "Due Dec 27, 2026",
+      "detail": "IT-1006, Teacher laptop won't charge · out since Dec 20, 2026",
+      "status": "2 days late",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "63e974b4-a69e-40e5-a316-3a18518ac7d7"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing is late.",
+    "title": "Past due"
+   },
+   {
+    "rows": [
+     {
+      "id": "6c25bbe6-fcfe-4871-9a3f-d55e2e438908",
+      "open": {
+       "ref": "IT-1003",
+       "screen": "Loaners"
+      },
+      "title": "CB-RBE-0512 · Ms. Alvarez, Grade 4",
+      "value": "Due Jan 3, 2027",
+      "detail": "IT-1003, Chromebook screen cracked · out since Dec 27, 2026",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "6c25bbe6-fcfe-4871-9a3f-d55e2e438908"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "No other loaner is out.",
+    "title": "Out"
+   },
+   {
+    "rows": [],
+    "empty": "None.",
+    "title": "Back in the last 30 days"
+   },
+   {
+    "rows": [
+     {
+      "id": "dd65bf3c-0922-4599-93eb-9279e42bcc84",
+      "title": "Chromebook 0503 (CB-RBE-0503)",
+      "detail": "Screen, Chromebook · recorded Dec 29, 2026",
+      "actions": [
+       {
+        "id": "repair",
+        "args": {
+         "p_loss": "dd65bf3c-0922-4599-93eb-9279e42bcc84"
+        },
+        "call": "open_repair_ticket",
+        "done": "A repair ticket is open with Technology.",
+        "label": "Open a repair ticket",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Every damaged device has a ticket.",
+    "title": "Damaged devices with no repair ticket"
+   }
+  ]
+ },
+ "technology/Procedures": {
+  "ref": null,
+  "intro": "How your district does each job, safely. Technicians are read the safety reminders and then the steps.",
+  "stack": "technology",
+  "title": "Procedures",
+  "screen": "Procedures",
+  "search": {
+   "q": null,
+   "prompt": "Find a procedure"
+  },
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_app": "technology"
+    },
+    "call": "save_work_procedure",
+    "done": "Saved.",
+    "label": "Write a procedure",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Such as Change rooftop unit filters.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Job",
+      "required": true
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Steps, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_safety",
+      "help": "Read first, before the steps.",
+      "kind": "long",
+      "name": "p_safety",
+      "label": "Safety reminders, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_keywords",
+      "help": "Separated by commas, so asking for it finds it.",
+      "kind": "text",
+      "name": "p_keywords",
+      "label": "Words people use for it",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "7c081df5-1bbc-45f9-bd59-60c93c531e96",
+      "open": {
+       "ref": "7c081df5-1bbc-45f9-bd59-60c93c531e96",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Projector or display not showing",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "f5c42699-3c95-4a92-921f-1d0371c3278a",
+      "open": {
+       "ref": "f5c42699-3c95-4a92-921f-1d0371c3278a",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Work in a network closet",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     }
+    ],
+    "empty": "None yet. Write the first one, or load a sheet of them in Import.",
+    "title": "In use"
+   }
+  ]
+ },
+ "technology/Ticket rules": {
+  "ref": null,
+  "note": "The closest rule wins: kind and campus, then kind, then campus, then a rule for every other ticket. A rule never moves a ticket that is already open.",
+  "intro": "Who a new ticket goes to on its own. With no rule for it, a ticket waits until a person gives it to someone.",
+  "stack": "technology",
+  "title": "Ticket rules",
+  "screen": "Ticket rules",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_ticket_rule",
+    "done": "Saved. New tickets follow it.",
+    "label": "Add a rule",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_category",
+      "kind": "choice",
+      "name": "p_category",
+      "blank": "omit",
+      "label": "Kind of problem",
+      "value": "",
+      "options": [
+       {
+        "label": "Any kind",
+        "value": ""
+       },
+       {
+        "label": "Device",
+        "value": "Device"
+       },
+       {
+        "label": "Network",
+        "value": "Network"
+       },
+       {
+        "label": "Account and access",
+        "value": "Account and access"
+       },
+       {
+        "label": "Software",
+        "value": "Software"
+       },
+       {
+        "label": "Classroom AV",
+        "value": "Classroom AV"
+       },
+       {
+        "label": "Printing",
+        "value": "Printing"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_location",
+      "kind": "choice",
+      "name": "p_location",
+      "blank": "omit",
+      "label": "Campus",
+      "value": "",
+      "options": [
+       {
+        "label": "Any campus",
+        "value": ""
+       },
+       {
+        "label": "Central warehouse",
+        "value": "WH-MAIN"
+       },
+       {
+        "label": "Cypress Creek Elementary",
+        "value": "CCE"
+       },
+       {
+        "label": "Founders High",
+        "value": "FHS"
+       },
+       {
+        "label": "Lakeview Middle",
+        "value": "LMS"
+       },
+       {
+        "label": "Oak Park Middle",
+        "value": "OPM"
+       },
+       {
+        "label": "Pecan Grove Elementary",
+        "value": "PGE"
+       },
+       {
+        "label": "Riverbend Elementary",
+        "value": "RBE"
+       },
+       {
+        "label": "Technology depot",
+        "value": "IT-DEPOT"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_to",
+      "help": "For more than one person, it goes to whoever has the fewest open tickets.",
+      "kind": "choice",
+      "name": "p_to",
+      "label": "Goes to",
+      "value": "anyone",
+      "options": [
+       {
+        "label": "Anyone who works tickets",
+        "value": "anyone"
+       },
+       {
+        "label": "Any Director",
+        "value": "role:Director"
+       },
+       {
+        "label": "Any Network Administrator",
+        "value": "role:Network Administrator"
+       },
+       {
+        "label": "Any Specialist",
+        "value": "role:Specialist"
+       },
+       {
+        "label": "Demo Field Technician",
+        "value": "person:d0000000-0000-0000-0000-000000000016"
+       },
+       {
+        "label": "Demo IT Director",
+        "value": "person:d0000000-0000-0000-0000-000000000014"
+       },
+       {
+        "label": "Demo IT Purchaser",
+        "value": "person:d0000000-0000-0000-0000-000000000017"
+       },
+       {
+        "label": "Demo Network Administrator",
+        "value": "person:d0000000-0000-0000-0000-000000000015"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "28306989-2c26-4d9e-b22d-eb12832ec4b7",
+      "title": "Network, any campus",
+      "value": "Demo Network Administrator",
+      "actions": [
+       {
+        "id": "remove",
+        "args": {
+         "p_id": "28306989-2c26-4d9e-b22d-eb12832ec4b7"
+        },
+        "call": "remove_ticket_rule",
+        "done": "Removed.",
+        "label": "Remove",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Remove this rule? Tickets it already sent stay where they are."
+       }
+      ]
+     }
+    ],
+    "empty": "No rules, so a person gives out every ticket.",
+    "title": "Rules"
+   }
+  ]
+ },
+ "work_orders/Assets and PM": {
+  "ref": null,
+  "intro": "Equipment by campus. Open one for its upkeep, its history and what it has cost.",
+  "stack": "work_orders",
+  "title": "Assets",
+  "screen": "Assets and PM",
+  "search": {
+   "q": null,
+   "prompt": "Find by name, tag, serial or campus"
+  },
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "RTU-7",
+      "open": {
+       "ref": "RTU-7",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "RTU-7 rooftop unit, 10 ton",
+      "value": "Dec 18, 2026",
+      "detail": "RTU-7 · Cypress Creek Elementary · HVAC",
+      "status": "PM overdue"
+     },
+     {
+      "id": "CH-1",
+      "open": {
+       "ref": "CH-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "Chiller CH-1, 300 ton",
+      "value": "Dec 26, 2026",
+      "detail": "CH-1 · Lakeview Middle · HVAC",
+      "status": "PM overdue"
+     },
+     {
+      "id": "ELEV-1",
+      "open": {
+       "ref": "ELEV-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "bad",
+      "title": "Hydraulic elevator",
+      "value": "Dec 28, 2026",
+      "detail": "ELEV-1 · Founders High · Elevator",
+      "status": "PM overdue"
+     },
+     {
+      "id": "GEN-1",
+      "open": {
+       "ref": "GEN-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "Emergency generator, 150 kW",
+      "value": "Dec 31, 2026",
+      "detail": "GEN-1 · Founders High · Electrical",
+      "status": "PM due soon"
+     },
+     {
+      "id": "RTU-3",
+      "open": {
+       "ref": "RTU-3",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "RTU-3 rooftop unit, 15 ton",
+      "value": "Jan 3, 2027",
+      "detail": "RTU-3 · Riverbend Elementary · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "CT-1",
+      "open": {
+       "ref": "CT-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "Cooling tower CT-1",
+      "value": "Jan 4, 2027",
+      "detail": "CT-1 · Lakeview Middle · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "AHU-2",
+      "open": {
+       "ref": "AHU-2",
+       "screen": "Assets and PM"
+      },
+      "tone": "warn",
+      "title": "AHU-2, gym",
+      "value": "Jan 10, 2027",
+      "detail": "AHU-2 · Riverbend Elementary · HVAC",
+      "status": "PM due soon"
+     },
+     {
+      "id": "ROOF-G",
+      "open": {
+       "ref": "ROOF-G",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Gym roof, modified bitumen",
+      "value": "Jan 18, 2027",
+      "detail": "ROOF-G · Cypress Creek Elementary · Roofing",
+      "status": "Current"
+     },
+     {
+      "id": "RTU-12",
+      "open": {
+       "ref": "RTU-12",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "RTU-12 rooftop unit, 7.5 ton",
+      "value": "Jan 28, 2027",
+      "detail": "RTU-12 · Oak Park Middle · HVAC",
+      "status": "Current"
+     },
+     {
+      "id": "BLR-1",
+      "open": {
+       "ref": "BLR-1",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Boiler B-1",
+      "value": "Feb 7, 2027",
+      "detail": "BLR-1 · Lakeview Middle · HVAC",
+      "status": "Current"
+     },
+     {
+      "id": "WH-2",
+      "open": {
+       "ref": "WH-2",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Water heater, 100 gal",
+      "value": "Mar 9, 2027",
+      "detail": "WH-2 · Pecan Grove Elementary · Plumbing",
+      "status": "Current"
+     },
+     {
+      "id": "FA-PNL",
+      "open": {
+       "ref": "FA-PNL",
+       "screen": "Assets and PM"
+      },
+      "tone": "ok",
+      "title": "Fire alarm panel",
+      "value": "Mar 29, 2027",
+      "detail": "FA-PNL · Oak Park Middle · Life safety",
+      "status": "Current"
+     },
+     {
+      "id": "FA-DEMO-0005",
+      "open": {
+       "ref": "FA-DEMO-0005",
+       "screen": "Assets and PM"
+      },
+      "title": "Walk-in freezer (demo)",
+      "detail": "FA-DEMO-0005 · Riverbend Elementary",
+      "status": "No schedule"
+     },
+     {
+      "id": "FA-DEMO-0006",
+      "open": {
+       "ref": "FA-DEMO-0006",
+       "screen": "Assets and PM"
+      },
+      "title": "Core switch, spare (demo)",
+      "detail": "FA-DEMO-0006 · ",
+      "status": "No schedule"
+     }
+    ],
+    "empty": "No asset matches.",
+    "title": "In use",
+    "footer": "Up to 200, the next upkeep first. Search to find another."
+   },
+   {
+    "rows": [],
+    "empty": "None.",
+    "title": "Retired"
+   }
+  ]
+ },
+ "work_orders/Calendar": {
+  "ref": "week:2026-12-29:all",
+  "grid": {
+   "to": "2027-01-02",
+   "now": "week:2026-12-29:all",
+   "who": "all",
+   "from": "2026-12-27",
+   "kind": "week",
+   "after": "week:2027-01-03:all",
+   "items": [
+    {
+     "day": "2026-12-27",
+     "ref": "WO-1074",
+     "who": null,
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Lakeview Middle, Hall C",
+     "title": "Replace the hallway light panel",
+     "person": null,
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-28",
+     "ref": "WO-1043",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "bad",
+     "what": "job",
+     "place": "Lakeview Middle, Mechanical room",
+     "title": "Chiller tripping on high head pressure",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-28",
+     "ref": "WO-1042",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Founders High, Gym",
+     "title": "Gym lights flickering",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-28",
+     "ref": "ELEV-1",
+     "who": null,
+     "open": false,
+     "time": null,
+     "tone": null,
+     "what": "upkeep",
+     "place": "Founders High",
+     "title": "Hydraulic elevator: Preventive maintenance",
+     "person": null,
+     "status": "Upkeep coming"
+    },
+    {
+     "day": "2026-12-28",
+     "ref": "WO-1045",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Pecan Grove Elementary, Kitchen",
+     "title": "No hot water in kitchen",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "WO-1075",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": "9:00 AM",
+     "tone": null,
+     "what": "job",
+     "place": "",
+     "title": "Upkeep: RTU-3 rooftop unit, 15 ton",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Dispatched"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "WO-1046",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Cypress Creek Elementary, Front entry",
+     "title": "Door closer broken",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "WO-1050",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "bad",
+     "what": "job",
+     "place": "Founders High, Generator yard",
+     "title": "Generator failed weekly test",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "playground",
+     "who": null,
+     "open": false,
+     "time": null,
+     "tone": null,
+     "what": "inspection",
+     "place": "Cypress Creek Elementary",
+     "title": "Playground equipment, Pre-K playground",
+     "person": null,
+     "status": "Inspection due"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "WO-1072",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "bad",
+     "what": "job",
+     "place": "Riverbend Elementary, Kitchen",
+     "title": "Smell of gas by the kitchen door",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-29",
+     "ref": "WO-1041",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Founders High, B-wing restroom",
+     "title": "Water leak under sink",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-30",
+     "ref": "WO-1044",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Oak Park Middle, Library",
+     "title": "Ceiling tiles stained",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-30",
+     "ref": "WO-1048",
+     "who": "Demo HVAC Technician",
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Oak Park Middle, Auditorium",
+     "title": "Exit sign out",
+     "person": "d0000000-0000-0000-0000-000000000009",
+     "status": "Due, no time set"
+    },
+    {
+     "day": "2026-12-30",
+     "ref": "WO-1066",
+     "who": null,
+     "open": true,
+     "time": null,
+     "tone": "warn",
+     "what": "job",
+     "place": "Founders High",
+     "title": "Founders High (demo): Door 4, does not latch",
+     "person": null,
+     "status": "Due, no time set"
+    }
+   ],
+   "other": "month:2026-12-27:all",
+   "today": "2026-12-29",
+   "before": "week:2026-12-20:all",
+   "people": [
+    {
+     "id": "dc000000-0000-0000-0000-000000000001",
+     "name": "Demo Custodial Supervisor",
+     "title": "Custodial Supervisor"
+    },
+    {
+     "id": "d0000000-0000-0000-0000-000000000009",
+     "name": "Demo HVAC Technician",
+     "title": "HVAC Technician"
+    },
+    {
+     "id": "d0000000-0000-0000-0000-000000000006",
+     "name": "Demo Maintenance Director",
+     "title": "Director of Maintenance"
+    }
+   ]
+  },
+  "pick": {
+   "ref": "week:2026-12-29:all",
+   "label": "Who",
+   "options": [
+    {
+     "label": "Everyone",
+     "value": "week:2026-12-29:all"
+    },
+    {
+     "label": "Nobody has it yet",
+     "value": "week:2026-12-29:none"
+    },
+    {
+     "label": "Demo Custodial Supervisor",
+     "value": "week:2026-12-29:dc000000-0000-0000-0000-000000000001"
+    },
+    {
+     "label": "Demo HVAC Technician",
+     "value": "week:2026-12-29:d0000000-0000-0000-0000-000000000009"
+    },
+    {
+     "label": "Demo Maintenance Director",
+     "value": "week:2026-12-29:d0000000-0000-0000-0000-000000000006"
+    }
+   ]
+  },
+  "intro": "December 27 to January 2, 2027. Planned jobs, jobs due, upkeep coming and inspections.",
+  "stack": "work_orders",
+  "title": "Calendar",
+  "screen": "Calendar",
+  "allowed": true,
+  "offline": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "WO-1047",
+      "open": {
+       "ref": "WO-1047",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1047 Roof leak in gym",
+      "value": "due Dec 25, 2026",
+      "detail": "Cypress Creek Elementary · Gym · Demo HVAC Technician",
+      "status": "High",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1047"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1047"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1040",
+      "open": {
+       "ref": "WO-1040",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1040 Room too warm",
+      "value": "due Dec 26, 2026",
+      "detail": "Riverbend Elementary · Room 118 · Demo HVAC Technician",
+      "status": "High",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1040"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1040"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1074",
+      "open": {
+       "ref": "WO-1074",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1074 Replace the hallway light panel",
+      "value": "due Dec 27, 2026",
+      "detail": "Lakeview Middle · Hall C · nobody has it",
+      "status": "High",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1074"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1074"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Give it to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1042",
+      "open": {
+       "ref": "WO-1042",
+       "screen": "Work orders"
+      },
+      "title": "WO-1042 Gym lights flickering",
+      "value": "due Dec 28, 2026",
+      "detail": "Founders High · Gym · Demo HVAC Technician",
+      "status": "Low",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1042"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1042"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1045",
+      "open": {
+       "ref": "WO-1045",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1045 No hot water in kitchen",
+      "value": "due Dec 28, 2026",
+      "detail": "Pecan Grove Elementary · Kitchen · Demo HVAC Technician",
+      "status": "High",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1045"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1045"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1043",
+      "open": {
+       "ref": "WO-1043",
+       "screen": "Work orders"
+      },
+      "tone": "bad",
+      "title": "WO-1043 Chiller tripping on high head pressure",
+      "value": "due Dec 28, 2026",
+      "detail": "Lakeview Middle · Mechanical room · Demo HVAC Technician",
+      "status": "Emergency",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1043"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1043"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1041",
+      "open": {
+       "ref": "WO-1041",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1041 Water leak under sink",
+      "value": "due Dec 29, 2026",
+      "detail": "Founders High · B-wing restroom · Demo HVAC Technician",
+      "status": "High",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1041"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1041"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1046",
+      "open": {
+       "ref": "WO-1046",
+       "screen": "Work orders"
+      },
+      "title": "WO-1046 Door closer broken",
+      "value": "due Dec 29, 2026",
+      "detail": "Cypress Creek Elementary · Front entry · Demo HVAC Technician",
+      "status": "Medium",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1046"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1046"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1050",
+      "open": {
+       "ref": "WO-1050",
+       "screen": "Work orders"
+      },
+      "tone": "bad",
+      "title": "WO-1050 Generator failed weekly test",
+      "value": "due Dec 29, 2026",
+      "detail": "Founders High · Generator yard · Demo HVAC Technician",
+      "status": "Emergency",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1050"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1050"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     },
+     {
+      "id": "WO-1072",
+      "open": {
+       "ref": "WO-1072",
+       "screen": "Work orders"
+      },
+      "tone": "bad",
+      "title": "WO-1072 Smell of gas by the kitchen door",
+      "value": "due Dec 29, 2026",
+      "detail": "Riverbend Elementary · Kitchen · Demo HVAC Technician",
+      "status": "Emergency",
+      "actions": [
+       {
+        "id": "plan",
+        "args": {
+         "p_id": "WO-1072"
+        },
+        "call": "plan_work_order",
+        "done": "Planned. The person who asked has been told.",
+        "label": "Set a time",
+        "fields": [
+         {
+          "as": "iso",
+          "arg": "p_scheduled_for",
+          "kind": "datetime",
+          "name": "p_scheduled_for",
+          "label": "When",
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "give",
+        "args": {
+         "p_id": "WO-1072"
+        },
+        "call": "update_work_order",
+        "done": "{=p_assign_to} has it now.",
+        "label": "Move to",
+        "fields": [
+         {
+          "arg": "p_assign_to",
+          "kind": "choice",
+          "name": "p_assign_to",
+          "label": "Who",
+          "value": "d0000000-0000-0000-0000-000000000009",
+          "options": [
+           {
+            "label": "Demo Custodial Supervisor",
+            "value": "dc000000-0000-0000-0000-000000000001"
+           },
+           {
+            "label": "Demo HVAC Technician",
+            "value": "d0000000-0000-0000-0000-000000000009"
+           },
+           {
+            "label": "Demo Maintenance Director",
+            "value": "d0000000-0000-0000-0000-000000000006"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "title": "Past due with no time set"
+   }
+  ]
+ },
+ "work_orders/Checklists": {
+  "ref": null,
+  "intro": "What gets inspected, how often, and where. What is due today is on Inspections.",
+  "stack": "work_orders",
+  "title": "Checklists",
+  "screen": "Checklists",
+  "actions": [
+   {
+    "id": "add",
+    "args": {},
+    "call": "save_inspection_checklist",
+    "done": "Saved. Open it to add the places to inspect.",
+    "label": "Write a checklist",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Such as Boiler room, weekly.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_frequency_days",
+      "kind": "number",
+      "name": "p_frequency_days",
+      "label": "Days between inspections",
+      "required": true
+     },
+     {
+      "arg": "p_category",
+      "kind": "choice",
+      "name": "p_category",
+      "label": "Kind of work a failed item opens",
+      "options": [
+       "HVAC",
+       "Electrical",
+       "Plumbing",
+       "Roofing",
+       "Life safety",
+       "Security",
+       "Grounds",
+       "Custodial",
+       "Technology",
+       "General"
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_checks",
+      "kind": "long",
+      "name": "p_checks",
+      "label": "Items to pass or fail, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_written",
+      "kind": "long",
+      "name": "p_written",
+      "label": "Items answered in words, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_basis",
+      "help": "Shown to whoever does the inspection.",
+      "kind": "long",
+      "name": "p_basis",
+      "label": "The rule or practice it follows",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "aed",
+      "open": {
+       "ref": "aed",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "AED",
+      "detail": "every month · 7 items · 3 places",
+      "status": "1 due"
+     },
+     {
+      "id": "custodial_walkthrough",
+      "open": {
+       "ref": "custodial_walkthrough",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Custodial walkthrough",
+      "detail": "every week · 5 items · 4 places",
+      "status": "2 due"
+     },
+     {
+      "id": "exit_lighting",
+      "open": {
+       "ref": "exit_lighting",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "Exit sign / emergency lighting",
+      "detail": "every month · 5 items · 1 place",
+      "status": "Current"
+     },
+     {
+      "id": "fire_extinguisher",
+      "open": {
+       "ref": "fire_extinguisher",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Fire extinguisher",
+      "detail": "every month · 7 items · 4 places",
+      "status": "1 due"
+     },
+     {
+      "id": "hvac_filter",
+      "open": {
+       "ref": "hvac_filter",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "HVAC filter",
+      "detail": "every 90 days · 6 items · 1 place",
+      "status": "Current"
+     },
+     {
+      "id": "playground",
+      "open": {
+       "ref": "playground",
+       "screen": "Checklists"
+      },
+      "tone": "bad",
+      "title": "Playground equipment",
+      "detail": "every week · 7 items · 2 places",
+      "status": "2 due"
+     },
+     {
+      "id": "roof",
+      "open": {
+       "ref": "roof",
+       "screen": "Checklists"
+      },
+      "tone": "ok",
+      "title": "Roof / gutters",
+      "detail": "every 180 days · 6 items · 1 place",
+      "status": "Current"
+     }
+    ],
+    "empty": "None yet. Write the first one.",
+    "title": "In use"
+   }
+  ]
+ },
+ "work_orders/Give out work": {
+  "ref": "",
+  "pick": {
+   "ref": "",
+   "label": "Whose",
+   "options": [
+    {
+     "label": "Nobody has it yet",
+     "value": ""
+    },
+    {
+     "label": "Demo Custodial Supervisor",
+     "value": "who:dc000000-0000-0000-0000-000000000001"
+    },
+    {
+     "label": "Demo HVAC Technician",
+     "value": "who:d0000000-0000-0000-0000-000000000009"
+    },
+    {
+     "label": "Demo Maintenance Director",
+     "value": "who:d0000000-0000-0000-0000-000000000006"
+    }
+   ]
+  },
+  "intro": "Open jobs with nobody on them, or everything one person has. Change several at once, or open one to add people or join it with another request.",
+  "stack": "work_orders",
+  "title": "Give out work",
+  "screen": "Give out work",
+  "actions": [
+   {
+    "id": "many",
+    "args": {},
+    "call": "update_many_work_orders",
+    "done": "{said}",
+    "label": "Change several",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_assign_to",
+      "kind": "choice",
+      "name": "p_assign_to",
+      "blank": "omit",
+      "label": "Give them to",
+      "value": "",
+      "options": [
+       {
+        "label": "Leave as they are",
+        "value": ""
+       },
+       {
+        "label": "Demo Custodial Supervisor",
+        "value": "dc000000-0000-0000-0000-000000000001"
+       },
+       {
+        "label": "Demo HVAC Technician",
+        "value": "d0000000-0000-0000-0000-000000000009"
+       },
+       {
+        "label": "Demo Maintenance Director",
+        "value": "d0000000-0000-0000-0000-000000000006"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_priority",
+      "kind": "choice",
+      "name": "p_priority",
+      "blank": "omit",
+      "label": "How urgent",
+      "value": "",
+      "options": [
+       {
+        "label": "Leave as it is",
+        "value": ""
+       },
+       {
+        "label": "Emergency",
+        "value": "Emergency"
+       },
+       {
+        "label": "High",
+        "value": "High"
+       },
+       {
+        "label": "Medium",
+        "value": "Medium"
+       },
+       {
+        "label": "Low",
+        "value": "Low"
+       }
+      ],
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1074",
+      "kind": "yesno",
+      "name": "WO-1074",
+      "label": "WO-1074 · Replace the hallway light panel, Lakeview Middle",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1054",
+      "kind": "yesno",
+      "name": "WO-1054",
+      "label": "WO-1054 · Inspection failed: AED, Field house, Founders High",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1066",
+      "kind": "yesno",
+      "name": "WO-1066",
+      "label": "WO-1066 · Founders High (demo): Door 4, does not latch, Founders High",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1069",
+      "kind": "yesno",
+      "name": "WO-1069",
+      "label": "WO-1069 · Riverbend Elementary (demo): Gym speaker, does not work, Riverbend Elementary",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1070",
+      "kind": "yesno",
+      "name": "WO-1070",
+      "label": "WO-1070 · Riverbend Elementary (demo): Radio, Front office, R-1, does not work, Riverbend Elementary",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1055",
+      "kind": "yesno",
+      "name": "WO-1055",
+      "label": "WO-1055 · Inspection failed: Custodial walkthrough, Whole campus, Lakeview Middle",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1065",
+      "kind": "yesno",
+      "name": "WO-1065",
+      "label": "WO-1065 · Bus 103: pre-trip inspection failed, ",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1071",
+      "kind": "yesno",
+      "name": "WO-1071",
+      "label": "WO-1071 · Cleanliness follow-up: Lakeview Middle (demo), Lakeview Middle",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1056",
+      "kind": "yesno",
+      "name": "WO-1056",
+      "label": "WO-1056 · Event setup: Main gym, Jan 07 06:00 PM, Riverbend Elementary",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1062",
+      "kind": "yesno",
+      "name": "WO-1062",
+      "label": "WO-1062 · Event setup: Cafeteria, Jan 14 05:00 PM, Riverbend Elementary",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1057",
+      "kind": "yesno",
+      "name": "WO-1057",
+      "label": "WO-1057 · Event setup: Main gym, Jan 14 06:00 PM, Riverbend Elementary",
+      "value": "no",
+      "required": false
+     },
+     {
+      "as": "flag",
+      "arg": "p_ids",
+      "item": "WO-1063",
+      "kind": "yesno",
+      "name": "WO-1063",
+      "label": "WO-1063 · Event setup: Competition gym, Jan 21 08:00 AM, Founders High",
+      "value": "no",
+      "required": false
+     }
+    ],
+    "submit": "Change them"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "WO-1074",
+      "open": {
+       "ref": "WO-1074",
+       "screen": "Give out work"
+      },
+      "tone": "warn",
+      "title": "WO-1074 · Replace the hallway light panel",
+      "value": "Due Dec 27, 2026",
+      "detail": "Lakeview Middle · Hall C · Electrical",
+      "status": "High"
+     },
+     {
+      "id": "WO-1054",
+      "open": {
+       "ref": "WO-1054",
+       "screen": "Give out work"
+      },
+      "tone": "warn",
+      "title": "WO-1054 · Inspection failed: AED, Field house",
+      "value": "Due Dec 30, 2026",
+      "detail": "Founders High · Field house · Life safety",
+      "status": "High"
+     },
+     {
+      "id": "WO-1066",
+      "open": {
+       "ref": "WO-1066",
+       "screen": "Give out work"
+      },
+      "tone": "warn",
+      "title": "WO-1066 · Founders High (demo): Door 4, does not latch",
+      "value": "Due Dec 30, 2026",
+      "detail": "Founders High · Security",
+      "status": "High"
+     },
+     {
+      "id": "WO-1069",
+      "open": {
+       "ref": "WO-1069",
+       "screen": "Give out work"
+      },
+      "tone": "warn",
+      "title": "WO-1069 · Riverbend Elementary (demo): Gym speaker, does not work",
+      "value": "Due Dec 30, 2026",
+      "detail": "Riverbend Elementary · Security",
+      "status": "High"
+     },
+     {
+      "id": "WO-1070",
+      "open": {
+       "ref": "WO-1070",
+       "screen": "Give out work"
+      },
+      "tone": "warn",
+      "title": "WO-1070 · Riverbend Elementary (demo): Radio, Front office, R-1, does not work",
+      "value": "Due Dec 30, 2026",
+      "detail": "Riverbend Elementary · Security",
+      "status": "High"
+     },
+     {
+      "id": "WO-1055",
+      "open": {
+       "ref": "WO-1055",
+       "screen": "Give out work"
+      },
+      "title": "WO-1055 · Inspection failed: Custodial walkthrough, Whole campus",
+      "value": "Due Jan 1, 2027",
+      "detail": "Lakeview Middle · Whole campus · Custodial",
+      "status": "Medium"
+     },
+     {
+      "id": "WO-1065",
+      "open": {
+       "ref": "WO-1065",
+       "screen": "Give out work"
+      },
+      "title": "WO-1065 · Bus 103: pre-trip inspection failed",
+      "value": "Due Jan 1, 2027",
+      "detail": "",
+      "status": "Medium"
+     },
+     {
+      "id": "WO-1071",
+      "open": {
+       "ref": "WO-1071",
+       "screen": "Give out work"
+      },
+      "title": "WO-1071 · Cleanliness follow-up: Lakeview Middle (demo)",
+      "value": "Due Jan 1, 2027",
+      "detail": "Lakeview Middle · Custodial",
+      "status": "Medium"
+     },
+     {
+      "id": "WO-1056",
+      "open": {
+       "ref": "WO-1056",
+       "screen": "Give out work"
+      },
+      "title": "WO-1056 · Event setup: Main gym, Jan 07 06:00 PM",
+      "value": "Due Jan 7, 2027",
+      "detail": "Riverbend Elementary · Main gym · Custodial",
+      "status": "Low"
+     },
+     {
+      "id": "WO-1062",
+      "open": {
+       "ref": "WO-1062",
+       "screen": "Give out work"
+      },
+      "title": "WO-1062 · Event setup: Cafeteria, Jan 14 05:00 PM",
+      "value": "Due Jan 14, 2027",
+      "detail": "Riverbend Elementary · Cafeteria · Custodial",
+      "status": "Low"
+     },
+     {
+      "id": "WO-1057",
+      "open": {
+       "ref": "WO-1057",
+       "screen": "Give out work"
+      },
+      "title": "WO-1057 · Event setup: Main gym, Jan 14 06:00 PM",
+      "value": "Due Jan 14, 2027",
+      "detail": "Riverbend Elementary · Main gym · Custodial",
+      "status": "Low"
+     },
+     {
+      "id": "WO-1063",
+      "open": {
+       "ref": "WO-1063",
+       "screen": "Give out work"
+      },
+      "title": "WO-1063 · Event setup: Competition gym, Jan 21 08:00 AM",
+      "value": "Due Jan 21, 2027",
+      "detail": "Founders High · Competition gym · Custodial",
+      "status": "Low"
+     },
+     {
+      "id": "WO-1058",
+      "open": {
+       "ref": "WO-1058",
+       "screen": "Give out work"
+      },
+      "title": "WO-1058 · Event setup: Main gym, Jan 21 06:00 PM",
+      "value": "Due Jan 21, 2027",
+      "detail": "Riverbend Elementary · Main gym · Custodial",
+      "status": "Low"
+     },
+     {
+      "id": "WO-1064",
+      "open": {
+       "ref": "WO-1064",
+       "screen": "Give out work"
+      },
+      "title": "WO-1064 · Event setup: Auditorium, Jan 24 07:00 PM",
+      "value": "Due Jan 24, 2027",
+      "detail": "Founders High · Auditorium · Custodial",
+      "status": "Low"
+     }
+    ],
+    "empty": "Every open job has somebody.",
+    "title": "Nobody has these yet"
+   },
+   {
+    "rows": [],
+    "empty": "No two open requests look alike.",
+    "title": "May be the same problem"
+   }
+  ]
+ },
+ "work_orders/Procedures": {
+  "ref": null,
+  "intro": "How your district does each job, safely. Put one on an asset's schedule and every job opens with its steps to tick.",
+  "stack": "work_orders",
+  "title": "Procedures",
+  "screen": "Procedures",
+  "search": {
+   "q": null,
+   "prompt": "Find a procedure"
+  },
+  "actions": [
+   {
+    "id": "add",
+    "args": {
+     "p_app": "work_orders"
+    },
+    "call": "save_work_procedure",
+    "done": "Saved.",
+    "label": "Write a procedure",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "help": "Such as Change rooftop unit filters.",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Job",
+      "required": true
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Steps, one on each line",
+      "required": true
+     },
+     {
+      "arg": "p_safety",
+      "help": "Read first, before the steps.",
+      "kind": "long",
+      "name": "p_safety",
+      "label": "Safety reminders, one on each line",
+      "required": false
+     },
+     {
+      "arg": "p_keywords",
+      "help": "Separated by commas, so asking for it finds it.",
+      "kind": "text",
+      "name": "p_keywords",
+      "label": "Words people use for it",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "ea910a06-b48f-4733-9998-0e30f0e22599",
+      "open": {
+       "ref": "ea910a06-b48f-4733-9998-0e30f0e22599",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Reset a tripped breaker",
+      "detail": "4 steps · 2 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c",
+      "open": {
+       "ref": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Roof access",
+      "detail": "4 steps · 4 safety reminders",
+      "status": "Sample"
+     },
+     {
+      "id": "869220af-d169-423d-94b4-6e2060b80aca",
+      "open": {
+       "ref": "869220af-d169-423d-94b4-6e2060b80aca",
+       "screen": "Procedures"
+      },
+      "tone": "warn",
+      "title": "Rooftop unit not cooling",
+      "detail": "5 steps · 2 safety reminders",
+      "status": "Sample"
+     }
+    ],
+    "empty": "None yet. Write the first one, or load a sheet of them in Import.",
+    "title": "In use"
+   }
+  ]
+ },
  "projects/Drawings#": {
   "ref": "sheet:7c0c2175-4f01-49ab-9021-7c50684695a2",
   "note": null,
@@ -32938,6 +35143,802 @@ export const SCREENS = {
      }
     ],
     "title": "Headings and capitals"
+   }
+  ]
+ },
+ "work_orders/Assets and PM#": {
+  "ref": "RTU-3",
+  "back": {
+   "label": "Assets",
+   "screen": "Assets and PM"
+  },
+  "note": null,
+  "intro": "RTU-3 · Riverbend Elementary · Trane Voyager",
+  "stack": "work_orders",
+  "tiles": [
+   {
+    "label": "Cost to date",
+    "value": "$22",
+    "detail": "2 jobs"
+   },
+   {
+    "tone": "warn",
+    "label": "Open work",
+    "value": "2"
+   },
+   {
+    "tone": "warn",
+    "label": "Next upkeep",
+    "value": "Jan 3, 2027"
+   },
+   {
+    "label": "Life used",
+    "value": "41%",
+    "detail": "of 20 years"
+   }
+  ],
+  "title": "RTU-3 rooftop unit, 15 ton",
+  "screen": "Assets and PM",
+  "actions": [
+   {
+    "id": "job",
+    "args": {
+     "p_channel": "Web form",
+     "p_asset_key": "RTU-3",
+     "p_client_ref": "{new}",
+     "p_location_key": "RBE"
+    },
+    "call": "create_work_order",
+    "done": "{id} created.",
+    "label": "New work order",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "Problem",
+      "required": true
+     },
+     {
+      "arg": "p_detail",
+      "kind": "long",
+      "name": "p_detail",
+      "label": "Details",
+      "required": false
+     },
+     {
+      "arg": "p_priority",
+      "kind": "choice",
+      "name": "p_priority",
+      "label": "How urgent",
+      "value": "Medium",
+      "options": [
+       "Low",
+       "Medium",
+       "High",
+       "Emergency"
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Create work order"
+   },
+   {
+    "id": "edit",
+    "args": {
+     "p_key": "RTU-3"
+    },
+    "call": "change_asset",
+    "done": "Saved.",
+    "label": "Change it",
+    "fields": [
+     {
+      "arg": "p_changes.name",
+      "kind": "text",
+      "name": "name",
+      "label": "Name",
+      "value": "RTU-3 rooftop unit, 15 ton",
+      "required": true
+     },
+     {
+      "arg": "p_changes.location",
+      "kind": "choice",
+      "name": "location",
+      "label": "Campus",
+      "value": "RBE",
+      "options": [
+       {
+        "label": "Central warehouse",
+        "value": "WH-MAIN"
+       },
+       {
+        "label": "Cypress Creek Elementary",
+        "value": "CCE"
+       },
+       {
+        "label": "Founders High",
+        "value": "FHS"
+       },
+       {
+        "label": "Lakeview Middle",
+        "value": "LMS"
+       },
+       {
+        "label": "Oak Park Middle",
+        "value": "OPM"
+       },
+       {
+        "label": "Pecan Grove Elementary",
+        "value": "PGE"
+       },
+       {
+        "label": "Riverbend Elementary",
+        "value": "RBE"
+       },
+       {
+        "label": "Technology depot",
+        "value": "IT-DEPOT"
+       }
+      ],
+      "required": true
+     },
+     {
+      "arg": "p_changes.category",
+      "kind": "choice",
+      "name": "category",
+      "blank": "empty",
+      "label": "Kind of work",
+      "value": "HVAC",
+      "options": [
+       "HVAC",
+       "Electrical",
+       "Plumbing",
+       "Roofing",
+       "Life safety",
+       "Security",
+       "Grounds",
+       "Custodial",
+       "Technology",
+       "General"
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_changes.make",
+      "kind": "text",
+      "name": "make",
+      "blank": "empty",
+      "label": "Make",
+      "value": "Trane",
+      "required": false
+     },
+     {
+      "arg": "p_changes.model",
+      "kind": "text",
+      "name": "model",
+      "blank": "empty",
+      "label": "Model",
+      "value": "Voyager",
+      "required": false
+     },
+     {
+      "arg": "p_changes.serial",
+      "kind": "text",
+      "name": "serial",
+      "blank": "empty",
+      "label": "Serial number",
+      "required": false
+     },
+     {
+      "arg": "p_changes.acquired",
+      "kind": "date",
+      "name": "acquired",
+      "blank": "empty",
+      "label": "Acquired",
+      "value": "2018-10-12",
+      "required": false
+     },
+     {
+      "arg": "p_changes.warranty_ends",
+      "kind": "date",
+      "name": "warranty_ends",
+      "blank": "empty",
+      "label": "Warranty ends",
+      "required": false
+     },
+     {
+      "arg": "p_changes.cost",
+      "kind": "number",
+      "name": "cost",
+      "blank": "empty",
+      "label": "Cost",
+      "value": "38500.00",
+      "required": false
+     },
+     {
+      "arg": "p_changes.replacement_cost",
+      "kind": "number",
+      "name": "replacement_cost",
+      "blank": "empty",
+      "label": "Replacement cost",
+      "value": "45000.00",
+      "required": false
+     },
+     {
+      "arg": "p_changes.life_years",
+      "kind": "number",
+      "name": "life_years",
+      "blank": "empty",
+      "label": "Expected life in years",
+      "value": "20",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   },
+   {
+    "id": "schedule",
+    "args": {
+     "p_asset_key": "RTU-3"
+    },
+    "call": "save_asset_schedule",
+    "done": "Saved. Its job opens by itself ahead of the day it is due.",
+    "label": "Add upkeep",
+    "fields": [
+     {
+      "arg": "p_name",
+      "help": "Such as Change the filters.",
+      "kind": "text",
+      "name": "p_name",
+      "label": "The work",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_every_days",
+      "help": "30 for each month, 365 for each year. Blank for once.",
+      "kind": "number",
+      "name": "p_every_days",
+      "label": "Days between jobs",
+      "required": false
+     },
+     {
+      "arg": "p_next_on",
+      "help": "Blank counts from today.",
+      "kind": "date",
+      "name": "p_next_on",
+      "label": "Next due",
+      "required": false
+     },
+     {
+      "arg": "p_procedure",
+      "kind": "choice",
+      "name": "p_procedure",
+      "label": "Steps from a procedure",
+      "options": [
+       {
+        "label": "Reset a tripped breaker",
+        "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+       },
+       {
+        "label": "Roof access",
+        "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+       },
+       {
+        "label": "Rooftop unit not cooling",
+        "value": "869220af-d169-423d-94b4-6e2060b80aca"
+       }
+      ],
+      "required": false
+     },
+     {
+      "arg": "p_steps",
+      "kind": "long",
+      "name": "p_steps",
+      "label": "Or write the steps here, one on each line",
+      "required": false
+     }
+    ],
+    "submit": "Save"
+   },
+   {
+    "id": "retire",
+    "args": {
+     "p_key": "RTU-3"
+    },
+    "call": "retire_asset",
+    "done": "{said}",
+    "intro": "Its upkeep and inspections stop, and it leaves every count. Its history stays. Finance's own record of it does not change.",
+    "label": "Retire",
+    "style": "destructive",
+    "fields": [
+     {
+      "arg": "p_why",
+      "help": "Replaced, broken, sold.",
+      "kind": "text",
+      "name": "p_why",
+      "label": "Why",
+      "required": true
+     }
+    ],
+    "submit": "Retire it"
+   }
+  ],
+  "allowed": true,
+  "offline": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "04f4514b-03b8-4dbd-a6b5-3b6dd6b35181",
+      "tone": "warn",
+      "lines": [
+       {
+        "title": "1. Turn the unit off and lock it out."
+       },
+       {
+        "title": "2. Change all eight filters, 20 by 25 by 2."
+       },
+       {
+        "title": "3. Wipe the drain pan and check that it drains."
+       },
+       {
+        "title": "4. Turn it on and listen for two minutes."
+       }
+      ],
+      "title": "Preventive maintenance",
+      "value": "Jan 3, 2027",
+      "detail": "every 90 days · 4 steps · last never",
+      "status": "Due soon",
+      "actions": [
+       {
+        "id": "change",
+        "args": {
+         "p_id": "04f4514b-03b8-4dbd-a6b5-3b6dd6b35181",
+         "p_asset_key": "RTU-3"
+        },
+        "call": "save_asset_schedule",
+        "done": "Saved.",
+        "label": "Change",
+        "title": "Change this upkeep",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Such as Change the filters.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "The work",
+          "value": "Preventive maintenance",
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_every_days",
+          "help": "30 for each month, 365 for each year. Blank for once.",
+          "kind": "number",
+          "name": "p_every_days",
+          "label": "Days between jobs",
+          "value": "90",
+          "required": false
+         },
+         {
+          "arg": "p_next_on",
+          "help": "Blank counts from today.",
+          "kind": "date",
+          "name": "p_next_on",
+          "label": "Next due",
+          "value": "2027-01-03",
+          "required": false
+         },
+         {
+          "arg": "p_procedure",
+          "kind": "choice",
+          "name": "p_procedure",
+          "label": "Steps from a procedure",
+          "options": [
+           {
+            "label": "Reset a tripped breaker",
+            "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+           },
+           {
+            "label": "Roof access",
+            "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+           },
+           {
+            "label": "Rooftop unit not cooling",
+            "value": "869220af-d169-423d-94b4-6e2060b80aca"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_steps",
+          "kind": "long",
+          "name": "p_steps",
+          "label": "Or write the steps here, one on each line",
+          "value": "Turn the unit off and lock it out.\nChange all eight filters, 20 by 25 by 2.\nWipe the drain pan and check that it drains.\nTurn it on and listen for two minutes.",
+          "required": false
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "04f4514b-03b8-4dbd-a6b5-3b6dd6b35181"
+        },
+        "call": "end_asset_schedule",
+        "done": "Stopped.",
+        "label": "Stop",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Preventive maintenance? No more jobs open for it. One already open stays."
+       }
+      ]
+     },
+     {
+      "id": "9cdac6bc-7270-4f23-8b2e-a5fdebc30f16",
+      "tone": "ok",
+      "lines": [
+       {
+        "title": "1. Turn the unit off and lock it out."
+       },
+       {
+        "title": "2. Clean both coils."
+       },
+       {
+        "title": "3. Check the belts and bearings."
+       },
+       {
+        "title": "4. Test the smoke detector in the duct."
+       },
+       {
+        "title": "5. Record the refrigerant pressures."
+       }
+      ],
+      "title": "Yearly check",
+      "value": "Apr 28, 2027",
+      "detail": "every year · 5 steps · last never",
+      "status": "Current",
+      "actions": [
+       {
+        "id": "change",
+        "args": {
+         "p_id": "9cdac6bc-7270-4f23-8b2e-a5fdebc30f16",
+         "p_asset_key": "RTU-3"
+        },
+        "call": "save_asset_schedule",
+        "done": "Saved.",
+        "label": "Change",
+        "title": "Change this upkeep",
+        "fields": [
+         {
+          "arg": "p_name",
+          "help": "Such as Change the filters.",
+          "kind": "text",
+          "name": "p_name",
+          "label": "The work",
+          "value": "Yearly check",
+          "required": true
+         },
+         {
+          "as": "int",
+          "arg": "p_every_days",
+          "help": "30 for each month, 365 for each year. Blank for once.",
+          "kind": "number",
+          "name": "p_every_days",
+          "label": "Days between jobs",
+          "value": "365",
+          "required": false
+         },
+         {
+          "arg": "p_next_on",
+          "help": "Blank counts from today.",
+          "kind": "date",
+          "name": "p_next_on",
+          "label": "Next due",
+          "value": "2027-04-28",
+          "required": false
+         },
+         {
+          "arg": "p_procedure",
+          "kind": "choice",
+          "name": "p_procedure",
+          "label": "Steps from a procedure",
+          "options": [
+           {
+            "label": "Reset a tripped breaker",
+            "value": "ea910a06-b48f-4733-9998-0e30f0e22599"
+           },
+           {
+            "label": "Roof access",
+            "value": "93bb763c-f3fb-42c4-9f3e-3cdae7779e5c"
+           },
+           {
+            "label": "Rooftop unit not cooling",
+            "value": "869220af-d169-423d-94b4-6e2060b80aca"
+           }
+          ],
+          "required": false
+         },
+         {
+          "arg": "p_steps",
+          "kind": "long",
+          "name": "p_steps",
+          "label": "Or write the steps here, one on each line",
+          "value": "Turn the unit off and lock it out.\nClean both coils.\nCheck the belts and bearings.\nTest the smoke detector in the duct.\nRecord the refrigerant pressures.",
+          "required": false
+         }
+        ],
+        "submit": "Save"
+       },
+       {
+        "id": "end",
+        "args": {
+         "p_id": "9cdac6bc-7270-4f23-8b2e-a5fdebc30f16"
+        },
+        "call": "end_asset_schedule",
+        "done": "Stopped.",
+        "label": "Stop",
+        "style": "destructive",
+        "fields": [],
+        "confirm": "Stop Yearly check? No more jobs open for it. One already open stays."
+       }
+      ]
+     }
+    ],
+    "empty": "No upkeep is set for it.",
+    "title": "Upkeep"
+   },
+   {
+    "rows": [
+     {
+      "id": "WO-1075",
+      "open": {
+       "ref": "WO-1075",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1075 Upkeep: RTU-3 rooftop unit, 15 ton",
+      "detail": "Preventive · Dec 29, 2026 · Demo HVAC Technician",
+      "status": "Dispatched"
+     },
+     {
+      "id": "WO-1040",
+      "open": {
+       "ref": "WO-1040",
+       "screen": "Work orders"
+      },
+      "tone": "warn",
+      "title": "WO-1040 Room too warm",
+      "value": "$22",
+      "detail": "Corrective · Dec 25, 2026 · Demo HVAC Technician",
+      "status": "In progress"
+     }
+    ],
+    "empty": "No work order yet.",
+    "title": "Work done and open"
+   },
+   {
+    "rows": [
+     {
+      "id": 2026,
+      "title": "2026",
+      "value": "$22",
+      "detail": "2 jobs"
+     }
+    ],
+    "title": "Cost by year",
+    "footer": "Labor at the trade's rate, parts, and vendor invoices Finance approved."
+   },
+   {
+    "rows": [
+     {
+      "id": "f1",
+      "title": "Asset tag",
+      "value": "RTU-3"
+     },
+     {
+      "id": "f2",
+      "title": "Kind of work",
+      "value": "HVAC"
+     },
+     {
+      "id": "f4",
+      "title": "Acquired",
+      "value": "Oct 12, 2018"
+     },
+     {
+      "id": "f6",
+      "title": "Cost",
+      "value": "$38,500"
+     },
+     {
+      "id": "f7",
+      "title": "Replacement cost",
+      "value": "$45,000"
+     },
+     {
+      "id": "f8",
+      "title": "Expected life",
+      "value": "20 years"
+     },
+     {
+      "id": "f9",
+      "title": "Where it came from",
+      "value": "Demo"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "About it"
+   }
+  ]
+ },
+ "technology/Loaners#": {
+  "ref": "IT-1003",
+  "back": {
+   "label": "Loaners",
+   "screen": "Loaners"
+  },
+  "note": null,
+  "intro": "Chromebook screen cracked",
+  "stack": "technology",
+  "title": "Loaner for IT-1003",
+  "screen": "Loaners",
+  "actions": [],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "6c25bbe6-fcfe-4871-9a3f-d55e2e438908",
+      "tone": "warn",
+      "title": "CB-RBE-0512 is out to Ms. Alvarez, Grade 4, due back Jan 3, 2027.",
+      "detail": "Handed out Dec 27, 2026 · by Demo Field Technician",
+      "status": "Out",
+      "actions": [
+       {
+        "id": "back",
+        "args": {
+         "p_id": "6c25bbe6-fcfe-4871-9a3f-d55e2e438908"
+        },
+        "call": "take_back_loaner",
+        "done": "Off the list.",
+        "label": "It is back",
+        "fields": [
+         {
+          "arg": "p_condition",
+          "kind": "choice",
+          "name": "p_condition",
+          "label": "Condition",
+          "value": "Good",
+          "options": [
+           {
+            "label": "Good",
+            "value": "Good"
+           },
+           {
+            "label": "Worn",
+            "value": "Worn"
+           },
+           {
+            "label": "Damaged",
+            "value": "Damaged"
+           },
+           {
+            "label": "Lost",
+            "value": "Lost"
+           }
+          ],
+          "required": true
+         }
+        ],
+        "submit": "Save"
+       }
+      ]
+     }
+    ],
+    "empty": "No loaner has gone out on this ticket.",
+    "title": "On this ticket"
+   }
+  ]
+ },
+ "work_orders/Give out work#": {
+  "ref": "WO-1040",
+  "back": {
+   "label": "Give out work",
+   "screen": "Give out work"
+  },
+  "note": null,
+  "intro": "Room too warm",
+  "stack": "work_orders",
+  "title": "WO-1040",
+  "screen": "Give out work",
+  "actions": [
+   {
+    "id": "lead",
+    "args": {
+     "p_id": "WO-1040"
+    },
+    "call": "update_work_order",
+    "done": "Saved.",
+    "label": "Change who leads it",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_assign_to",
+      "kind": "choice",
+      "name": "p_assign_to",
+      "label": "Who leads it",
+      "value": "d0000000-0000-0000-0000-000000000009",
+      "options": [
+       {
+        "label": "Demo Custodial Supervisor",
+        "value": "dc000000-0000-0000-0000-000000000001"
+       },
+       {
+        "label": "Demo HVAC Technician",
+        "value": "d0000000-0000-0000-0000-000000000009"
+       },
+       {
+        "label": "Demo Maintenance Director",
+        "value": "d0000000-0000-0000-0000-000000000006"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Save"
+   },
+   {
+    "id": "crew",
+    "args": {
+     "p_id": "WO-1040",
+     "p_on": true
+    },
+    "call": "set_work_order_crew",
+    "done": "Added. It is on their list.",
+    "label": "Add somebody to it",
+    "fields": [
+     {
+      "arg": "p_person",
+      "kind": "choice",
+      "name": "p_person",
+      "label": "Who",
+      "options": [
+       {
+        "label": "Demo Maintenance Director",
+        "value": "d0000000-0000-0000-0000-000000000006"
+       },
+       {
+        "label": "Demo Custodial Supervisor",
+        "value": "dc000000-0000-0000-0000-000000000001"
+       }
+      ],
+      "required": true
+     }
+    ],
+    "submit": "Add"
+   }
+  ],
+  "allowed": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d0000000-0000-0000-0000-000000000009",
+      "title": "Demo HVAC Technician",
+      "value": "Leads it"
+     }
+    ],
+    "empty": "Nobody yet.",
+    "title": "Who is on it"
+   },
+   {
+    "rows": [],
+    "empty": "No other open request looks like this one.",
+    "title": "May be the same problem"
    }
   ]
  }

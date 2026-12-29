@@ -21,6 +21,12 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 - **The list:** `work_orders_list` answers a page at a time; `work_order_views` holds a person's saved filters.
 - `work_order_costs` is labor, parts, vendors and the total.
 
+## Calendar (0823)
+`facilities_calendar_screen` answers a week or a month: jobs with a time, open jobs on the day they are due, upkeep that is coming and inspections. The website draws a grid by technician (`app/wo-calendar.js`), the phone a list for each day. A technician opens on their own week. What is past due with no time set waits below.
+
+## Give out work (0828)
+`facilities_give_out_screen`, for Maintenance managers, on the website and the phone. Several open jobs go to one person, or change how urgent they are, in one step (`update_many_work_orders` calls `update_work_order` for each). A job has one lead (`assigned_to`) and any number of others (`work_order_crew`); `_wo_on_it(w, person)` is the one check for "is it theirs". Two requests for one problem are joined (`join_work_orders`): the other closes as `joined_into` the one that stays, its sender is told then and again when it is done, and it is not counted as a finished job. One with hours, parts, a vendor or an inspection behind it has to be the one that stays.
+
 ## Asbestos and pests (0361)
 `building_registers` answers the screen: places, plans, checks, people, treatments and notices. A due date is counted only from a rule in
 `building_rules` that was read on its official page. The rest say UNVERIFIED — LEGAL REVIEW REQUIRED. No screen says a building complies.
@@ -29,11 +35,19 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 `issue_part` records the part at stock cost and publishes `facilities.part.issued`. Procurement takes it out of stock in the same transaction. Short stock is refused. It comes from any place that holds it (0360).
 
 ## Assets and preventive maintenance
-Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each PM is due, one per asset at a time. Completing it sets the next PM.
+Assets are Core records with `asset_details`: location, cost, acquired, useful life, make, model, serial, PM interval, last and next PM, replacement cost. An asset has as many `asset_schedules` as it needs (0820): a monthly filter, a yearly coil, or work due once. The one that came with the asset is `main`; the asset's own PM columns say the earliest date and are kept in step by triggers, so the Assets sheet and `save_asset` still work.
+The sweep opens a Low-priority preventive work order `pm_lead_days` (7) before each schedule is due, one per schedule at a time. Completing it moves that schedule on.
+
+**One asset (0822).** `facilities_asset_screen` is an asset's page on the website and the phone: cost to date and by year, warranty, upkeep, inspections and every job. `change_asset` changes only what is given (a Maintenance Specialist or above), `retire_asset` ends its upkeep and inspections and takes it out of every count, and `return_asset` brings it back. Finance's own record of a tagged asset is not touched.
+
+**Steps (0820).** A schedule names a procedure or carries its own steps. Opening the job copies them to `work_order_checklists`, so a procedure changed later never changes a job already open. `set_work_order_step` marks one Done or Does not apply (the phone sends it later when there was no signal), and `put_work_order_steps` puts a procedure on any open job. A job with a step unanswered can't be closed while `wo_steps_required` is on.
+
+**Procedures (0277, 0820).** `work_procedures` holds how a job is done, safety reminders first. Managers write them on the Procedures screen of this stack, and Technology's on theirs; the Procedures and Upkeep schedules sheets load many.
 
 ## Inspections
 `inspection_templates` (from MWOS, with the rule behind each): fire extinguisher (30 days, NFPA 10), AED (30, TEC 38.017), exit and emergency lighting (30, NFPA 101), playground (7), HVAC filter (90), roof and gutters (180).
-Managers register `inspection_points` (each extinguisher, AED, playground). Staff record results; every pass/fail item must be answered. Any failure opens follow-up work (High for life safety) that traces back to the inspection. `inspections_due` shows Never inspected, Overdue, Due this week or Current.
+Those come with a new district. Managers write their own and change any on the Checklists screen (`save_inspection_checklist`, 0821), or load a sheet. A line that is reworded is a new line; the old one is kept in `past_items`, so old results still read true. The same screen adds and retires `inspection_points` (each extinguisher, AED, playground).
+Staff record results. Every item starts unanswered on the website and the phone, and an inspection can't be recorded until each has an answer (`wo_inspections_start_blank`, on; off starts each at Pass). Any failure opens follow-up work (High for life safety) that traces back to the inspection. `inspections_due` shows Never inspected, Overdue, Due this week or Current.
 
 ## Cleanliness inspections
 A second kind of inspection, beside the pass or fail checklists (0270, `docs/work-orders/2026-12-16-cleanliness-inspections.md`). A Maintenance manager or above walks a campus and gives each area one of five levels, 1 the cleanest: APPA's custodial appearance levels, which the federal school facilities guide (NCES 2003-347) applies to schools. `cleanliness_inspections` is the walk; `cleanliness_ratings` is a level per area, each kept with the target of that day.
@@ -72,15 +86,15 @@ The sweep saves a daily snapshot to `campus_health_history` for trend lines.
 | Listens for | Purpose |
 |---|---|
 | `finance.invoice.approved` | Put a vendor's invoice on the work order it was for (0360) |
-| `procurement.stock.low` | Show low stock on the technician's parts list (screen comes later) |
+| `procurement.stock.low` | Mark the part low on the Parts screen |
 | `capital.equipment.handed_over` | Take on the equipment a finished project hands over, with its warranty dates and preventive work (0471) |
 
 ## Photos on a work order (0235)
 The phone and the website show the same photos (`work_order_photos`), and whoever opened the work order, its technician or a Facilities
 manager adds one on either (`app/wo-job.js`, `app/photo-up.js`). The person who asked sees them on My requests.
 
-## Not yet ported from MWOS
-Screens (technician home, supervisor zone analytics, dispatch map, offline queue, push alerts for emergencies) come with the chief workspace in step 5. AI troubleshooting chat and asset spec lookup come with the Core assistant. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
+## Not built
+Preventive work by meter or hours, and an Android app. A dispatch map of technicians is in Technology only. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 
 ## Client and tests
-`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`.
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`. Upkeep and steps: `upkeep_steps.test.sql`. Checklists: `inspection_checklists.test.sql`. One asset: `one_asset.test.sql`. Calendar: `work_calendar.test.sql`.
