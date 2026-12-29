@@ -86,11 +86,22 @@ public struct PlanningReviewForm: Sendable, Equatable {
     public var fields: Fields
     public var implementations: [String]
     public var mayWrite: Bool
+    /// The files the review rests on (0842), each with the id that takes it off again while the review is open.
+    public var files: [ReviewFile]
     public var next: WhoIsNext?
+
+    public struct ReviewFile: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var file: RecordFile
+    }
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
         reason = json["reason"]?.string
+        files = (json["files"]?.array ?? []).compactMap { (row: JSONValue) -> ReviewFile? in
+            guard let id = row["id"]?.string, let file = RecordFile(json: row) else { return nil }
+            return ReviewFile(id: id, file: file)
+        }
         objective = json["objective"]?.string ?? ""
         window = json["window"]?.string ?? ""
         statement = json["statement"]?.string ?? ""
@@ -159,6 +170,16 @@ public struct PlanningReviewForm: Sendable, Equatable {
             ]),
         ])
     }
+
+    public static func uploadArgs(objective: String, window: String, document: UploadedDocument?, title: String) -> JSONValue {
+        var args: [String: JSONValue] = ["p_objective": .string(objective), "p_window": .string(window)]
+        if let document { args["p_doc"] = document.json }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !title.isEmpty { args["p_title"] = .string(title) }
+        return .object(args)
+    }
+
+    public static func removeArgs(_ file: ReviewFile) -> JSONValue { .object(["p_id": .string(file.id)]) }
 
     /// The objective and window a planning.review to-do is about: its key is "<objective>:<window>".
     public static func ids(fromKey key: String) -> (objective: String, window: String)? {

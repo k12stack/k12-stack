@@ -1204,6 +1204,13 @@ final class AppModel {
         await upload(document, .fp_attach_upload) { FederalRequirement.uploadArgs(requirement, document: $0, title: title) }
     }
 
+    /// A file sent from the phone for a plan review (0842). The server checks the file arrived and that this person writes the review.
+    func attachReviewFile(objective: String, window: String, title: String, document: PickedDocument) async -> UploadResult {
+        await upload(document, .pf_add_review_upload) {
+            PlanningReviewForm.uploadArgs(objective: objective, window: window, document: $0, title: title)
+        }
+    }
+
     func quoteForm(vendor: String?, amount: Decimal?) async -> QuoteForm {
         do {
             return QuoteForm(json: try await backend.call(.quote_upload_form, QuoteForm.args(vendor: vendor, amount: amount)))

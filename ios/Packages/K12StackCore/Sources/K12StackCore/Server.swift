@@ -155,6 +155,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case pf_complete_action
     case planning_review_form
     case pf_save_review
+    /// Files on a plan review (0842)
+    case pf_add_review_upload
+    case pf_remove_review_file
     case fp_review
     case federal_requirement_card
     case fp_attach_upload

@@ -68,7 +68,7 @@ begin
     values (o, 'Daily small-group reading intervention in kindergarten to grade 3, taught by trained interventionists.', spec, 'Curriculum and Instruction', d0 - 110, d0 + 170, 'Under way', 'Every six weeks, at the campus data meeting', 'Benchmark results at the start, middle and end of year', '{TEC-11.252-a-3,TEC-11.252-a-6,TEC-11.252-a-7,TEC-11.252-a-8}', 1, spec) returning id into s;
   insert into pf_funding (strategy, source, account, grant_ref, fiscal_year, planned, note, entered_by) values
     (s, 'General Fund', (select id from records where org_id = t and kind = 'account_code' and key = 'INSTR'), null, fy, 85000, 'Interventionist stipends and materials', spec),
-    (s, 'Title I, Part A', null, null, fy, 25000, 'Supplemental materials at Title I campuses', spec),
+    (s, 'Title I, Part A', null, 'TITLE-I-DEMO', fy, 25000, 'Supplemental materials at Title I campuses', spec),
     (s, 'Title II, Part A', null, null, fy, 10000, 'Interventionist training', spec);
   insert into pf_actions (strategy, title, owner, due_on, status, done_at, done_by, note, created_by) values
     (s, 'Train interventionists on the adopted reading materials', spec, d0 - 80, 'Done', now() - interval '82 days', spec, 'Two sessions, 31 staff', spec),

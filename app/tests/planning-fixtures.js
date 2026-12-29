@@ -969,6 +969,9 @@ export const PLANNING = {
   "district_goals": [],
   "board_action_on": "2026-09-13"
  },
+ "pf_plan_money": {
+  "allowed": true, "finance": true, "planned": 138000, "spent": null, "held": 0, "planned_tied": 0, "planned_untied": 138000, "as_of": "2026-12-29T18:00:00+00:00", "lines": [], "strategies": {}
+ },
  "pf_plan_more": {
   "allowed": true,
   "reviews": [

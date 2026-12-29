@@ -23,6 +23,11 @@ step, person, planned funding, measurement.
   This year's plan and its measurements are not touched.
 - **A review is filed once.** The district sets the windows; no law sets the dates. A review's actual value is the
   latest measurement on file; a person writes the rest and names the evidence. A filed review is not edited.
+  Up to ten files can go on it until it is filed (`pf_review_files`, 0842), on the website and the phone.
+- **Spent beside planned (0842).** Planning keeps no books. `pf_plan_money` asks Finance (`planning.plan_spending.asked`, at most once an
+  hour for each account or award) and Finance answers from the general ledger (`finance.plan_spending.sent`). An amount is shown as
+  spent only where the account or award is named by one strategy and by no other plan in force; the rest say why they can't be tied, and
+  nothing is split. For whoever leads the plan, Planning and Accountability, finance and the superintendent.
 - **Committees** (0220). A roster by seat, meetings recorded once, and eight checks beside Educ. Code 11.251(b) to
   (e), 11.252(e) and 11.253(g) (`_pf_committee_checks`): true is what the record shows, false is what it shows
   otherwise, null is for a person to look at. They block nothing. A non-staff member is a name and a seat.
@@ -97,12 +102,13 @@ campus rule across versions; copy-forward; review windows and reviews; overdue w
 `stacks/planning/tests/committees.test.sql`: who keeps and sees a committee; each check against its subsection; seats
 ended, not deleted; meetings recorded once; the public meeting after the rating; the staff development approval.
 
+`stacks/planning/tests/spent_and_files_demo.test.sql`: what can be tied to spending and what can't; files on a review.
 `stacks/planning/tests/plan_notices.test.sql`: who hears before and after a step's date and a review date, once, and nobody when it is off.
 
 `core/tests/grants_plans_demo.test.sql`: the award and its record, paper, the public page, the sheet, reminders, the download.
 
 ## Not built
-See the work orders and `docs/backlog.md`. In short: needs-data import and charts, templates, actual spending beside planned, state compensatory education, drafting help, retention.
+See the work orders and `docs/backlog.md`. In short: needs-data import and charts, templates, state compensatory education, drafting help, retention.
 
 ## Used by itself (0523)
 Sheets: Improvement plan, Needs behind a plan, Money planned in a plan, Results for the plan. Rows go through the plan's own functions, so a loaded
