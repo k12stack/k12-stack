@@ -6,6 +6,8 @@
 -- district uses (lms_mastery_levels), so the page can say so and the grade box offers those levels.
 -- District materials (0079): the library says who may take a material off the list and who may end a supplemental agreement early, so
 -- the screens can offer both. The functions that do it already checked.
+-- Coaching (0188): the Overview tells the teacher and the coach whether the district lets the appraiser read a coach's visits, so the
+-- screens stop promising what the district's own setting (elevate_coach_visits_to_appraiser) has changed.
 -- Functions only: no table, no column, no row, no timed job. Checks: stacks/student/tests/fees_lists.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$
 declare def text := replace(pg_get_functiondef(p_fn), E'\r', ''); n int;
@@ -101,6 +103,12 @@ do $do$ begin
       when i.owner = current_person_id() then has_capability(current_person_id(), 'learning.content.manage') else _can_approve(i, i.tier) end)$x$);
   perform pg_temp.swap('curriculum_library(text,text)', $x$'ends_on', a.ends_on, 'status', a.status,$x$,
     $x$'ends_on', a.ends_on, 'status', a.status, 'can_end', a.status in ('offered', 'active') and a.ends_on >= current_date,$x$);
+end $do$;
+
+-- ------------------------------------------------------------------ coaching
+do $do$ begin
+  perform pg_temp.swap('elevate_home()', $x$'roles', roles, 'target_days', target,$x$,
+    $x$'roles', roles, 'target_days', target, 'coach_visits_to_appraiser', coalesce(_setting('elevate_coach_visits_to_appraiser') #>> '{}', 'no') = 'yes',$x$);
 end $do$;
 
 select _hand_functions_to_app();

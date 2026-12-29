@@ -372,7 +372,7 @@ struct ElevateOverviewView: View {
                 ElCountLink(screen: "Growth plan", label: "Growth plan steps", value: "\(e.planOpen)", tone: e.planDue > 0 ? "warn" : "")
                 if e.planDue > 0 { ElSmall("\(e.planDue) due within two weeks.") }
                 LabeledContent("My coach", value: e.coaches.isEmpty ? "None" : e.coaches.joined(separator: ", "))
-                if !e.coaches.isEmpty { ElSmall("What you discuss with your coach stays between you.") }
+                if !e.coaches.isEmpty { ElSmall(o.coachWords) }
             } header: {
                 Text("Being appraised")
             }
@@ -431,7 +431,7 @@ struct ElevateOverviewView: View {
             } header: {
                 Text("Coach")
             } footer: {
-                Text("Longest since a visit first. Coaching stays between you and the teacher: you see no appraisal, rating or deadline, and the appraiser does not see your visits. Record a coaching visit under Visits.")
+                Text("Longest since a visit first. \(o.coachingWords) Record a coaching visit under Visits.")
             }
         }
         if let l = o.lead {

@@ -272,7 +272,7 @@ const pages = {
       sections.push(kpis([{ label: 'My appraisal', value: ev ? `<a href="${myEv}">${esc(ev.status)}</a>` : `<a href="${myEv}">None open</a>`, sub: ev ? `${esc(ev.framework)}, with ${esc(ev.appraiser)}` : 'No appraisal this cycle' },
           { label: 'Feedback to answer', value: link(here('visits'), (t.to_answer || []).length), sub: 'shared in the last 30 days', tone: (t.to_answer || []).length ? 'warn' : '' },
           { label: 'Growth plan', value: link(here('growth-plan'), t.plan_open), sub: t.plan_due ? `${num(t.plan_due)} due within two weeks` : 'steps in progress', tone: t.plan_due ? 'warn' : '' },
-          { label: 'My coach', value: (t.coaches || []).length ? esc(t.coaches.join(', ')) : 'None', sub: (t.coaches || []).length ? 'what you discuss stays between you' : 'the office assigns coaches' }]) +
+          { label: 'My coach', value: (t.coaches || []).length ? esc(t.coaches.join(', ')) : 'None', sub: (t.coaches || []).length ? (o.coach_visits_to_appraiser ? 'your district lets your appraiser read their visits' : 'what you discuss stays between you') : 'the office assigns coaches' }]) +
         card('What is mine to do', table(todo, [{ h: 'Next', html: x => `<a href="${x.href}"><b>${esc(x.what)}</b></a>` }, { h: 'By', v: x => x.due ? day(x.due) : '' }, { h: '', html: x => pill(x.status, STEP[x.status] || 'warn') }],
           { search: false, empty: 'Nothing is waiting on you. Your appraiser and the dates are under My appraisal.' })));
     }
@@ -294,7 +294,9 @@ const pages = {
           { h: 'Last visit', html: x => x.last_visit ? `${esc(day(x.last_visit))} <span class="small muted">(${num(x.days)} days)</span>` : pill('Not yet', 'warn') },
           { h: 'Drafts', html: x => x.drafts ? link(here('visits'), x.drafts) : '' }, { h: 'Growth plan steps', html: x => x.plan_open ? link(here('growth-plan', { p: x.employee_id }), x.plan_open) : '' },
           { h: '', html: x => `<a class="btn" href="${here('visits', { new: x.employee_id })}">Record a coaching visit</a>` }], { search: false, empty: 'No one is assigned to you for coaching today.' }) +
-        '<p class="small muted">Longest since a visit first. Coaching stays between you and the teacher: you see no appraisal, rating or deadline, and the appraiser does not see your visits.</p>'));
+        '<p class="small muted">Longest since a visit first. ' + (o.coach_visits_to_appraiser
+          ? 'Your district lets the teacher\'s appraiser and campus leader read your visits, so tell the teacher. You see no appraisal, rating or deadline.'
+          : 'Coaching stays between you and the teacher: you see no appraisal, rating or deadline, and the appraiser does not see your visits.') + '</p>'));
     }
 
     if (o.lead) { const l = o.lead, bs = l.by_status || {};

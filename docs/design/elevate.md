@@ -113,7 +113,7 @@ Sections of the directive, and where each stands.
 | 6 | Instructional alignment; priorities never criteria | Built: priorities beside dimensions; rating a priority is refused; resources filed beside priorities (0188). TEKS and materials links wait for Teaching and Learning's events |
 | 7 | Student growth | Phase 6. Student growth goals are kept apart from professional growth goals now |
 | 8 | Formative and formal kept apart | Built |
-| 9 | Observation workspace and evidence navigator | Built, without voice notes and attachments on a visit |
+| 9 | Observation workspace and evidence navigator | Built; files and voice notes on a visit in 0201 |
 | 10 | Feedback quality | Built (rules, no model) |
 | 11 | Professional growth and resources | Built (0188): growth plans, the resource library with dimensions, priorities, owner, source, roles, dates, accessibility and licence, suggestions by dimension, learning records kept apart from evidence |
 | 12 | Principal workspace | The command center serves a principal as appraiser; their own T-PESS side is phase 7 |
@@ -213,7 +213,7 @@ or plan closes. No destruction date is computed. A coaching visit outside an app
 rules for an unscheduled record apply: kept until 10 days' notice to TSLAC and a person's approval (LGC §202.001(a)(3)). The security suite checks the walls across the stack.
 
 ## Not built, and said so on the screens
-Attachments and voice notes on a visit; Alternate Domain I (lesson internalization) in the T-TESS library; the
+Alternate Domain I (lesson internalization) in the T-TESS library; the
 commissioner's counselor form (Educ. Code 21.356, not read); the T-TESS 2 rules proposed on December 4, 2026 (proposed
 only); growth results announced by Teaching and Learning (`learning.growth.measured`, documented, not built); the
 format of the 150.1008(b) submission; the TIA application itself, which is the district's with TEA; a reading of any

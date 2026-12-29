@@ -411,8 +411,24 @@ public enum ElevateScreens {
         public var lead: Lead?
         public var instruction: [CampusCount]?
         public var office: Office?
+        /// The district's setting lets the appraiser read a coach's visits (elevate_coach_visits_to_appraiser).
+        public var coachVisitsToAppraiser: Bool
+
+        /// What the teacher is told about their coach's visits.
+        public var coachWords: String {
+            coachVisitsToAppraiser ? "Your district lets your appraiser read your coach's visits."
+                : "What you discuss with your coach stays between you."
+        }
+
+        /// What the coach is told about their own visits.
+        public var coachingWords: String {
+            coachVisitsToAppraiser
+                ? "Your district lets the teacher's appraiser and campus leader read your visits, so tell the teacher. You see no appraisal, rating or deadline."
+                : "Coaching stays between you and the teacher: you see no appraisal, rating or deadline, and the appraiser does not see your visits."
+        }
 
         public init(json: JSONValue) {
+            coachVisitsToAppraiser = json["coach_visits_to_appraiser"]?.bool ?? false
             allowed = ElevateScreens.allowed(json)
             reason = ElevateScreens.filled(json["reason"]?.string)
             name = ElevateScreens.filled(json["name"]?.string)
