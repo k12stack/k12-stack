@@ -98,7 +98,7 @@ public enum GovernanceScreens {
         .adopt_attendance_map, .count_homes_into_blocks,
         // Families (0551 to 0553), and what staff do beside them. A payment here is practice: no card is asked for (0552).
         .write_to_teacher, .write_to_family, .write_to_a_family, .pause_family_thread, .start_family_payment, .finish_practice_payment,
-        .add_student_charge, .close_student_charge, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
+        .add_student_charge, .close_student_charge, .lunch_below_zero_file, .save_school_event, .cancel_school_event, .send_registration, .start_registration,
         .report_absence, .acknowledge_progress_notice, .send_family_form, .request_material_review, .invite_family,
         .change_family_access, .cancel_family_invitation, .ask_transfer, .answer_transfer, .withdraw_transfer,
         // What a teacher adds so a class works for everyone (0682)

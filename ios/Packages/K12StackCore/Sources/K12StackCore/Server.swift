@@ -1134,6 +1134,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case finish_practice_payment
     case add_student_charge
     case close_student_charge
+    case lunch_below_zero_file
     case save_school_event
     case cancel_school_event
     case send_registration

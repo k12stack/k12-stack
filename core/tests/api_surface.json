@@ -987,6 +987,7 @@
   "log_work_order_labor(p_id text, p_minutes integer, p_worked_on date, p_person uuid, p_note text, p_client_ref text)",
   "lti_begin_launch(p_link uuid)",
   "lti_begin_pick(p_class uuid, p_tool uuid)",
+  "lunch_below_zero_file()",
   "made_up_papers()",
   "made_up_rows(p_kind text)",
   "make_1095c_file(p_year integer, p_again text)",
