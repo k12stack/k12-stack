@@ -101,7 +101,7 @@ async function gradebook() {
   bind('#post', 'click', () => formDialog('Post grades for a grading period', [{ name: 'p', label: 'Grading period', type: 'select', required: true, options: list(due.periods).map(x => ({ value: x.id,
       label: x.name + (x.posted_at ? `, posted ${day(x.posted_at)}` : '') })) }], 'Post', async f => { if (!f.p) return toast('Load School year and grading periods on Import first.', 'bad');
     const r = await rpc('post_class_grades', { p_class: current, p_period: f.p }); closeDialog(); toast(`${r.posted} posted${r.ungraded ? `, ${r.ungraded} with no grade yet` : ''}.`, 'ok'); gradebook(); },
-    'Sends each student\'s current average for your student records office. You can post again if a grade changes.'));
+    'Sends each student\'s average for the work due in that period to your student records office. You can post again if a grade changes.'));
   bind('[data-asg]', 'click', (e, b) => assignmentMenu(g, as.find(a => a.id === b.dataset.asg)));
   bind('[data-g]', 'click', (e, el) => { const [aid, sid] = el.dataset.g.split('|'); gradeDialog(g, as.find(a => a.id === aid), st.find(s => s.id === sid)); });
 }

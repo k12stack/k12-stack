@@ -93,7 +93,7 @@ extension LearningScreens {
 
     public static func postAloneForm(_ classID: String, _ periods: [PostingPeriod]) -> Form {
         Form("Post grades for a grading period",
-             intro: "Sends each student's current average for your student records office. You can post again if a grade changes.",
+             intro: "Sends each student's average for the work due in that period to your student records office. You can post again if a grade changes.",
              fields: [Field("period", "Grading period", .choice(periods.map { p in
                  Option(p.id, p.postedAt.map { "\(p.name), posted \(HRScreens.day(String($0.prefix(10))))" } ?? p.name)
              }), required: true)],

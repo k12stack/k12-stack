@@ -1230,7 +1230,7 @@ public enum StudentRecordsScreens {
     public static func postForm(_ c: GradeClass, _ g: GradesScreen) -> Form? {
         guard let open = g.openID else { return nil }
         return Form(c.posted > 0 ? "Post again: \(c.name)" : "Post grades: \(c.name)",
-                    intro: "Posting copies each student's current average from your gradebook for \(g.openName ?? "the open period"). You can post again until the period closes.",
+                    intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes.",
                     submit: c.posted > 0 ? "Post again" : "Post grades",
                     steps: one(.post_class_grades, ["p_class": str(c.id), "p_period": str(open)]),
                     done: { reply in

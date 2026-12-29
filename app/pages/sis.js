@@ -360,7 +360,7 @@ async function gradesPage() {
     (r.gradebook !== false && mine.length ? card(`My classes${r.open ? ': ' + r.open.name : ''}`, table(mine, [{ h: 'Class', html: c => `<b>${esc(c.name)}</b>` }, { h: 'Students', v: c => c.students },
         { h: 'Posted', html: c => !r.open ? '<span class="muted">No period is open</span>' : c.posted ? pill(`${c.posted} posted`, 'ok') : pill('Not posted', 'warn') },
         { h: '', html: c => r.open ? `<button class="${c.posted ? 'ghost' : 'primary'} sm" data-post="${c.id}">${c.posted ? 'Post again' : 'Post grades'}</button>` : '' }], { search: false }) +
-        '<p class="small muted">Posting copies each student\'s current average from your gradebook. You can post again until the period closes.</p>') : '') +
+        '<p class="small muted">Posting copies each student\'s average for the period\'s own work from your gradebook. You can post again until the period closes.</p>') : '') +
     card('Grading periods', table(periods, [{ h: 'Period', html: p => `<b>${esc(p.name)}</b>` }, { h: 'Dates', v: p => `${day(p.starts_on)} to ${day(p.ends_on)}` }, { h: 'Grades posted', v: p => p.posted },
       { h: 'Status', html: p => pill(p.status, p.status === 'Open' ? 'warn' : p.status === 'Closed' ? 'ok' : '') },
       { h: '', html: p => !r.can_manage ? '' : p.status === 'Upcoming' ? `<button class="ghost sm" data-pstat="${p.id}|Open">Open for posting</button>`

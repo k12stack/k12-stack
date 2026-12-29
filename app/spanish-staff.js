@@ -469,7 +469,7 @@ Grading period	Período de calificación
 posted {d}	publicado el {d}
 Load School year and grading periods on Import first.	Primero carga Año escolar y períodos de calificación en Importar.
 {n} with no grade yet	{n} todavía sin calificación
-Sends each student's current average for your student records office. You can post again if a grade changes.	Envía el promedio actual de cada estudiante a tu oficina de registros. Puedes publicar otra vez si cambia una calificación.
+Sends each student's average for the work due in that period to your student records office. You can post again if a grade changes.	Envía el promedio de cada estudiante en el trabajo de ese período a tu oficina de registros. Puedes publicar otra vez si cambia una calificación.
 Left out of each average: the lowest {l}.	No cuentan en cada promedio las más bajas: {l}.
 Leave out the lowest scores	No contar las calificaciones más bajas
 How many of each student's lowest scores don't count. Work you haven't graded and excused work are never what is left out, and one score in each category always counts.	Cuántas de las calificaciones más bajas de cada estudiante no cuentan. Lo que no has calificado y lo exento nunca es lo que se deja fuera, y siempre cuenta una calificación en cada categoría.
