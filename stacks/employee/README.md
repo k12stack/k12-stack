@@ -7,7 +7,10 @@ Every campus employee's day: pay, TRS service, paydays and pay stubs, leave, abs
 - No substitute is offered or can accept a job without a cleared fingerprint check (`_sub_hold`, 0782): dated on or before the job's first day, and no older than
   `hr_clearance_valid_days` when a district sets it. A campus stops offers to one substitute with a reason, and undoes it (`sub_keep_away`). Days to confirm,
   and what a substitute has earned, leave out the school calendar's holidays and closures and any day marked as not worked.
-- Substitute jobs go first come, first served by text or email (`sub_offers`, `sub_accept`); the sweep (`sub_sweep`, every 5 minutes) moves unfilled jobs along.
+- Substitute jobs go first come, first served by email (`sub_offers`, `sub_accept`), with a notice in the app and on the phone for a sub who signs in
+  (`subs_notices_on`). The favorites have first look; then `_sub_dispatch` tells everyone else who can take the job, `subs_group_size` at a time and
+  `subs_group_minutes` apart, sooner when a whole group passes, until someone takes it (0808). The sweep (`sub_sweep_all`, every 5 minutes) sends the next
+  group and marks a job nobody took as Unfilled. A job that starts today goes to everyone at once. The text message path is there; no provider is set.
 - The Employee Stack can't read a student record. Student capabilities belong to the Student Records Stack (`0103`).
 - Rules cited in the migrations: TEC 22.003(b) (leave), TEC 22.0834 (substitute background checks), TEC 38.0041 (required training), Gov't Code 2054.5191 (cybersecurity training).
 

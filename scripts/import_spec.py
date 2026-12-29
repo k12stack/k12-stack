@@ -278,7 +278,7 @@ KINDS = [
         col("days", True, "number", "Days carried in.", "12.5"),
         col("note", True, "text", "Where the balance comes from.", "Carried from prior system, June 30")]},
     {"kind": "substitutes", "title": "Substitutes", "who": "Human Resources (Specialist+), or the Employee Stack's Director when Human Resources is off",
-     "description": "The substitute pool: who can take which jobs. Each sub signs in with this email and gets job offers by text and email.",
+     "description": "The substitute pool: who can take which jobs. Each sub signs in with this email and gets job offers by email, and by a phone notice if they turn those on.",
      "columns": [
         col("email", True, "email", "The sub signs in with it.", "pat.lee@example.org"),
         col("full_name", True, "text", "", "Pat Lee"),

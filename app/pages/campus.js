@@ -50,7 +50,7 @@ async function requestLeave(d, forPerson = null, staff = null) {
       p_needs_sub: f.sub === 'yes', p_sub_notes: f.sn || null, p_prearranged: f.pre || null, p_event_date: null },
     r => {
       const j = r.sub_job;
-      const subLine = j ? (j.status === 'Filled' ? ` ${strip(j.sub)} is booked (${j.job_no}).` : ` Sub job ${j.job_no} went out to eligible subs by text and email.`)
+      const subLine = j ? (j.status === 'Filled' ? ` ${strip(j.sub)} is booked (${j.job_no}).` : ` Sub job ${j.job_no} went out by email, and as a phone notice to subs who turned those on.`)
         : r.needs_sub ? ' The sub job goes out when it is approved.' : '';
       return (+r.unpaid_days > 0 ? `Sent. ${days(r.unpaid_days)} aren't covered by leave and would be docked ${money(r.dock_amount, true)}.` : `Sent: ${days(r.workdays)}, covered by leave.`) + subLine;
     }),
@@ -120,10 +120,10 @@ async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(
         <div class="jobmain"><b>${esc(j.title)}</b> <span class="small muted">${esc(j.job_no)} · ${esc(j.campus)}</span>
           <div>${span(j.starts, j.ends)} · ${esc(j.start_time)} to ${esc(j.end_time)}${j.portion !== 'Full day' ? ` (${esc(j.portion.toLowerCase())})` : ''} · ${esc(j.reason === 'Absence' ? `for ${strip(j.absent)}` : j.reason)}</div>
           ${j.notes ? `<div class="small muted">Notes for the sub: ${esc(j.notes)}</div>` : ''}
-          <div class="small muted">${j.status === 'Open' ? `Sent to ${j.offers} sub${j.offers === 1 ? '' : 's'} · ${j.opened} opened · ${j.declined} passed${j.stage === 'Favorites' && j.favorites_until ? ` · favorites only until ${new Date(j.favorites_until).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}` : ''}`
+          <div class="small muted">${j.status === 'Open' ? `Sent to ${j.offers} sub${j.offers === 1 ? '' : 's'} · ${j.opened} opened · ${j.declined} passed${j.stage === 'Favorites' && j.favorites_until ? ` · favorites only until ${new Date(j.favorites_until).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}` : ''}${j.next_group ? ` · next group is told ${esc(j.next_group)}` : j.all_told ? ' · everyone who can take it has it' : ''}`
             : j.status === 'Filled' ? `${strip(j.sub)} ${j.sub_phone ? '· ' + tel(j.sub_phone) : ''} · accepted by ${esc(String(j.via || '').toLowerCase() === 'office' ? 'the office' : (j.via || '').toLowerCase())} · confirmation ${esc(j.confirm_code || '')}` : ''}</div></div>
         <div class="jobside">${pill(j.status === 'Open' ? 'Open' : j.status, SUB_TONE[j.status] || '')}${j.pay ? `<div class="small muted">${money(j.pay)} a day</div>` : ''}
-          <div class="jobbtns">${j.status === 'Open' ? `<button class="primary sm" data-call="${j.id}">Call a sub</button> <button class="ghost sm" data-resend="${j.id}">Resend</button>` : ''}
+          <div class="jobbtns">${j.status === 'Open' ? `<button class="primary sm" data-call="${j.id}">Call a sub</button> <button class="ghost sm" data-resend="${j.id}">Tell more subs now</button>` : ''}
           ${j.status === 'Filled' ? `<button class="ghost sm" data-release="${j.id}">Sub can't come</button>` : ''}
           ${['Open', 'Filled'].includes(j.status) ? `<button class="ghost sm" data-cancel="${j.id}">Cancel</button>` : ''}</div></div></div>`).join('')}</div>`)).join('')
       : '<div class="empty">No sub jobs in these dates.</div>');
@@ -140,7 +140,7 @@ async function fillBoard(el, { scopeLabel = '', from = todayIso(), to = addDays(
   el.querySelectorAll('[data-cancel]').forEach(x => x.addEventListener('click', () => formDialog('Cancel the sub job', [
     { name: 'a', label: 'Why', type: 'select', options: [{ value: 'no_sub_needed', label: 'No sub needed after all (covered in house)' }, { value: 'cancel', label: 'Cancel the job' }] },
     { name: 'n', label: 'Note', required: true, full: true }],
-    'Cancel the job', async f => { try { await rpc('campus_job_action', { p_job: x.dataset.cancel, p_action: f.a, p_note: f.n }); closeDialog(); toast('Done. A booked sub was told by text and email.', 'ok'); redraw(); } catch (e) { toast(e.message, 'bad'); } })));
+    'Cancel the job', async f => { try { await rpc('campus_job_action', { p_job: x.dataset.cancel, p_action: f.a, p_note: f.n }); closeDialog(); toast('Done. A booked sub was told by email, and by a phone notice if they turned those on.', 'ok'); redraw(); } catch (e) { toast(e.message, 'bad'); } })));
   el.querySelector('#post').addEventListener('click', () => {
     const pos = list(b.positions);
     if (!pos.length) return toast(stackOn('hr') ? 'No positions with a sub type yet. HR sets the sub type on each position.' : 'No positions yet that a sub can fill. Load the Positions sheet first.', 'bad');
@@ -163,7 +163,7 @@ async function callList(jobId, job, after) {
   try { r = await rpc('campus_job_subs', { p_job: jobId }); } catch (e) { return toast(e.message, 'bad'); }
   const subs = list(r.subs), ok = subs.filter(s => !s.why_not), no = subs.filter(s => s.why_not);
   openDialog(`Call a sub: ${job?.title || ''}`, `<p>${esc(job ? `${span(job.starts, job.ends)}, ${job.start_time} to ${job.end_time} at ${job.campus}` : '')}</p>
-    <p class="small muted">Favorites first, then subs who've worked here. When someone says yes on the phone, assign them here; they get a text and email confirmation. ${r.contact ? '' : 'You can\'t see phone numbers; ask a campus administrator.'}</p>
+    <p class="small muted">Favorites first, then subs who've worked here. When someone says yes on the phone, assign them here; they get an email, and a phone notice if they turned those on. ${r.contact ? '' : 'You can\'t see phone numbers; ask a campus administrator.'}</p>
     ${table(ok, [{ h: 'Sub', html: s => `<b>${esc(strip(s.name))}</b>${s.favorite ? ' ' + pill('Favorite', 'ok') : ''}${s.certified ? ' <span class="small muted">certified</span>' : ''}<div class="small muted">${esc(list(s.kinds).join(', '))}</div>` },
       { h: 'Phone', html: s => tel(s.phone) }, { h: 'Worked here', num: true, v: s => s.worked_here || '' },
       { h: 'Offer', html: s => s.response ? pill(s.response, s.response === 'Declined' ? 'bad' : '') : s.opened ? pill('Opened', 'warn') : s.offer === 'Queued' ? '<span class="small muted" title="Goes out when the favorites window or quiet hours end">queued</span>' : s.offer ? '<span class="small muted">sent</span>' : '<span class="small muted">not sent</span>' },
@@ -227,7 +227,7 @@ const subPages = {
           <span class="dn">${+c.day.slice(8)}</span>${c.open && !list(c.booked).length ? `<span class="openn">${c.open} open</span>` : ''}
           ${list(c.booked).map(b => `<span class="booked" title="${esc(b.title)}">${esc(b.campus)}<br>${esc(b.time)}</span>`).join('')}</button>`).join('')}</div>
         <p class="small muted" id="availhelp">${subState.picked.size ? 'Tap more days, then save them as off or as days you can work.' : 'To mark days off, choose "Set my availability", tap the days, then save.'}</p></section>` +
-      card(pick ? `Open jobs on ${day(pick)}` : 'Open jobs for you', `${pick ? '<p><button class="ghost sm" id="all">Show every open job</button></p>' : ''}<div class="jobs">${shown.map(j => jobCard(j, { accept: true })).join('') || '<div class="empty">No open jobs you can take. You\'ll get a text and email the moment one comes in.</div>'}</div>`);
+      card(pick ? `Open jobs on ${day(pick)}` : 'Open jobs for you', `${pick ? '<p><button class="ghost sm" id="all">Show every open job</button></p>' : ''}<div class="jobs">${shown.map(j => jobCard(j, { accept: true })).join('') || '<div class="empty">No open jobs you can take. You\'ll get an email when one comes in, and a phone notice if you turned those on.</div>'}</div>`);
     const redraw = () => subPages['Sub jobs']();
     const shift = n => { const x = new Date(h.month + 'T12:00'); x.setMonth(x.getMonth() + n); subState.month = iso(x).slice(0, 8) + '01'; subState.day = null; redraw(); };
     bind('#prev', 'click', () => shift(-1)); bind('#next', 'click', () => shift(1)); bind('#now', 'click', () => { subState.month = null; subState.day = null; redraw(); });
@@ -272,7 +272,7 @@ const subPages = {
       card('', `<form id="pf" class="grid2">
         <label>Mobile phone<input name="phone" value="${esc(p.phone || '')}" inputmode="tel" placeholder="281-555-0142"></label>
         <label>Email<input name="email" type="email" value="${esc(p.email || '')}"></label>
-        <label class="check"><input type="checkbox" name="sms" ${p.sms_ok ? 'checked' : ''}> Text me job offers (fastest)</label>
+        <label class="check"><input type="checkbox" name="sms" ${p.sms_ok ? 'checked' : ''}> Text me job offers, when the district sends texts</label>
         <label class="check"><input type="checkbox" name="em" ${p.email_ok ? 'checked' : ''}> Email me job offers</label>
         <fieldset class="full"><legend>Days I work</legend>${DOW.map((x, i) => `<label class="check inline"><input type="checkbox" name="wd" value="${i + 1}" ${wk.includes(i + 1) ? 'checked' : ''}> ${x}</label>`).join('')}</fieldset>
         <fieldset class="full"><legend>Campuses (leave all unchecked for any campus)</legend>${camps.map(c => `<label class="check inline"><input type="checkbox" name="cp" value="${c.id}" ${mine.includes(c.id) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}</fieldset>
@@ -381,7 +381,7 @@ export default {
   async Subs(ctx) {
     // With Human Resource off, whoever sets up leave here keeps the substitute list too (0520)
     if (!stackOn('hr') && (await rpc('my_capabilities', { p_app: 'campus' }).catch(() => [])).includes('campus.desk.manage')) return hrSubstitutesPage(ctx);
-    main().innerHTML = head('Sub jobs', 'Every sub job for your campus. Jobs go out by text and email the moment they post; favorites get a head start. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.') + '<div id="sdays"></div><div id="board"></div>';
+    main().innerHTML = head('Sub jobs', 'Every sub job for your campus. Jobs go out by email, and as a phone notice to subs who turned those on: favorites first, then everyone else in groups until someone takes it. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.') + '<div id="sdays"></div><div id="board"></div>';
     await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'))]);
   },
 
@@ -449,7 +449,7 @@ export async function hrSubstitutesPage(ctx) {
   try { r = await rpc('hr_subs'); } catch (e) { main().innerHTML = head('Substitutes') + problem(e); return; }
   const subs = list(r.subs), fr = r.fill_rate || {};
   const rate = fr.jobs ? Math.round(fr.filled / fr.jobs * 100) : null;
-  main().innerHTML = head('Substitutes', 'The substitute pool and every sub job in the district. Subs sign in with their email and get offers by text and email; the first to accept gets the job. Load a whole roster from Import.',
+  main().innerHTML = head('Substitutes', 'The substitute pool and every sub job in the district. Subs sign in with their email and get offers by email, and by a phone notice if they turned those on; the first to accept gets the job. Load a whole roster from Import.',
     '<button class="primary" id="addsub">Add a substitute</button><a class="btn ghost" href="#/' + (ctx?.stack === 'campus' ? 'campus' : 'hr') + '/import">Import a roster</a>') +
     kpis([{ label: 'Active subs', value: subs.filter(s => s.status === 'Active').length }, { label: 'Fill rate, last 30 days', value: rate == null ? '—' : `${rate}%`, sub: `${fr.filled || 0} of ${fr.jobs || 0} jobs`, tone: rate == null ? '' : rate >= 90 ? 'ok' : rate >= 75 ? 'warn' : 'bad' },
       { label: 'Booked ahead', value: subs.reduce((n, s) => n + (+s.booked || 0), 0) }, { label: 'Texts on', value: subs.filter(s => s.sms_ok && s.phone).length, sub: 'of ' + subs.length }]) +
@@ -475,7 +475,7 @@ export async function hrSubstitutesPage(ctx) {
   await Promise.all([subDays(document.querySelector('#sdays')), fillBoard(document.querySelector('#board'), { scopeLabel: 'All campuses' })]);
 }
 
-// ---------------------------------------------------------------- the link in a sub's text or email (no sign-in)
+// ---------------------------------------------------------------- the link in a sub's email (no sign-in)
 export async function acceptRoute(token, { logo, themeBtn }) {
   document.body.className = 'public';
   const app = document.getElementById('app');
@@ -492,7 +492,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
     ${j.notes ? `<dt>Notes</dt><dd>${esc(j.notes)}</dd>` : ''}</dl>`;
   let body;
   if (v.mine) body = `<h1>You have this job</h1><div class="okbox">Confirmation <b>${esc(v.confirm_code)}</b>. Check in at the front office.</div>${facts}`;
-  else if (v.status === 'Filled') body = `<h1>This job was taken</h1><p>Another sub accepted it first. You'll get the next one by text and email; sign in to see every open job.</p>${facts}`;
+  else if (v.status === 'Filled') body = `<h1>This job was taken</h1><p>Another sub accepted it first. You'll get the next one by email; sign in to see every open job.</p>${facts}`;
   else if (v.status !== 'Open') body = `<h1>This job is closed</h1><p>The campus ${v.status === 'Cancelled' || v.status === 'No sub needed' ? 'no longer needs a sub' : 'closed it'}.</p>${facts}`;
   else if (v.why_not) body = `<h1>You can't take this job</h1><div class="notice">${esc(v.why_not)}</div>${facts}`;
   else body = `<h1>${esc(first(v.sub))}, want this job?</h1>${v.favorites_until ? `<p class="small">The campus's favorite subs get first look until ${new Date(v.favorites_until).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}.</p>` : ''}
@@ -502,7 +502,7 @@ export async function acceptRoute(token, { logo, themeBtn }) {
     ${v.texts_on ? '<p class="small"><button class="linkbtn" id="stop">Stop job texts</button></p>' : ''}`);
   const respond = async action => {
     try { const r = await rpc('sub_offer_respond', { p_token: token, p_action: action });
-      if (action === 'accept') { app.querySelector('h1').textContent = 'It\'s yours'; app.querySelector('.accbtns').outerHTML = `<div class="okbox">Confirmation <b>${esc(r.confirm_code)}</b>. We sent it to you by text and email. Check in at the front office.</div>`; }
+      if (action === 'accept') { app.querySelector('h1').textContent = 'It\'s yours'; app.querySelector('.accbtns').outerHTML = `<div class="okbox">Confirmation <b>${esc(r.confirm_code)}</b>. We sent it to you by email. Check in at the front office.</div>`; }
       else toast(r.note || 'Done', 'ok');
       if (action === 'decline') app.querySelector('.accbtns')?.remove();
       if (action === 'stop_texts') app.querySelector('#stop')?.remove();
