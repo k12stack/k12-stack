@@ -214,14 +214,14 @@ create or replace function _gc_compose_action() returns jsonb language sql stabl
     _gc_f('body', 'What it says', 'long', true, null, '{"arg": "p_body"}'),
     _comm_to_field('For one student''s family, open Compose and find the student.')),
     '{"title": "New message", "submit": "Save the draft", "style": "primary", "done": "Draft saved. Send it from Messages.",
-      "intro": "Messages go by email, in the app, and to a phone or browser where the person turned notices on. Texts: Pause and confirm (the texting rules, C-01, are not supplied). Saving keeps it as a draft: nothing is sent until you send it from Messages."}'::jsonb)
+      "intro": "Messages go by email, in the app, and to a phone or browser where the person turned notices on. Texts: Pause and confirm (the law on school texts has not been checked yet). Saving keeps it as a draft: nothing is sent until you send it from Messages."}'::jsonb)
 $$;
 
 drop function _gc_c_compose();
 create function _gc_c_compose(p_q text default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare names boolean := coalesce(cardinality(student_campus_scope(current_person_id())), 0) > 0;
 begin
-  return jsonb_build_object('title', 'Compose', 'intro', 'Write the message, pick who it goes to, then send it from Messages.',
+  return jsonb_build_object('title', 'Compose', 'intro', 'Write the message, pick who it goes to, then send it from Messages.' || _gc_families_say(),
     'actions', jsonb_build_array(_gc_compose_action()),
     'search', jsonb_build_object('prompt', case when names then 'Find a student by name or number' else 'Find a student by student number' end, 'q', nullif(trim(coalesce(p_q, '')), '')),
     'sections', jsonb_build_array(
@@ -232,7 +232,7 @@ begin
         from jsonb_array_elements(_comm_students(p_q)) s), case when coalesce(trim(p_q), '') = '' then 'Search above to write to one student''s family.' else 'No enrolled student you may write about fits that.' end),
       _gc_sec('Where the people come from', (select jsonb_agg(_gc_row(jsonb_build_object('id', k ->> 'value', 'title', k ->> 'label',
         'status', case when k ->> 'value' like 'staff%' then 'Core (staff)' when k ->> 'value' = 'guardians_class' then 'Teaching and Learning, then Student Records' else 'Student Records' end)) order by n)
-      from jsonb_array_elements(_gc_kinds()) with ordinality y(k, n)))));
+      from jsonb_array_elements(_gc_kinds_here()) with ordinality y(k, n)))));
 end $$;
 revoke all on function _gc_c_compose(text) from public, anon, authenticated;
 select pg_temp.swap('communications_app_screen(text, text, text)', 'when ''Compose'' then _gc_c_compose()', 'when ''Compose'' then _gc_c_compose(p_q)');
