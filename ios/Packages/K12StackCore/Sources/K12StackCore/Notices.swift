@@ -97,7 +97,7 @@ public struct Notices: Sendable, Equatable {
     public static func place(for link: String?, in areas: [AppArea]) -> Place? {
         guard let link, !link.isEmpty else { return nil }
         let halves = link.split(separator: "?", maxSplits: 1).map(String.init)
-        let path = halves[0]
+        guard let path = halves.first else { return nil }
         let ticket = halves.count > 1 ? value("t", in: halves[1]) : nil
         switch path {
         case "#/me", "/me": return .waiting
