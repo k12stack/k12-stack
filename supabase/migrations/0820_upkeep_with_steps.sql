@@ -97,7 +97,7 @@ create function _step_lines(p text) returns text[] language sql immutable set se
   select coalesce(array_agg(left(x, 300) order by o), '{}') from (
     select nullif(btrim(regexp_replace(l, '^\s*(\d{1,2}[.)]|[-*•])\s+', '')), '') x, o from regexp_split_to_table(coalesce(p, ''), '\s*(\r?\n|\|)\s*') with ordinality r(l, o)) z where x is not null $$;
 
--- Who works this job: whoever it is assigned to, and a Maintenance manager. Work with several people (0824) adds the others here.
+-- Who works this job: whoever it is assigned to, and a Maintenance manager. Work with several people (0828) adds the others here.
 create function _wo_works(w work_orders, p uuid) returns boolean language sql stable security definer set search_path = public as $$
   select p is not null and (coalesce(w.assigned_to = p, false) or _facilities_manager(p)) $$;
 

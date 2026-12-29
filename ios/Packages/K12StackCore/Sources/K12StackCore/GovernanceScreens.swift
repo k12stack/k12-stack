@@ -146,6 +146,8 @@ public enum GovernanceScreens {
         // Inspection checklists and places (0821)
         .save_inspection_checklist, .set_inspection_checklist_use, .save_inspection_point, .set_inspection_point_use,
         // One asset: a new job on it, changing it, retiring it (0822)
+        // and the calendar: a time and a person for a job (0823)
+        .plan_work_order, .update_work_order,
         .create_work_order, .change_asset, .retire_asset, .return_asset,
     ]
 
@@ -193,7 +195,7 @@ public enum GovernanceScreens {
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
-        "work_orders": ["Assets and PM", "Procedures", "Checklists"],
+        "work_orders": ["Calendar", "Assets and PM", "Procedures", "Checklists"],
         "technology": ["Procedures"],
     ]
 

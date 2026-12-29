@@ -21,6 +21,9 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 - **The list:** `work_orders_list` answers a page at a time; `work_order_views` holds a person's saved filters.
 - `work_order_costs` is labor, parts, vendors and the total.
 
+## Calendar (0823)
+`facilities_calendar_screen` answers a week or a month: jobs with a time, open jobs on the day they are due, upkeep that is coming and inspections. The website draws a grid by technician (`app/wo-calendar.js`), the phone a list for each day. A technician opens on their own week. What is past due with no time set waits below.
+
 ## Asbestos and pests (0361)
 `building_registers` answers the screen: places, plans, checks, people, treatments and notices. A due date is counted only from a rule in
 `building_rules` that was read on its official page. The rest say UNVERIFIED — LEGAL REVIEW REQUIRED. No screen says a building complies.
@@ -91,4 +94,4 @@ manager adds one on either (`app/wo-job.js`, `app/photo-up.js`). The person who 
 Preventive work by meter or hours, and an Android app. A dispatch map of technicians is in Technology only. Campus locations (with nicknames, zone and map coordinates) are loaded as Core location records per district.
 
 ## Client and tests
-`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`. Upkeep and steps: `upkeep_steps.test.sql`. Checklists: `inspection_checklists.test.sql`. One asset: `one_asset.test.sql`.
+`stacks/facilities/index.js`. Tests: `stacks/facilities/tests/facilities.test.sql`, `operations.test.sql`, `cleanliness.test.sql`, `cleanliness_demo.test.sql` (on the demo district); the Cleanliness screen: `app/tests/facilities-cleanliness.test.mjs`; intake: `supabase/functions/wo-intake/*.test.mjs`; 0360 and 0361: `core/tests/work_orders_district_demo.test.sql`, `core/tests/asbestos_and_pests_demo.test.sql` and `app/tests/work-orders-district.test.mjs`. Upkeep and steps: `upkeep_steps.test.sql`. Checklists: `inspection_checklists.test.sql`. One asset: `one_asset.test.sql`. Calendar: `work_calendar.test.sql`.

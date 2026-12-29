@@ -31,7 +31,7 @@ export const FIVE = [
 
 // The screens used every day, first on a menu of more than eight. The rest follow under "More screens", in their own order.
 export const DAILY = {
-  work_orders: ['Overview', 'Work orders', 'Assets and PM', 'Inspections', 'Campus health', 'Parts'],
+  work_orders: ['Overview', 'Work orders', 'Calendar', 'Assets and PM', 'Inspections', 'Parts'],
   transportation: ['Overview', 'My bus', 'Trips', 'Stops and routes', 'Riders', 'Fleet'],
   technology: ['Overview', 'Tickets', 'My work', 'Equipment', 'Purchasing', 'Network'],
   hr: ['Overview', 'People', 'Positions', 'Hiring', 'Onboarding', 'Contracts'],

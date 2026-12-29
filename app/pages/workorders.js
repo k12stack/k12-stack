@@ -7,6 +7,7 @@ import { listScreen, showOnly } from '../wo-list.js';
 import { stockScreen } from '../wo-stock.js';
 import { registersScreen } from '../wo-registers.js';
 import { sharedPage } from '../shared-screen.js';
+import { calendarHtml } from '../wo-calendar.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'];
 const healthTone = h => h >= 80 ? 'ok' : h >= 65 ? 'warn' : 'bad';
@@ -141,6 +142,9 @@ const pages = {
 
   // Where the asbestos is, pest treatments, who is trained, and the notices (0361)
   async 'Asbestos and pests'() { await registersScreen(); },
+
+  // Who does what when (0823)
+  Calendar: sharedPage('work_orders', 'Calendar', { before: calendarHtml }),
 
   // How each job is done, and the steps that go on it (0820)
   Procedures: sharedPage('work_orders', 'Procedures'),

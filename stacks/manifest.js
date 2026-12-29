@@ -146,6 +146,7 @@ export default {
         "default": [
           "Overview",
           "Work orders",
+          "Calendar",
           "Assets and PM",
           "Procedures",
           "Inspections",
