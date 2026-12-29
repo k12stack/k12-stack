@@ -662,6 +662,7 @@ Agenda published.	Agenda publicada.
 No agenda yet.	Todavía no hay agenda.
 {n} closed-session left out	{n} de sesión cerrada sin incluir
 You opened it	Ya lo abriste
+Not opened yet	Aún no lo ha abierto
 The agenda has changed since	La agenda cambió después
 Packet version {n}, {n2} item[s]{x}	Paquete versión {n}, asuntos: {n2}{x}
 No packet yet.	Todavía no hay paquete.

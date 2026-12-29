@@ -52,6 +52,8 @@ enum Route: Hashable {
     case workOrders
     case workOrder(String)
     case waiting
+    /// The person's own notices (Core 0146), as the website's bell lists them.
+    case notices
     /// Something waiting on the person, by its WorkItem id.
     case toDo(String)
     /// The person's tracked mileage and this month's report.

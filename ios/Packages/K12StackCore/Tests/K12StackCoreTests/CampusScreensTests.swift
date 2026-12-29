@@ -196,7 +196,7 @@ final class CampusScreensTests: XCTestCase {
 
     func testARequestSaysWhatItCostsAndWhoCovers() {
         let covered = CampusScreens.requestSent(json(#"{"allowed": true, "workdays": 2, "unpaid_days": 0, "dock_amount": 0, "needs_sub": true, "sub_job": {"job_no": "SUB-1011", "status": "Open"}}"#))
-        XCTAssertEqual(covered.words, "Sent: 2 days, covered by leave. Sub job SUB-1011 went out to eligible subs by text and email.")
+        XCTAssertEqual(covered.words, "Sent: 2 days, covered by leave. Sub job SUB-1011 went out by email, and as a phone notice to subs who turned those on.")
         let booked = CampusScreens.requestSent(json(#"{"allowed": true, "workdays": 1, "unpaid_days": 0, "needs_sub": true, "sub_job": {"job_no": "SUB-1012", "status": "Filled", "sub": "Pat Okafor (synthetic)"}}"#))
         XCTAssertEqual(booked.words, "Sent: 1 day, covered by leave. Pat Okafor is booked (SUB-1012).")
         let docked = CampusScreens.requestSent(json(#"{"allowed": true, "workdays": 3, "unpaid_days": 2, "dock_amount": 686.64, "needs_sub": true}"#))
@@ -380,12 +380,16 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(b.unfilledCount, 1)
         XCTAssertEqual(b.byDay.map(\.day), ["2026-12-18", "2026-12-21", "2026-12-22"])
         XCTAssertEqual(b.nextWords(today: "2026-12-21"),
-                       "Today: 1 of 1 sub jobs filled. 1 sub job is still open. Subs get it by text and email; call down the list if it's close to the day.")
+                       "Today: 1 of 1 sub jobs filled. 1 sub job is still open. Subs get it by email and phone notice; call down the list if it's close to the day.")
         let open = b.jobs[0]
         XCTAssertEqual(open.forWords, "For Rosa Mendez")
         XCTAssertEqual(open.whenWords, "Dec 22, 2026 · 7:30 AM to 3:30 PM")
         XCTAssertEqual(open.progressWords, "Sent to 2 subs · 0 opened · 0 passed")
         XCTAssertEqual(open.payWords, "$100.00 a day")
+        let waiting = CampusScreens.SubJob(json: json(#"{"id": "j9", "status": "Open", "offers": 12, "stage": "Everyone", "next_group": "9:15 AM", "all_told": false}"#))
+        XCTAssertEqual(waiting?.progressWords, "Sent to 12 subs · 0 opened · 0 passed · next group is told 9:15 AM")
+        let told = CampusScreens.SubJob(json: json(#"{"id": "j9", "status": "Open", "offers": 14, "stage": "Everyone", "next_group": null, "all_told": true}"#))
+        XCTAssertEqual(told?.progressWords, "Sent to 14 subs · 0 opened · 0 passed · everyone who can take it has it")
         XCTAssertEqual(b.jobs[1].progressWords, "Pat Okafor has it, accepted by the office · confirmation K7Q2")
         XCTAssertEqual(b.jobs[2].whenWords, "Dec 18, 2026 · 7:30 AM to 11:30 AM (morning)")
         XCTAssertEqual(b.jobs[2].forWords, "Vacancy")

@@ -271,6 +271,8 @@ const MAY_CALL = [
   'student_schedule', 'suggest_schedule', 'place_student',
   // Courses for staff (0409)
   'staff_courses_overview', 'staff_course_edit', 'save_staff_course', 'set_staff_course_status', 'staff_course_people', 'my_staff_courses', 'staff_course', 'start_staff_course', 'do_course_step',
+  // The person's own notices, marking one read, and how they want each kind (0146)
+  'my_notifications', 'mark_notification_read', 'save_notification_prefs',
   // Batch 6 screens: Technology (0298). Marking an order placed and a collector's setup code stay on the website.
   'technology_app_overview', 'technology_app_supplies', 'technology_app_replacement', 'technology_app_plan_lines', 'technology_app_purchasing', 'technology_app_team',
   'technology_app_automations', 'equipment_search', 'save_device', 'it_device', 'change_device', 'it_find_devices', 'it_tickets_page', 'request_restock', 'adjust_it_stock', 'create_replacement_plan',

@@ -79,7 +79,9 @@ Published: `planning.plan.submitted`, `planning.plan.returned`, `planning.plan.a
 `planning.plan.revision_started`, `planning.strategy.assigned`, `planning.action.assigned`,
 `planning.objective.measured`, `planning.review.filed`, `planning.committee.met`, `planning.plan.published`,
 `planning.plan.unpublished`, `federal_programs.grant.saved`. It listens to `finance.grant.saved`.
-Notices: `planning.assigned`, `planning.plan_decided`, `federal_programs.due`. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
+Notices: `planning.assigned`, `planning.plan_decided`, `federal_programs.due`, and since 0810 `planning.step_due` (an action step's owner, once before the date and once after)
+and `planning.review_due` (whoever leads the plan, with how many objectives still have no review). `_daily_planning_notices` sends them; `pf_reminders` keeps what was said.
+`planning_notices_on` turns both off and `planning_remind_days` says how early. The App: to-dos `planning.action`, `planning.approve`, `planning.review`.
 Import kinds: `planning_priorities`, `planning_review_windows`, `planning_plans`.
 
 ## Settings
@@ -95,11 +97,12 @@ campus rule across versions; copy-forward; review windows and reviews; overdue w
 `stacks/planning/tests/committees.test.sql`: who keeps and sees a committee; each check against its subsection; seats
 ended, not deleted; meetings recorded once; the public meeting after the rating; the staff development approval.
 
+`stacks/planning/tests/plan_notices.test.sql`: who hears before and after a step's date and a review date, once, and nobody when it is off.
+
 `core/tests/grants_plans_demo.test.sql`: the award and its record, paper, the public page, the sheet, reminders, the download.
 
 ## Not built
-See the work orders and `docs/backlog.md`. In short: needs-data import and charts, templates, reminders for reviews and
-action steps, actual spending beside planned, state compensatory education, drafting help, retention.
+See the work orders and `docs/backlog.md`. In short: needs-data import and charts, templates, actual spending beside planned, state compensatory education, drafting help, retention.
 
 ## Used by itself (0523)
 Sheets: Improvement plan, Needs behind a plan, Money planned in a plan, Results for the plan. Rows go through the plan's own functions, so a loaded

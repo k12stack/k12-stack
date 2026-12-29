@@ -13921,6 +13921,106 @@
           }
         }
       }
+    },
+    "My notices": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis avisos"
+          }
+        }
+      }
+    },
+    "Nothing yet. When something needs you, it shows here.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nada. Cuando algo necesite de usted, aparecerá aquí."
+          }
+        }
+      }
+    },
+    "Mark all read": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar todo como leído"
+          }
+        }
+      }
+    },
+    "New": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo"
+          }
+        }
+      }
+    },
+    "Choose what you hear about": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir de qué se le avisa"
+          }
+        }
+      }
+    },
+    "What you hear about": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De qué se le avisa"
+          }
+        }
+      }
+    },
+    "In the app": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la aplicación"
+          }
+        }
+      }
+    },
+    "Always in the app.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre en la aplicación."
+          }
+        }
+      }
+    },
+    "Find a kind of notice": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un tipo de aviso"
+          }
+        }
+      }
+    },
+    "In the app and by email, for each kind of notice. Texts and quiet hours are set on the website.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la aplicación y por correo, para cada tipo de aviso. Los mensajes de texto y las horas de silencio se eligen en el sitio web."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -89,6 +89,9 @@ struct HomeView: View {
                         Label("Settings", systemImage: "gearshape")
                     }
                 }
+                if model.me != nil {
+                    ToolbarItem(placement: .topBarLeading) { MyNoticesBell() }
+                }
                 if !model.entries.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Clear") { model.clearConversation() }
@@ -118,6 +121,7 @@ struct HomeView: View {
                 case .workOrders: WorkOrdersView()
                 case let .workOrder(id): WorkOrderView(id: id)
                 case .waiting: WaitingView()
+                case .notices: MyNoticesView()
                 case let .toDo(id): ToDoView(itemID: id)
                 case .mileage: MileageView()
                 case let .mileageDay(day): MileageDayView(day: day)

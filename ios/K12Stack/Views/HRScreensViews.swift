@@ -868,7 +868,7 @@ struct HRSubstitutesView: View {
             let s = HRScreens.SubsScreen(json: try await hrRead(.hr_subs))
             return s.allowed ? s : nil
         }) { s, ask in
-            HRIntro(text: "The substitute pool. Subs sign in with their email and get offers by text and email; the first to accept gets the job.")
+            HRIntro(text: "The substitute pool. Subs sign in with their email and get offers by email, and by a phone notice if they turned those on; the first to accept gets the job.")
             Section {
                 LabeledContent("Active subs", value: "\(s.active)")
                 LabeledContent("Fill rate, last 30 days", value: s.fillRate.map { "\($0)%" } ?? "No jobs yet")

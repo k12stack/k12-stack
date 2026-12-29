@@ -240,7 +240,7 @@ async function trustee(d, packet) {
   const m = h.member, meetings = h.meetings || [], qs = h.questions || [], tr = h.training || [], closed = h.closed_papers || [];
   shell(d, `<section class="hero">${top}<p>${esc(m.name)}${m.office ? `, ${esc(m.office)}` : ''}.</p></section>` +
     `<section class="card"><h2>Upcoming meetings</h2>${meetings.length ? meetings.map(x => `<div class="govitem"><div><b>${esc(day(x.date))}</b>, ${esc(x.kind)} meeting <span class="small">${[clock(x.time), x.place].filter(Boolean).map(esc).join(' · ')}</span></div>
-        <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : ''}${x.packet.agenda_changed ? ' ' + pill('The agenda has changed since', 'warn') : ''}` : 'No packet yet.'}</div>
+        <div class="small">${x.agenda_published ? 'Agenda published.' : 'No agenda yet.'} ${x.packet ? `Packet version ${esc(x.packet.version)}, ${x.packet.items} item${x.packet.items === 1 ? '' : 's'}${x.packet.closed_left_out ? `, ${x.packet.closed_left_out} closed-session left out` : ''}. ${x.packet.opened ? pill('You opened it', 'ok') : pill('Not opened yet', 'warn')}${x.packet.agenda_changed ? ' ' + pill('The agenda has changed since', 'warn') : ''}` : 'No packet yet.'}</div>
         <div>${x.packet ? `<a class="primary" href="#/d/${esc(slug)}/trustee/packet/${esc(x.packet.id)}">Open the packet</a> ` : ''}
           <details><summary>Ask staff a question</summary><form class="ask" data-m="${esc(x.id)}"><label>About<select name="item"><option value="">The meeting in general</option>${(x.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.title)}</option>`).join('')}</select></label>
           <label>Your question<textarea name="q" rows="3" maxlength="2000" required></textarea></label><button class="primary" type="submit">Send to Board Services</button></form></details></div></div>`).join('')
@@ -252,6 +252,8 @@ async function trustee(d, packet) {
       : '<p>No training is being tracked for you yet.</p>'}<p class="small">Board Services records each completion. Ask them if something here is wrong.</p></section>`, s);
 
   if (closed.length) wirePapers('trustee_closed_paper', slug);
+  // A notice in this browser when a packet is ready, replaced or withdrawn (0811)
+  import('./class-push.js').then(c => c.deviceRow([...document.querySelectorAll('.card')].at(-1), `trustee:${slug}`, !s || d.sample)).catch(() => {});
   document.querySelectorAll('form.ask').forEach(f => f.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = f.querySelector('button'); btn.disabled = true;

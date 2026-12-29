@@ -1752,7 +1752,7 @@ struct CampusSubsView: View {
         List {
             GlassRows {
                 Section {
-                    Text("Every sub job for your campus. Jobs go out by text and email the moment they post; favorites get a head start. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.")
+                    Text("Every sub job for your campus. Jobs go out by email, and as a phone notice to subs who turned those on: favorites first, then everyone else in groups until someone takes it. If a job is still open close to the day, call down the list: eligible subs, with phone numbers, favorites first.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     DatePicker("From", selection: $from, displayedComponents: .date)
@@ -1911,7 +1911,7 @@ struct CampusJobView: View {
                         Button("Send it to more subs") { confirming = "resend" }
                             .disabled(working)
                     } footer: {
-                        Text("Favorites first, then subs who've worked here. When someone says yes on the phone, assign them; they get a text and email confirmation.")
+                        Text("Favorites first, then subs who've worked here. When someone says yes on the phone, assign them; they get an email, and a phone notice if they turned those on.")
                     }
                 }
                 if job.status == "Filled" {
@@ -1933,7 +1933,7 @@ struct CampusJobView: View {
                         Button("Cancel the sub job", role: .destructive) { confirming = cancelAction }
                             .disabled(working || cancelNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } footer: {
-                        Text("A booked sub is told by text and email.")
+                        Text("A booked sub is told by email, and by a phone notice if they turned those on.")
                     }
                 }
             }
@@ -1958,7 +1958,7 @@ struct CampusJobView: View {
 
     private var confirmWords: String {
         switch confirming {
-        case "resend": return "Send \(job.jobNo) to every eligible sub who doesn't have it yet?"
+        case "resend": return "Send \(job.jobNo) to the next group of subs now?"
         case "release": return "Reopen \(job.jobNo) because \(job.sub ?? "the sub") can't come?"
         default: return "Cancel \(job.jobNo)? A booked sub is told."
         }
@@ -2004,7 +2004,7 @@ struct CampusCallListView: View {
             GlassRows {
                 Section {
                     Text("\(job.whenWords) at \(job.campus)")
-                    Text("When someone says yes on the phone, assign them here; they get a text and email confirmation.")
+                    Text("When someone says yes on the phone, assign them here; they get an email, and a phone notice if they turned those on.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -2096,7 +2096,7 @@ struct CampusCallListView: View {
             }
             Button("Not yet", role: .cancel) {}
         } message: { sub in
-            Text("\(sub.name) gets a text and email confirmation.")
+            Text("\(sub.name) gets an email, and a phone notice if they turned those on.")
         }
         .alert("Don't offer jobs here?", isPresented: stoppingShown, presenting: stopping) { sub in
             TextField("Why", text: $why)
@@ -2869,7 +2869,7 @@ struct CampusSubJobsView: View {
             }
             let shown = h.jobs(on: picked)
             if shown.isEmpty {
-                Text("No open jobs you can take. You'll get a text and email the moment one comes in.").foregroundStyle(.secondary)
+                Text("No open jobs you can take. You'll get an email when one comes in.").foregroundStyle(.secondary)
             }
             ForEach(shown) { job in
                 VStack(alignment: .leading, spacing: 4) {
@@ -3180,7 +3180,7 @@ struct CampusMyProfileView: View {
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Toggle("Text me job offers (fastest)", isOn: smsBinding)
+                    Toggle("Text me job offers, when the district sends texts", isOn: smsBinding)
                     Toggle("Email me job offers", isOn: emailOKBinding)
                 } header: {
                     Text("How to reach me")

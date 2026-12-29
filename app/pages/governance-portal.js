@@ -11,6 +11,7 @@ const SAMPLE = pill('Sample data', 'warn');
 const qp = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const here = (view, params) => { const s = new URLSearchParams(params).toString(); return `#/governance/${view}${s ? '?' + s : ''}`; };
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+const told = r => r?.told ? ` ${plural(r.told, 'trustee was', 'trustees were')} told.` : '';
 const noRole = title => { noAccess(title, belongsTo('Board Services')); };
 const short = h => (h || '').slice(0, 12);
 const STATE = { Draft: '', Published: 'ok', Superseded: '', Withdrawn: 'bad' };
@@ -75,11 +76,11 @@ const pages = {
         r => `Built version ${r.version} with ${plural(r.items, 'item', 'items')}. ${r.closed_left_out ? plural(r.closed_left_out, 'closed item was', 'closed items were') + ' left out. ' : ''}It is a draft until a person publishes it.`),
       'The packet is built from the agenda a person published, and only from its open items.'));
     bind('[data-pub]', 'click', (e, b) => formDialog('Publish this packet', [], 'Publish',
-      () => act('publish_board_packet', { p_packet: b.dataset.pub }, 'Published. Trustees who are signed in can open it. An earlier version is marked superseded.'),
-      'Publishing makes it visible to every trustee with a sign-in. A person does this, not the system.'));
+      () => act('publish_board_packet', { p_packet: b.dataset.pub }, r => `Published. Trustees who are signed in can open it.${told(r)} An earlier version is marked superseded.`),
+      'Publishing makes it visible to every trustee with a sign-in, and each one is told unless the district turned that off. A person does this, not the system.'));
     bind('[data-wd]', 'click', (e, b) => formDialog('Withdraw this packet', [
       { name: 'why', label: 'Why it is withdrawn', type: 'textarea', required: true, full: true, help: 'The reason is kept.' }], 'Withdraw',
-      v => act('withdraw_board_packet', { p_packet: b.dataset.wd, p_reason: v.why }, 'Withdrawn. Trustees can no longer open it.')));
+      v => act('withdraw_board_packet', { p_packet: b.dataset.wd, p_reason: v.why }, r => `Withdrawn. Trustees can no longer open it.${told(r)}`)));
   },
 
   // ---------------------------------------------------------------- trustee questions

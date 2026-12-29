@@ -766,7 +766,7 @@ public enum CampusScreens {
             if job["status"]?.string == "Filled" {
                 words += " \(plain(job["sub"]?.string)) is booked (\(no))."
             } else {
-                words += " Sub job \(no) went out to eligible subs by text and email."
+                words += " Sub job \(no) went out by email, and as a phone notice to subs who turned those on."
             }
         } else if json["needs_sub"]?.bool == true {
             words += " The sub job goes out when it is approved."
@@ -1220,6 +1220,9 @@ public enum CampusScreens {
         public var opened: Int
         public var declined: Int
         public var stage: String?
+        /// When the next group of subs is told, in words, and whether everyone who can take it has been told (0808).
+        public var nextGroup: String?
+        public var allTold: Bool
         public var sub: String?
         public var subPhone: String?
         public var via: String?
@@ -1247,6 +1250,8 @@ public enum CampusScreens {
             opened = CampusScreens.int(json["opened"])
             declined = CampusScreens.int(json["declined"])
             stage = CampusScreens.filled(json["stage"]?.string)
+            nextGroup = CampusScreens.filled(json["next_group"]?.string)
+            allTold = json["all_told"]?.bool ?? false
             sub = CampusScreens.filled(CampusScreens.plain(json["sub"]?.string))
             subPhone = CampusScreens.filled(json["sub_phone"]?.string)
             via = CampusScreens.filled(json["via"]?.string)
@@ -1280,6 +1285,11 @@ public enum CampusScreens {
             case "Open":
                 var words = "Sent to \(offers) sub\(offers == 1 ? "" : "s") · \(opened) opened · \(declined) passed"
                 if stage == "Favorites" { words += " · favorites first" }
+                if let nextGroup {
+                    words += " · next group is told \(nextGroup)"
+                } else if allTold {
+                    words += " · everyone who can take it has it"
+                }
                 return words
             case "Filled":
                 let how = (via ?? "").lowercased() == "office" ? "the office" : (via ?? "the app").lowercased()
@@ -1362,7 +1372,7 @@ public enum CampusScreens {
                 words.append("Today: \(filled) of \(now.count) sub jobs filled.")
             }
             words.append(openCount == 0 ? "No sub job is open." : (openCount == 1 ? "1 sub job is still open." : "\(openCount) sub jobs are still open."))
-            if openCount > 0 { words.append("Subs get it by text and email; call down the list if it's close to the day.") }
+            if openCount > 0 { words.append("Subs get it by email and phone notice; call down the list if it's close to the day.") }
             return words.joined(separator: " ")
         }
     }
@@ -1384,7 +1394,7 @@ public enum CampusScreens {
         case "release":
             return outcome(json, "Reopened and sent to \(offered) sub\(offered == 1 ? "" : "s").")
         default:
-            return outcome(json, "Done. A booked sub was told by text and email.")
+            return outcome(json, "Done. A booked sub was told by email, and by a phone notice if they turned those on.")
         }
     }
 
@@ -1500,7 +1510,7 @@ public enum CampusScreens {
         public func readBack(positionWords: String?, calendar: Calendar = .current) -> String {
             let first = CampusScreens.isoDay(starts, calendar: calendar)
             let last = ends.map { CampusScreens.isoDay($0, calendar: calendar) }
-            return "Post a sub job for \(positionWords ?? "the position") on \(CampusScreens.span(first, last))? It goes out to every eligible sub by text and email right away."
+            return "Post a sub job for \(positionWords ?? "the position") on \(CampusScreens.span(first, last))? It goes out by email, and as a phone notice to subs who turned those on: favorites first, then everyone else in groups."
         }
     }
 
@@ -1842,7 +1852,7 @@ public enum CampusScreens {
                 words.append("Nothing is booked.")
             }
             if let hold { return words.joined(separator: " ") + " No jobs can come to you yet. " + hold }
-            words.append(openJobs.isEmpty ? "No open job fits you right now; a text and email come the moment one does."
+            words.append(openJobs.isEmpty ? "No open job fits you right now; an email comes when one does."
                                           : (openJobs.count == 1 ? "1 open job fits you. The first sub to accept gets it."
                                                                  : "\(openJobs.count) open jobs fit you. The first sub to accept gets each one."))
             return words.joined(separator: " ")
