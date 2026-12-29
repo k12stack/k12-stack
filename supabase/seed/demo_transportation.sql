@@ -391,7 +391,7 @@ begin
 
   select a.rider into rid from tr_assignments a where a.run = pm and a.ends_on is null order by a.rider limit 1;
   select student into st from tr_riders where id = rid;
-  select max(g::date) into day_ from generate_series(d0 - 10, d0 - 1, interval '1 day') g where is_school_day(g::date, rbe);
+  select max(g::date) into day_ from generate_series(d0 - 45, d0 - 1, interval '1 day') g where is_school_day(g::date, rbe);
   if st is not null and day_ is not null then
     insert into tr_incidents (occurred_at, run, vehicle, campus, kind, what_enc, location, status, reported_by, reported_at, sample)
       values ((day_ + time '15:40') at time zone z, pm, v101, rbe, 'Student behavior', sis_encrypt('Demo narrative: stood up while the bus was moving and would not sit after two reminders.'),
