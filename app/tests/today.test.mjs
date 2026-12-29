@@ -27,3 +27,12 @@ test('every time is the district\'s, wherever the reader is (live audit, Dec 24:
   assert.match(nowBox(), /^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
   zone.tz = 'America/Denver'; assert.equal(districtTime('2027-01-11', '18:00'), '2027-01-12T01:00:00.000Z'); zone.tz = 'America/Chicago';
 });
+
+test('a range covers every district day it touches, from the day asked for on', async () => {
+  const { daysOf } = await import('../today.js');
+  // Dec 24 through Jan 4 in Central time, already running on Dec 30 (0783: a running blackout left the calendar)
+  assert.deepEqual(daysOf('2026-12-24T06:00:00Z', '2027-01-05T06:00:00Z', '2027-01-02'), ['2027-01-02', '2027-01-03', '2027-01-04']);
+  assert.equal(daysOf('2026-12-24T06:00:00Z', '2027-01-05T06:00:00Z').length, 12);
+  assert.deepEqual(daysOf('2026-03-07T06:00:00Z', '2026-03-10T05:00:00Z'), ['2026-03-07', '2026-03-08', '2026-03-09'], 'the clock change does not drop a day');
+  assert.deepEqual(daysOf('2026-12-01T06:00:00Z', '2026-12-02T06:00:00Z', '2026-12-05'), []);
+});

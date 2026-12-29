@@ -12,6 +12,14 @@ export function districtTime(d, t = '00:00') {
 }
 /** What a date and time box holds ('2027-01-11T18:00'), as the moment it is in the district; anything else as the time it is. */
 export const districtIso = v => { const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d(?::\d\d)?)$/.exec(v); return m ? districtTime(m[1], m[2]) : new Date(v).toISOString(); };
+// Every district day a time range covers, from the first day asked for on; a year at most. The end itself is not in it.
+export function daysOf(starts, ends, from) {
+  if (!starts || !ends) return [];
+  const on = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: zone.tz }), last = on(new Date(ends).getTime() - 1000), out = [];
+  let d = on(new Date(starts).getTime()); if (from && d < from) d = from;
+  while (d <= last && out.length < 366) { out.push(d); const n = new Date(d + 'T12:00Z'); n.setUTCDate(n.getUTCDate() + 1); d = n.toISOString().slice(0, 10); }
+  return out;
+}
 /** Now in the district, for a date and time box. */
 export const nowBox = () => { const p = new Date().toLocaleString('sv-SE', { timeZone: zone.tz }); return p.slice(0, 16).replace(' ', 'T'); };
 

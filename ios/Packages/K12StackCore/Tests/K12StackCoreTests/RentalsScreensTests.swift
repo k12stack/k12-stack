@@ -301,13 +301,23 @@ final class RentalsScreensTests: XCTestCase {
         let list = RentalsScreens.Blackouts(json: json(#"""
         {"allowed": true, "can_save": true, "blackouts": [
           {"id": "1", "reason": "Staff day", "where": "Oak Park Middle (demo)", "from_words": "Tue, Dec 1, 2026", "through_words": "Tue, Dec 1, 2026", "past": true},
-          {"id": "2", "reason": "Holiday", "where": "District-wide", "from_words": "Thu, Dec 24, 2026", "through_words": "Sat, Dec 26, 2026", "past": false, "blocked": 2}]}
+          {"id": "2", "reason": "Holiday", "where": "District-wide", "from_words": "Thu, Dec 24, 2026", "through_words": "Sat, Dec 26, 2026", "past": false, "blocked": 2, "first_day": "2026-12-24", "last_day": "2026-12-26", "campus": null, "one_venue": false}]}
         """#))
         XCTAssertEqual(list.upcoming.map(\.id), ["2"])
         XCTAssertEqual(list.earlier.map(\.id), ["1"])
         XCTAssertEqual(list.earlier[0].datesWords, "Tue, Dec 1, 2026")
         XCTAssertEqual(list.upcoming[0].datesWords, "Thu, Dec 24, 2026 through Sat, Dec 26, 2026")
         XCTAssertEqual(list.earlier[0].place, "Oak Park Middle")
+        // It can be changed or taken away (0783)
+        let change = RentalsScreens.blackoutForm(list.upcoming[0], campuses: [])
+        var values = SafetyScreens.values(change.fields)
+        XCTAssertEqual(values["last"], "2026-12-26")
+        values["last"] = "2026-12-27"
+        let sent = change.calls(values)?.first
+        XCTAssertEqual(sent?.call, .change_blackout)
+        XCTAssertEqual(sent?.args["p_first"]?.string, "2026-12-24")
+        XCTAssertEqual(sent?.args["p_last"]?.string, "2026-12-27")
+        XCTAssertEqual(RentalsScreens.removeBlackoutForm(list.upcoming[0]).calls([:])?.first?.call, .remove_blackout)
     }
 
     // MARK: The renter's menu

@@ -8,7 +8,7 @@ import Foundation
 // the server. Refunds send money out, so a sold ticket's void and refund stay on the website.
 
 public enum GameTickets {
-    public static let kinds = ["Athletics", "Fine arts", "Other"]
+    public static let kinds = ["Athletics", "Fine arts", "Graduation", "Other"]
     public static let statuses = ["Open", "Closed", "Cancelled"]
     public static let maxAtOnce = 20
 

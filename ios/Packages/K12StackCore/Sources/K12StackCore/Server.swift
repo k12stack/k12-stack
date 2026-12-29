@@ -333,6 +333,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case verify_rental_org
     case save_venue
     case save_blackout
+    case change_blackout
+    case remove_blackout
     case rental_quote
     case request_reservation
     case cancel_reservation
@@ -961,6 +963,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // the family portal, and a deposit is approved and paid in Business and Finance on the website.
     case close_out_rental
     case rental_closeouts
+    case propose_cancel_refund
     case energy_data_sources
     case enter_utility_bill
     case load_meter_readings

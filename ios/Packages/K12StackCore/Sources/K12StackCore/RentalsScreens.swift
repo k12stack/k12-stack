@@ -168,9 +168,9 @@ public enum RentalsScreens {
                 if balance > 0 {
                     return "Approved. The renter owes \(RentalsScreens.money(balance)); Facility Rentals records payments as they come in."
                 }
-                return "Approved and paid. Maintenance has the setup work order and the HVAC schedule."
+                return "Approved and paid. Maintenance has the setup work order."
             case "Denied": return "Denied. The renter sees the reason."
-            case "Cancelled": return "Cancelled. Setup and HVAC for it were stopped."
+            case "Cancelled": return "Cancelled. Its setup work was stopped."
             case "Completed": return "Closed out after the event."
             default: return status
             }
@@ -209,7 +209,7 @@ public enum RentalsScreens {
             let tone = ready ? "ok" : "bad"
             let verdict = ready ? "The checks pass" : "A check stops approval"
             let summary = ready
-                ? "Approving sends the setup work order and the HVAC schedule to Maintenance."
+                ? "Approving sends the setup work order to Maintenance."
                 : "It can't be approved as it is. Deny it with a reason the renter will read, or hold it."
             return CheckCard(title: event, lines: lines, verdict: verdict, tone: tone, summary: summary, reasons: reasons)
         }
@@ -220,7 +220,7 @@ public enum RentalsScreens {
             let ready = checks?.pass ?? true
             let options = [
                 Decision.Option(choice: .approve, label: "Approve",
-                                effect: "Approves it. Maintenance gets the setup work order and the HVAC schedule, and the renter is told.",
+                                effect: "Approves it. Maintenance gets the setup work order, and the renter is told.",
                                 call: .approve_reservation),
                 Decision.Option(choice: .hold, label: "Hold",
                                 effect: "Leaves it waiting. Nothing changes and the renter is not told.", call: nil),
@@ -874,6 +874,11 @@ public enum RentalsScreens {
         public var throughWords: String
         public var past: Bool
         public var blocked: Int
+        /// For changing it (0783): its days on the district's own calendar, its campus, and whether it is for one venue only.
+        public var firstDay: String = ""
+        public var lastDay: String = ""
+        public var campusKey: String = ""
+        public var oneVenue: Bool = false
 
         /// "Thu, Dec 24, 2026", or "Thu, Dec 24, 2026 through Sat, Dec 26, 2026".
         public var datesWords: String { fromWords == throughWords ? fromWords : "\(fromWords) through \(throughWords)" }
@@ -895,12 +900,44 @@ public enum RentalsScreens {
                 guard let id = row["id"]?.text else { return nil }
                 return Blackout(id: id, reason: row["reason"]?.string ?? "", place: RentalsScreens.plain(row["where"]?.string ?? "District-wide"),
                                 fromWords: row["from_words"]?.string ?? "", throughWords: row["through_words"]?.string ?? "",
-                                past: row["past"]?.bool ?? false, blocked: Int(row["blocked"]?.number ?? 0))
+                                past: row["past"]?.bool ?? false, blocked: Int(row["blocked"]?.number ?? 0),
+                                firstDay: row["first_day"]?.string ?? "", lastDay: row["last_day"]?.string ?? "",
+                                campusKey: row["campus"]?.string ?? "", oneVenue: row["one_venue"]?.bool ?? false)
             }
         }
 
         public var upcoming: [Blackout] { blackouts.filter { !$0.past } }
         public var earlier: [Blackout] { blackouts.filter(\.past).reversed() }
+    }
+
+    /// Change a blackout: whole days on the district's own calendar. One for a single venue stays with that venue.
+    public static func blackoutForm(_ b: Blackout, campuses: [Campus]) -> HRScreens.Form {
+        var fields: [SafetyScreens.Field] = [
+            SafetyScreens.Field("first", "From", .date, required: true, value: b.firstDay),
+            SafetyScreens.Field("last", "Through", .date, required: true, value: b.lastDay),
+            SafetyScreens.Field("reason", "Reason", .text, required: true, value: b.reason),
+        ]
+        if !b.oneVenue {
+            let places: [SafetyScreens.Option] = [SafetyScreens.Option("", "District-wide")] + campuses.map { SafetyScreens.Option($0.key, $0.name) }
+            fields.append(SafetyScreens.Field("campus", "Where", .choice(places), value: b.campusKey))
+        }
+        return HRScreens.Form("Change the blackout",
+                              intro: "Whole days. A booking already approved on a new date stays: cancel it with the renter.",
+                              fields: fields, submit: "Save",
+                              steps: { v in
+                                  [SafetyScreens.Step(.change_blackout, .object([
+                                      "p_id": .string(b.id), "p_first": .string(v["first"] ?? ""), "p_last": .string(v["last"] ?? ""),
+                                      "p_reason": .string(v["reason"] ?? ""), "p_location_key": SafetyScreens.opt(SafetyScreens.answer(v, "campus")),
+                                  ]))]
+                              },
+                              done: { _ in "Blackout changed." })
+    }
+
+    public static func removeBlackoutForm(_ b: Blackout) -> HRScreens.Form {
+        HRScreens.Form("Remove \(b.reason)", intro: "\(b.datesWords), \(b.place). Groups can ask for these dates again.", submit: "Remove it",
+                       confirm: "Groups can ask for these dates again.",
+                       steps: { _ in [SafetyScreens.Step(.remove_blackout, .object(["p_id": .string(b.id)]))] },
+                       done: { _ in "Blackout removed." })
     }
 
     /// The Add blackout form: whole days, from the first day's midnight to the midnight after the last day.

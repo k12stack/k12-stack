@@ -49,9 +49,10 @@ Stacks never call each other. One publishes an event; another subscribes and act
 | Work Order | `facilities.part.issued` | Business and Finance | Decrements inventory. The cost is on the work order and asset when the part is issued |
 | Work Order | `facilities.part.moved`, `facilities.stock.counted` | Business and Finance | Purchasing moves the stock between places, or corrects it to an approved count (0360) |
 | Business and Finance | `finance.invoice.approved` | Work Order | Puts a vendor's invoice on the work order it was for, or asks a manager which one. No payment step (0360) |
-| Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work and HVAC |
+| Facility Rental | `rentals.reservation.approved` / `.cancelled` | Work Order | Opens or cancels setup work, with the heating and cooling times on it |
 | Facility Rental | `rentals.payment.received`, `rentals.reservation.completed` | Business and Finance | Posts rental revenue and clears the rental's receivable; drafts the deposit's return or a credit for a second person, and bills what is still owed (0373) |
-| Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one |
+| Facility Rental | `rentals.charge.billed`, `rentals.reservation.cancelled` | Business and Finance | Records an approved rental as a receivable; cancels an unpaid one, and brings one that was paid on down to what was paid |
+| Facility Rental | `rentals.reservation.refund_due` | Business and Finance | Drafts the refund on a cancelled booking for a second person (0783) |
 | Business and Finance | `finance.rental_refund.waiting` / `.decided` | Facility Rental | Shows where the deposit is, and tells whoever closed the event (0373) |
 | Student Records | `student.enrollment.started` / `.ended` | Teaching and Learning | Closes the classes a student left behind (0374) |
 | Student Records | `student.enrollment.ended` / `.started` | Information Technology | Lists the devices and books a student who left still has, as a to-do for the campus; closes the list if the student comes back (0378) |
@@ -185,7 +186,8 @@ For each department a chief owns, the workspace shows:
 | `facilities.work_order.escalated` | Facilities (sweep) | The assignee and their manager are alerted |
 | `facilities.inspection.failed` / `facilities.inspection.passed` | Facilities | A failure opens follow-up work; Safety sees life-safety results |
 | `facilities.cleanliness.inspected` | Facilities | A campus's cleanliness inspection is on record; nothing listens yet |
-| `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work and the HVAC run |
+| `rentals.reservation.approved` / `rentals.reservation.cancelled` | Facility Rentals | Facilities opens or closes setup work, with the heating and cooling times on it |
+| `rentals.reservation.refund_due` | Facility Rentals | Finance drafts what goes back on a booking that was paid and then cancelled; a second person decides it (0783) |
 | `rentals.payment.received` / `rentals.reservation.completed` | Facility Rentals | Finance posts revenue and clears the rental's receivable by what was paid (0134). A closed event makes a draft in Finance, and the refund is posted when a second person approves it (0373) |
 | `rentals.charge.billed` | Facility Rentals (0134) | Finance records an approved rental's charge as a receivable, once per reservation |
 | `finance.rental_refund.waiting` / `finance.rental_refund.decided` | Business and Finance (0373) | Facility Rental shows the deposit as waiting, approved, sent back or paid. The payload says the booking, the amount and the decision |

@@ -2,7 +2,7 @@
 import { sigButton } from '../sigsend.js';
 import { main, esc, stackOn, money, day, when, rangeStart, rangeEnd, hours, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, tabs,
          records, formDialog, openDialog, formData, $, problem } from '../ui.js';
-import { todayIso, zone, districtIso } from '../today.js';
+import { todayIso, zone, districtIso, daysOf } from '../today.js';
 
 const LAYOUTS = ['As is', 'Banquet', 'Theater', 'Classroom', 'Reception', 'Boardroom'];
 let reqTab = 'Requested';
@@ -35,7 +35,7 @@ function bookingForm(L, { staff }) {
         const r = await rpc('request_reservation', { p_venue: f.v, p_event_name: f.e, p_starts: starts.toISOString(), p_ends: ends.toISOString(), p_attendance: +f.a,
           p_layout: f.lay, p_tables: +f.tb || 0, p_chairs: +f.ch || 0, p_equipment: Object.fromEntries(L.gear.filter(g => +f['eq_' + g.id] > 0).map(g => [g.id, +f['eq_' + g.id]])), p_repeat: f.r, p_count: +f.n, ...(staff ? { p_org: f.org } : {}) });
         openDialog('Request sent', table(r.dates, [{ h: 'Date', v: x => when(x.starts) }, { h: '', html: x => x.created ? pill('Requested', 'ok') : pill('Not booked', 'bad') },
-          { h: 'Total or reason', v: x => x.created ? money(x.total, true) : x.reason }]) + `<p class="muted">Staff confirm insurance and rate class before approving.${stackOn('work_orders') ? ' Setup and HVAC are scheduled when it is approved.' : ''}</p>`);
+          { h: 'Total or reason', v: x => x.created ? money(x.total, true) : x.reason }]) + `<p class="muted">Staff confirm insurance and rate class before approving.${stackOn('work_orders') ? ' Maintenance gets the setup work order when it is approved.' : ''}</p>`);
       } catch (e) { toast(e.message, 'bad'); }
     }, staff ? 'Staff can book on behalf of a registered organization; district notice rules don’t apply to staff.' : 'Requests need advance notice. The quote is the district’s published rate for your rate class.');
 }
@@ -63,8 +63,8 @@ const pages = {
 
   async Requests() {
     const [res, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,attendance,during,status,status_reason,quote,waived,layout,created_at', q => q.order('created_at', { ascending: false })), lookups()]);
-    const T = ['Requested', 'Approved', 'To close out', 'Closed out', 'Denied', 'Cancelled', 'All'];
-    const closing = /close out|Closed out/i.test(reqTab) ? await (await import('../rentals-close.js')).closeouts(reqTab) : null;
+    const T = ['Requested', 'Approved', 'To close out', 'Closed out', 'Denied', 'Cancelled', 'Paid, then cancelled', 'All'];
+    const closing = /close out|Closed out|Paid, then/i.test(reqTab) ? await (await import('../rentals-close.js')).closeouts(reqTab) : null;
     const shown = res.filter(r => reqTab === 'All' || r.status === reqTab);
     const ins = o => !o?.insurance_expires ? pill('No insurance on file', 'bad') : new Date(o.insurance_expires) < new Date(Date.now() + 60 * 864e5) ? pill(`Insurance to ${day(o.insurance_expires)}`, 'warn') : pill('Insured', 'ok');
     main().innerHTML = head('Booking requests', 'Approve, deny with a reason the renter sees, or waive fees for a public purpose (Tex. Const. art. III, sec. 52). Approval checks insurance against the event date and blocks double-booking.',
@@ -79,7 +79,7 @@ const pages = {
                   short: 'Agreement', label: 'Send the rental agreement for signature', why: 'The renter signs the facility use agreement before the event.' }) : '' }], { empty: 'Nothing here.' }));
     closing?.wire();
     bind('.tabs button', 'click', (e, b) => { reqTab = b.dataset.tab; pages.Requests(); });
-    bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, stackOn('work_orders') ? 'Approved. Setup work order and HVAC schedule sent to Maintenance.' : 'Approved. Set up the space by hand: Work Order is off.'));
+    bind('[data-ok]', 'click', (e, b) => act('approve_reservation', { p_id: b.dataset.ok }, stackOn('work_orders') ? 'Approved. Maintenance has the setup work order.' : 'Approved. Set up the space by hand: Work Order is off.'));
     bind('[data-no]', 'click', (e, b) => formDialog('Deny the request', [{ name: 'why', label: 'Reason the renter will see', required: true, full: true }], 'Deny',
       f => act('deny_reservation', { p_id: b.dataset.no, p_reason: f.why }, 'Denied')));
     bind('[data-w]', 'click', (e, b) => formDialog('Waive fees', [{ name: 'm', label: `Amount (up to ${money(b.dataset.max, true)}; the deposit can’t be waived)`, type: 'number', step: '0.01', value: b.dataset.max, required: true },
@@ -90,12 +90,15 @@ const pages = {
 
   async Calendar() {
     const [res, blk, L] = await Promise.all([sel('reservations', 'id,org,venue,event_name,during,status', q => q.in('status', ['Approved', 'Requested'])), sel('rental_blackouts', 'id,venue,location,during,reason'), lookups()]);
-    const items = [...res.map(r => ({ at: rangeStart(r.during), r })), ...blk.map(b => ({ at: rangeStart(b.during), b }))].filter(x => x.at && new Date(x.at) > new Date(Date.now() - 864e5))
-      .sort((a, b) => a.at.localeCompare(b.at));
-    const days = [...new Set(items.map(x => x.at.slice(0, 10)))];
+    // A blackout stands on every day it covers, and one that is running stays until its last day; days are the district's own
+    const from = todayIso(), on = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: zone.tz });
+    const items = [...res.filter(r => r.during && rangeStart(r.during)).map(r => ({ day: on(rangeStart(r.during)), at: rangeStart(r.during), r })),
+      ...blk.flatMap(b => daysOf(rangeStart(b.during), rangeEnd(b.during), from).map(d => ({ day: d, at: '', b })))].filter(x => x.day >= from)
+      .sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at));
+    const days = [...new Set(items.map(x => x.day))];
     main().innerHTML = head('Calendar', 'Approved and requested bookings, and district blackout dates, by day.') +
       (days.length ? days.map(d => card(new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-        `<ul class="agenda">${items.filter(x => x.at.startsWith(d)).map(x => x.r
+        `<ul class="agenda">${items.filter(x => x.day === d).map(x => x.r
           ? `<li><span class="t">${new Date(rangeStart(x.r.during)).toLocaleTimeString('en-US', { timeZone: zone.tz, hour: 'numeric', minute: '2-digit' })}</span><b>${esc(x.r.event_name)}</b> · ${esc(L.vname(x.r.venue))} · ${esc(strip(L.O[x.r.org]?.name))} ${status(x.r.status)}</li>`
           : `<li class="blk"><span class="t">All day</span><b>Blackout:</b> ${esc(x.b.reason)} ${x.b.venue ? '· ' + esc(L.vname(x.b.venue)) : x.b.location ? '· ' + esc(strip(L.R.$name(x.b.location))) : '· District-wide'}</li>`).join('')}</ul>`)).join('')
         : '<div class="empty">Nothing on the calendar.</div>');
@@ -137,10 +140,10 @@ const pages = {
 
   async Venues() {
     const L = await lookups();
-    main().innerHTML = head('Venues and rates', 'Spaces outside groups can rent, with hourly rates by rate class, deposit, custodial rate and the building-automation zone for HVAC.', '<button class="primary" id="add">Add venue</button>') +
+    main().innerHTML = head('Venues and rates', 'Spaces outside groups can rent, with hourly rates by rate class, deposit, custodial rate and heating and cooling zone.', '<button class="primary" id="add">Add venue</button>') +
       table(L.venues, [{ h: 'Venue', html: v => `<b>${esc(v.name)}</b><div class="small muted">${esc(strip(L.R.$name(v.location)))}</div>` }, { h: 'Kind', k: 'kind' }, { h: 'Capacity', k: 'capacity', num: true },
         { h: 'Nonprofit', num: true, v: v => money(v.rates.Nonprofit) + '/h' }, { h: 'Commercial', num: true, v: v => money(v.rates.Commercial) + '/h' },
-        { h: 'Partner', num: true, v: v => money(v.rates['District partner']) + '/h' }, { h: 'Deposit', num: true, v: v => money(v.deposit) }, { h: 'HVAC zone', k: 'hvac_zone' }]) +
+        { h: 'Partner', num: true, v: v => money(v.rates['District partner']) + '/h' }, { h: 'Deposit', num: true, v: v => money(v.deposit) }, { h: 'Heating and cooling zone', k: 'hvac_zone' }]) +
       card('Equipment to rent', table(L.gear, [{ h: 'Item', k: 'name' }, { h: 'Price', num: true, v: g => money(g.rate, true) }, { h: 'Charged', v: g => g.unit === 'hour' ? 'by the hour' : 'once an event' }], { empty: 'Nothing to rent yet. Add chairs, projectors or scoreboards and their price.' }), '<button class="ghost sm" id="gear">Add equipment</button>');
     bind('#gear', 'click', () => formDialog('Add equipment to rent', [{ name: 'n', label: 'Item', required: true }, { name: 'r', label: 'Price', type: 'number', step: '0.01', min: 0, required: true },
       { name: 'u', label: 'Charged', type: 'select', options: [{ value: 'flat', label: 'Once an event' }, { value: 'hour', label: 'By the hour' }] }],
@@ -150,20 +153,30 @@ const pages = {
       { name: 'k', label: 'Kind', type: 'select', options: ['Gym', 'Cafeteria', 'Auditorium', 'Field', 'Classroom', 'Library'] }, { name: 'c', label: 'Capacity', type: 'number', required: true },
       { name: 'np', label: 'Nonprofit rate per hour', type: 'number', value: '50' }, { name: 'cm', label: 'Commercial rate per hour', type: 'number', value: '120' },
       { name: 'dp', label: 'District partner rate per hour', type: 'number', value: '0' }, { name: 'dep', label: 'Deposit', type: 'number', value: '100' },
-      { name: 'cu', label: 'Custodial rate per hour', type: 'number', value: '40' }, { name: 'z', label: 'HVAC zone' }],
+      { name: 'cu', label: 'Custodial rate per hour', type: 'number', value: '40' }, { name: 'z', label: 'Heating and cooling zone', help: 'Approving a booking puts the on and off times for this zone on the setup work order. Someone sets them by hand in the building controls.' }],
       'Save venue', f => act('save_venue', { p_location_key: f.l, p_name: f.n, p_kind: f.k, p_capacity: +f.c, p_rates: { Nonprofit: +f.np, Commercial: +f.cm, 'District partner': +f.dp },
         p_deposit: +f.dep, p_custodial_rate: +f.cu, p_hvac_zone: f.z || null }, 'Venue saved')));
   },
 
   async Blackouts() {
     const [blk, L] = await Promise.all([sel('rental_blackouts', '*'), lookups()]);
+    const ends = b => new Date(new Date(rangeEnd(b.during)).getTime() - 1000).toISOString(), date = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: zone.tz });
+    blk.sort((a, b) => rangeStart(a.during).localeCompare(rangeStart(b.during)));
+    const fields = b => [{ name: 's', label: 'From', type: 'date', required: true, value: b ? date(rangeStart(b.during)) : '' }, { name: 'e', label: 'Through', type: 'date', required: true, value: b ? date(ends(b)) : '' },
+      { name: 'r', label: 'Reason', required: true, placeholder: 'STAAR testing', value: b?.reason || '' },
+      ...(b?.venue ? [] : [{ name: 'l', label: 'Campus', type: 'select', blank: 'District-wide', options: L.R.$list('location').map(l => ({ value: l.key, label: l.name })), value: L.R.$list('location').find(l => l.id === b?.location)?.key || '' }])];
     main().innerHTML = head('Blackout dates', 'District use comes first: testing days, school events and closures block bookings.', '<button class="primary" id="add">Add blackout</button>') +
-      table(blk, [{ h: 'From', v: b => when(rangeStart(b.during)) }, { h: 'To', v: b => when(rangeEnd(b.during)) }, { h: 'Reason', k: 'reason' },
-        { h: 'Where', v: b => b.venue ? L.vname(b.venue) : b.location ? strip(L.R.$name(b.location)) : 'District-wide' }], { empty: 'No blackout dates yet.' });
-    bind('#add', 'click', () => formDialog('Add a blackout', [
-      { name: 's', label: 'From', type: 'date', required: true }, { name: 'e', label: 'Through', type: 'date', required: true }, { name: 'r', label: 'Reason', required: true, placeholder: 'STAAR testing' },
-      { name: 'l', label: 'Campus', type: 'select', blank: 'District-wide', options: L.R.$list('location').map(l => ({ value: l.key, label: l.name })) }],
-      'Save', f => act('save_blackout', { p_starts: districtIso(f.s + 'T00:00'), p_ends: new Date(Date.parse(districtIso(f.e + 'T00:00')) + 864e5).toISOString(), p_reason: f.r, p_location_key: f.l || null }, 'Blackout saved')));
+      table(blk, [{ h: 'From', v: b => day(date(rangeStart(b.during))) }, { h: 'Through', v: b => day(date(ends(b))) }, { h: 'Reason', k: 'reason' },
+        { h: 'Where', v: b => b.venue ? L.vname(b.venue) : b.location ? strip(L.R.$name(b.location)) : 'District-wide' },
+        { h: '', html: b => `<button class="ghost sm" data-bo="${b.id}" aria-label="Change ${esc(b.reason)}">Change</button> <button class="ghost sm" data-borm="${b.id}" aria-label="Remove ${esc(b.reason)}">Remove</button>` }], { empty: 'No blackout dates yet.' });
+    bind('#add', 'click', () => formDialog('Add a blackout', fields(), 'Save', f => { if (f.e < f.s) return toast('The last day can’t be before the first day.', 'bad');
+      const next = new Date(f.e + 'T12:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+      return act('save_blackout', { p_starts: districtIso(f.s + 'T00:00'), p_ends: districtIso(next.toISOString().slice(0, 10) + 'T00:00'), p_reason: f.r, p_location_key: f.l || null }, 'Blackout saved'); }));
+    bind('[data-bo]', 'click', (e, x) => { const b = blk.find(y => y.id === x.dataset.bo);
+      formDialog('Change the blackout', fields(b), 'Save', f => act('change_blackout', { p_id: b.id, p_first: f.s, p_last: f.e, p_reason: f.r, p_location_key: f.l || null }, 'Blackout changed'),
+        `Whole days.${b.venue ? ` This one is for ${esc(L.vname(b.venue))} only.` : ''} A booking already approved on a new date stays: cancel it with the renter.`); });
+    bind('[data-borm]', 'click', (e, x) => { const b = blk.find(y => y.id === x.dataset.borm);
+      formDialog(`Remove “${b.reason}”?`, [], 'Remove it', () => act('remove_blackout', { p_id: b.id }, 'Blackout removed'), 'Groups can ask for these dates again.'); });
   },
 
   // ---------- game tickets (0280): comps for a named holder, scanned once at the gate; the phone adds Apple Wallet ----------
@@ -178,7 +191,7 @@ const pages = {
       { name: 'campus', label: 'Campus', type: 'select', options: L.campuses || [], value: e.campus || '' },
       { name: 'venue', label: 'Where on campus', required: true, value: e.venue || '', placeholder: 'Stadium, home side' },
       { name: 'd', label: 'Date', type: 'date', required: true, value: e.starts_at ? new Date(e.starts_at).toLocaleDateString('en-CA', { timeZone: zone.tz }) : '' },
-      { name: 't', label: 'Starts', type: 'time', required: true, value: e.starts_at ? new Date(e.starts_at).toTimeString().slice(0, 5) : '19:00' },
+      { name: 't', label: 'Starts', type: 'time', required: true, value: e.starts_at ? new Date(e.starts_at).toLocaleTimeString('en-GB', { timeZone: zone.tz, hour: '2-digit', minute: '2-digit' }) : '19:00' },
       { name: 'price', label: 'Gate price', type: 'number', value: e.price ?? '0', min: 0 },
       { name: 'capacity', label: 'Seats', type: 'number', required: true, value: e.capacity || '', min: 1 },
       ...(e.id ? [{ name: 'status', label: 'Status', type: 'select', options: ['Open', 'Closed', 'Cancelled'], value: e.status }] : []),
@@ -236,7 +249,9 @@ const pages = {
       table(res, [{ h: 'Event', html: r => `<b>${esc(r.event_name)}</b>` }, { h: 'Venue', v: r => L.vname(r.venue) }, { h: 'When', v: slot }, { h: 'Total', num: true, v: r => money(r.quote?.total, true) },
         { h: 'Balance', num: true, v: r => money(B[r.id]?.balance, true) }, { h: 'Status', html: r => status(r.status) + (r.status_reason ? `<div class="small muted">${esc(r.status_reason)}</div>` : '') },
         { h: '', html: r => /Requested|Approved/.test(r.status) ? `<button class="ghost sm" data-cx="${r.id}">Cancel</button>` : '' }], { empty: 'No bookings yet. Request one on Book a venue.' });
-    bind('[data-cx]', 'click', (e, b) => act('cancel_reservation', { p_id: b.dataset.cx }, 'Cancelled'));
+    bind('[data-cx]', 'click', (e, b) => { const r = res.find(x => x.id === b.dataset.cx), paid = +B[r.id]?.paid || 0;
+      formDialog(`Cancel ${r.event_name}?`, [{ name: 'why', label: 'Reason (optional)', full: true }], 'Cancel the booking', f => act('cancel_reservation', { p_id: r.id, p_reason: f.why || null }, 'Cancelled'),
+        `${slot(r)} is given up, and someone else can book it. This can’t be undone.${paid ? ` You paid ${money(paid, true)}: Facility Rentals decides what goes back, and you see it here.` : ''}`); });
   },
 };
 export default pages;

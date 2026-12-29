@@ -101,6 +101,8 @@ select t_ok((select kind = 'Event setup' and priority = 'Low' and category = 'Cu
              from work_orders where client_ref = 'res:' || :'res1'), 'Approval opens setup work due an hour before the event');
 select t_ok((select zone = 'RBE-AHU-2' and on_at = (select lower(during) - interval '60 minutes' from reservations where id = :'res1')
              and off_at = (select upper(during) from reservations where id = :'res1') from hvac_schedule where reservation = :'res1'), 'HVAC is scheduled to start an hour early and stop at the end');
+select t_ok((select detail like '%Heating and cooling for RBE-AHU-2: on by 5:00 PM, off at 9:00 PM. Set it by hand in the building controls.' from work_orders where client_ref = 'res:' || :'res1'),
+  'and the setup work order tells the person when, because no building system is told (0783)');
 select t_ok((select string_agg(name, ' > ' order by depth desc) from event_trace((select trace from work_orders where client_ref = 'res:' || :'res1'))) = 'rentals.reservation.requested > rentals.reservation.approved > facilities.work_order.opened', 'Setup work traces back to the request');
 
 -- ===== No double booking =====
@@ -165,6 +167,57 @@ select t_ok((:'done'::jsonb ->> 'deposit_refund')::numeric = 70, 'Damage comes o
 reset role;  -- the ledger is finance-only (0044); check what Finance posted as the server
 select t_ok((select count(*) from ledger where kind = 'refund') = 0 and (select status = 'Waiting' and amount = 70 from rental_refunds), 'Finance gets a draft: nothing is refunded until a second person there approves it');
 set role authenticated;
+
+-- ===== Money paid on a booking that is then cancelled goes back through Finance (0783) =====
+select set_config('request.jwt.claim.sub', :'RITA', false);
+select t_ok(not t_allowed(propose_cancel_refund(:'res1', 100, 'Renter moved')), 'A booking that still stands has no cancel refund');
+select t_ok(propose_cancel_refund(:'res2', 10, 'Moved online') ->> 'reason' like 'Nothing was paid%', 'nor one nobody paid for');
+select set_config('request.jwt.claim.sub', :'RA', false);
+select t_ok(t_allowed(cancel_reservation(:'res1', 'The banquet is off')), 'The renter cancels the banquet they paid for');
+reset role;
+select t_ok((select status = 'Paid' and amount = 547 from receivables where source_ref = :'res1'), 'The bill stands at what was paid');
+set role authenticated;
+select t_ok(not t_allowed(propose_cancel_refund(:'res1', 547, 'Give it back')), 'A renter proposes nothing');
+select set_config('request.jwt.claim.sub', :'RITA', false);
+select t_ok((select (j ->> 'can_propose')::boolean and (j ->> 'paid')::numeric = 547 from jsonb_array_elements(rental_closeouts() -> 'cancelled') j where j ->> 'id' = :'res1'), 'Rentals sees it was paid and then cancelled');
+select t_ok(not t_allowed(propose_cancel_refund(:'res1', 600, 'All of it')), 'No more goes back than was paid');
+select t_ok(not t_allowed(propose_cancel_refund(:'res1', 500, ' ')), 'and the amount has a reason');
+select t_ok(t_allowed(propose_cancel_refund(:'res1', 500, 'Cancelled three weeks ahead; custodial time was already booked')), 'Rentals proposes what goes back');
+select t_ok((select final_amount = 47 and refund_status = 'Waiting' and status = 'Cancelled' and status_reason like 'The banquet is off%$500.00 goes back to you once Finance approves it.' from reservations where id = :'res1'), 'What is kept is the final amount, and the renter reads what goes back');
+select t_ok((select balance = 0 from reservation_balances where reservation = :'res1'), 'so nothing is owed either way');
+select t_ok(not t_allowed(propose_cancel_refund(:'res1', 547, 'Again')), 'It is not proposed twice');
+reset role;
+select t_ok((select count(*) = 1 and min(amount) = 500 and min(kind) = 'Return' and min(status) = 'Waiting' and min(description) like 'Spring awards banquet, cancelled: Cancelled three weeks%' from rental_refunds where reservation = :'res1'), 'Finance gets one draft with the reason');
+select t_ok((select count(*) from ledger where kind = 'refund') = 0, 'and nothing has moved');
+select id as rf from rental_refunds where reservation = :'res1' \gset
+set role authenticated;
+select t_ok(not t_allowed(decide_rental_refund(:'rf', true)), 'Whoever proposed it can''t approve it');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+select t_ok(t_allowed(decide_rental_refund(:'rf', false, 'Keep the deposit too.')), 'Accounts Payable sends it back');
+select set_config('request.jwt.claim.sub', :'RITA', false);
+select t_ok(t_allowed(propose_cancel_refund(:'res1', 400, 'Less the deposit')), 'Sent back, it is proposed again');
+select t_ok((select status_reason like 'The banquet is off $400.00 goes%' and final_amount = 147 from reservations where id = :'res1'), 'with the new amount in place of the old one');
+reset role;
+select id as rf from rental_refunds where reservation = :'res1' and status = 'Waiting' \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+select t_ok(t_allowed(decide_rental_refund(:'rf', true)), 'Accounts Payable approves it');
+reset role;
+select t_ok((select sum(amount) from ledger where kind = 'refund' and source = :'res1') = 400 and (select refund_status = 'Approved' from reservations where id = :'res1'), 'and only then is it posted');
+set role authenticated;
+
+-- ===== A blackout can be changed and taken away (0783) =====
+select set_config('request.jwt.claim.sub', :'RA', false);
+select t_ok(not t_allowed(remove_blackout((select id from rental_blackouts limit 1))), 'A renter removes no blackout');
+select set_config('request.jwt.claim.sub', :'RITA', false);
+select id as bo from rental_blackouts where reason = 'STAAR testing' \gset
+select t_ok(not t_allowed(change_blackout(:'bo', current_date + 3, current_date + 2, 'STAAR testing')), 'It does not end before it starts');
+select t_ok(not t_allowed(change_blackout(:'bo', current_date, current_date + 2, '')), 'and it keeps a reason');
+select t_ok(t_allowed(change_blackout(:'bo', '2099-05-04', '2099-05-06', 'STAAR retest')), 'Staff move it');
+select t_ok((select b ->> 'first_day' = '2099-05-04' and b ->> 'last_day' = '2099-05-06' and b ->> 'campus' is null and b ->> 'reason' = 'STAAR retest' from jsonb_array_elements(rentals_app_blackouts() -> 'blackouts') b where b ->> 'id' = :'bo'), 'and the list gives its days in the district''s own dates');
+select t_ok(t_allowed(remove_blackout(:'bo')), 'and take it away');
+select t_ok(not exists (select 1 from rental_blackouts where reason = 'STAAR retest'), 'It is gone from the list');
+select t_ok(not t_allowed(remove_blackout(:'bo')), 'once');
 
 -- ===== Suspended organizations and signed-out visitors =====
 select verify_rental_org(:'org_b', 'Nonprofit', current_date + 365, null, 'Suspended');

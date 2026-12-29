@@ -2,7 +2,7 @@
 Department: Facility Rentals (community use). Ported from FacilityLink. Board policy GKD (LOCAL), nonschool use of facilities.
 
 ## How a booking moves
-Renter registers → staff verify the organization (insurance, rate class) → renter requests a date or a series → staff approve or deny with a reason → Facilities gets setup work and an HVAC run → staff record payment → after the event, staff close it out and Finance approves what goes back.
+Renter registers → staff verify the organization (insurance, rate class) → renter requests a date or a series → staff approve or deny with a reason → Facilities gets setup work with the heating and cooling times on it → staff record payment → after the event, staff close it out and Finance approves what goes back.
 
 ## Renters
 Outside groups sign up with Supabase Auth and call `register_renter`. They get a renter account, not a staff record, so no staff data is visible to them. They see their own organization, its bookings, payments and comments, the venue list and equipment catalog, and other bookings only as busy times (`venue_availability`). Organizations start Pending; nothing is approved until staff verify them.
@@ -29,11 +29,17 @@ A series (weekly, every two weeks, monthly, up to 52) creates the dates that pas
 ## Hand-offs
 | Publishes | Who acts |
 |---|---|
-| `rentals.reservation.approved` | Facilities opens Low-priority "Event setup" work due an hour before, and schedules HVAC from an hour before to the end (`hvac_schedule`, for WebCTRL to pick up) |
+| `rentals.reservation.approved` | Facilities opens Low-priority "Event setup" work due an hour before, with the heating and cooling times for the venue's zone, an hour before to the end, in its words (0783). Someone sets them by hand. `hvac_schedule` keeps the same times for a building system; nothing reads it yet |
 | `rentals.reservation.cancelled` | Facilities cancels the HVAC run and closes the setup work |
 | `rentals.payment.received` | Finance posts rental revenue to `settings.rental_revenue_account` |
 | `rentals.reservation.completed` | Finance drafts the deposit's return, or a credit, for a second person, and bills what is still owed. Its answer comes back as `finance.rental_refund.decided` |
+| `rentals.reservation.refund_due` | A booking that was paid and then cancelled: Finance drafts what Rentals proposed, and a second person decides it (0783) |
 | `rentals.reservation.requested` / `.denied`, `rentals.org.registered` / `.verified` | Trace and notices |
+
+## Changing a blackout, and money on a cancelled booking (0783)
+- `change_blackout(id, first, last, reason, campus)` and `remove_blackout(id)`: whole days on the district's own clock, for whoever may save one. A blackout for one venue stays with it. A running blackout stays on the Calendar, on each day it covers.
+- `propose_cancel_refund(id, amount, reason)`: Rentals staff say how much of what was paid goes back. What is kept becomes the booking's final amount. Nothing is posted until Accounts Payable approves, and whoever proposed it can't. `finance_on_rental_cancelled` brings the renter's bill down to what was paid.
+- Not built: a published cancellation schedule (so many days ahead, so much back). Staff type the amount.
 
 ## Not ported from FacilityLink
 The browser-side AI chat and "revenue intelligence", the demo calendar and the role picker (anyone could choose "admin"). Screens come with step 5. Sending HVAC times to WebCTRL needs a BACnet or WebCTRL API connector on the district server.

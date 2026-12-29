@@ -22,8 +22,19 @@ final class CloseoutsTransfersTeamsTests: XCTestCase {
                       "slot": {"when": "Sun, Dec 20, 6:00 PM to 8:00 PM", "hours": 2}, "total": 320, "deposit": 100, "rent": 100, "custodial": 120, "waived": 0, "max_waive": 220,
                       "balance": 0, "paid": 320, "status": "Approved", "past": true,
                       "sum": {"fees": 220, "back": 100, "owed": 0, "paid": 320, "deposit": 100, "final_amount": 220, "extra_hour_rate": 90}}],
-         "closed": []}
+         "closed": [],
+         "cancelled": [{"id": "RES-5020", "event": "Choir night", "org": "o1", "org_name": "Demo Choir", "org_status": "Verified", "rate_class": "Nonprofit",
+                      "venue": "v1", "venue_name": "Main gym", "campus": "Riverbend Elementary", "capacity": 300, "attendance": 90, "layout": "As is", "series": false,
+                      "slot": {"when": "Sun, Dec 20, 6:00 PM to 8:00 PM", "hours": 2}, "total": 320, "deposit": 100, "rent": 100, "custodial": 120, "waived": 0, "max_waive": 220,
+                      "balance": 0, "paid": 320, "status": "Cancelled", "past": true, "kept": null, "why": "Moved online", "can_propose": true,
+                      "sum": {"fees": 220, "back": 100, "owed": 0, "paid": 320, "deposit": 100, "final_amount": 220, "extra_hour_rate": 90}}]}
         """#))
+        XCTAssertEqual(c.cancelled.first?.cancelledWords, "Nobody has decided what goes back")
+        if let gone = c.cancelled.first {
+            let back = step(RentalsScreens.goesBackForm(gone), ["amount": "250", "why": "Less the custodian"])
+            XCTAssertEqual(back?.call, .propose_cancel_refund)
+            XCTAssertEqual(back?.args["p_amount"]?.number, 250)
+        }
         XCTAssertTrue(c.allowed && c.canClose)
         XCTAssertEqual(c.headline, "1 event is over and not closed out.")
         XCTAssertEqual(c.waiting.first?.outcomeWords, "$100.00 back")

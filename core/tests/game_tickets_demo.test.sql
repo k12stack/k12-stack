@@ -63,6 +63,10 @@ select t_ok((ticket_event_save(jsonb_build_object('title', 'JV volleyball', 'kin
                'campus', (ticket_events_list() -> 'campuses' -> 0 ->> 'value'), 'venue', 'Main gym',
                'starts_at', (now() + interval '3 days')::text, 'price', '3', 'capacity', '300')) ->> 'allowed')::boolean,
             'The coordinator can set up a new event');
+select t_ok((ticket_event_save(jsonb_build_object('title', 'Class of 2027 graduation', 'kind', 'Graduation',
+               'campus', (ticket_events_list() -> 'campuses' -> 0 ->> 'value'), 'venue', 'Stadium',
+               'starts_at', (now() + interval '9 days')::text, 'price', '0', 'capacity', '4000')) ->> 'allowed')::boolean,
+            'and a graduation (0783)');
 select t_ok(not (ticket_event_save(jsonb_build_object('title', 'Old game', 'campus', (ticket_events_list() -> 'campuses' -> 0 ->> 'value'),
                'venue', 'Field', 'starts_at', (now() - interval '5 days')::text, 'capacity', '10')) ->> 'allowed')::boolean,
             'but not one in the past');

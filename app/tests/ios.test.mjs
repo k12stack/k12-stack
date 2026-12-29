@@ -148,7 +148,7 @@ const MAY_CALL = [
   'wo_app_overview', 'wo_app_assets', 'wo_app_inspections', 'wo_app_campus_health', 'wo_app_parts', 'save_asset',
   'record_inspection', 'rentals_app_overview', 'rentals_app_requests', 'rentals_app_calendar', 'rentals_app_payments', 'rentals_app_organizations',
   'rentals_app_venues', 'rentals_app_blackouts', 'rentals_app_book', 'rentals_app_my_bookings', 'approve_reservation', 'deny_reservation',
-  'waive_rental_fee', 'record_rental_payment', 'verify_rental_org', 'save_venue', 'save_blackout', 'rental_quote',
+  'waive_rental_fee', 'record_rental_payment', 'verify_rental_org', 'save_venue', 'save_blackout', 'change_blackout', 'remove_blackout', 'rental_quote',
   'request_reservation', 'cancel_reservation', 'capital_app_overview', 'capital_app_projects', 'capital_app_project', 'capital_app_change_orders',
   'capital_app_pay_apps', 'capital_app_rfis', 'capital_app_board_report', 'capital_app_funding', 'save_capital_project', 'save_rfi',
   'answer_rfi', 'save_submittal', 'review_submittal', 'energy_command_center', 'run_energy_detectors', 'work_energy_exception',
@@ -257,7 +257,7 @@ const MAY_CALL = [
   'decide_form_answer', 'form_adults', 'record_paper_answer',
   // Closing out a rental, the district's own energy numbers, transfers and teams (0373, 0374). The deposit's approval and payment stay on
   // the website (Business and Finance), and a family asks and answers in the family portal.
-  'close_out_rental', 'rental_closeouts', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',
+  'close_out_rental', 'rental_closeouts', 'propose_cancel_refund', 'energy_data_sources', 'enter_utility_bill', 'load_meter_readings',
   'transfers_overview', 'transfer_detail', 'decide_transfer', 'answer_transfer', 'enter_transfer',
   'save_transfer_seats', 'athletics_overview', 'athletic_team', 'save_athletic_team', 'save_athletic_form',
   'set_team_coach', 'set_team_player', 'record_athletic_item',

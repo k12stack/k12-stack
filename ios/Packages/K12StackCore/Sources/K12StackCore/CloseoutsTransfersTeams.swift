@@ -24,6 +24,10 @@ extension RentalsScreens {
         public var refundStatus: String?
         public var closedBy: String?
         public var closedWords: String?
+        /// Paid, then cancelled (0783): what the district kept, why it was cancelled, and whether someone still has to decide.
+        public var kept: Double?
+        public var why: String?
+        public var canPropose: Bool
         public var id: String { request.id }
 
         public init?(json: JSONValue) {
@@ -39,6 +43,16 @@ extension RentalsScreens {
             refundStatus = RentalsScreens.filled(json["refund_status"]?.string)
             closedBy = RentalsScreens.filled(json["closed_by"]?.string)
             closedWords = RentalsScreens.filled(json["closed_words"]?.string)
+            kept = json["kept"]?.number
+            why = RentalsScreens.filled(json["why"]?.string)
+            canPropose = json["can_propose"]?.bool ?? false
+        }
+
+        /// Where the money on a cancelled booking stands.
+        public var cancelledWords: String {
+            if let words = refundWords { return words }
+            guard let kept else { return "Nobody has decided what goes back" }
+            return kept < request.paid ? "With your finance office" : "Nothing goes back"
         }
 
         /// "$74.50 back", "$90.00 owed" or "Even".
@@ -74,6 +88,7 @@ extension RentalsScreens {
         public var conditions: [String]
         public var waiting: [Closeout]
         public var closed: [Closeout]
+        public var cancelled: [Closeout]
 
         public init(json: JSONValue) {
             allowed = json["allowed"]?.bool ?? false
@@ -82,6 +97,7 @@ extension RentalsScreens {
             conditions = (json["conditions"]?.array ?? []).compactMap { $0.string }
             waiting = (json["waiting"]?.array ?? []).compactMap { Closeout(json: $0) }
             closed = (json["closed"]?.array ?? []).compactMap { Closeout(json: $0) }
+            cancelled = (json["cancelled"]?.array ?? []).compactMap { Closeout(json: $0) }
         }
 
         public var headline: String {
@@ -108,6 +124,27 @@ extension RentalsScreens {
                            ]))]
                        },
                        done: { reply in closedWords(reply) })
+    }
+
+    /// A cancelled booking somebody paid on: Rentals says how much goes back and why, and Accounts Payable decides.
+    public static func goesBackForm(_ c: Closeout) -> HRScreens.Form {
+        HRScreens.Form("What goes back: \(c.request.event)",
+                       intro: "The renter paid \(money(c.request.paid)) and the booking was cancelled. Someone in Accounts Payable approves what goes back, and nothing is paid from here.",
+                       fields: [SafetyScreens.Field("amount", "Amount that goes back, in dollars", .number, required: true, help: "Put 0 when nothing does.", value: String(format: "%.2f", c.request.paid)),
+                                SafetyScreens.Field("why", "Why this amount", .longText, required: true, help: "Accounts Payable reads it. The renter sees the amount.")],
+                       submit: "Propose it",
+                       steps: { v in
+                           guard let amount = number(v["amount"] ?? "") else { return nil }
+                           return [SafetyScreens.Step(.propose_cancel_refund, .object([
+                               "p_id": .string(c.id), "p_amount": .number(amount), "p_reason": .string(v["why"] ?? ""),
+                           ]))]
+                       },
+                       done: { reply in goesBackWords(reply) })
+    }
+
+    public static func goesBackWords(_ reply: JSONValue) -> String {
+        let back = reply["back"]?.number ?? 0
+        return back > 0 ? "\(money(back)) back to the renter waits for Finance." : "Recorded. Nothing goes back."
     }
 
     public static func closedWords(_ reply: JSONValue) -> String {

@@ -402,6 +402,7 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Capital assets (0369): what the State's accounting guide and GASB ask (V-10 not supplied): the entry for a disposal, depreciation from earlier years, and which
   statements each entry belongs in. A count of a whole campus from one list.
 - Old checks (0370): letters to owners and the State's report file, once counsel confirms Texas Property Code chapters 72 to 76.
+- Rentals (0783): a cancellation schedule the district publishes, so the refund amount is worked out instead of typed.
 - Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order; printing an order or sending it to the vendor.
 - Accounts Payable: an order with one amount leaves what was not billed set aside when its invoice is paid for less (`release_payment_run`, 0003). Orders with lines let it go. Decide whether the old kind should too.
 - Goal dashboards (0380 to 0384), left for later: setting many targets from a file; payments corrected, beside days to

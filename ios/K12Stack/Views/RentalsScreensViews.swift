@@ -427,7 +427,7 @@ private struct RentalRequestDetailView: View {
             note = "Left waiting. Nothing changed, and the renter was not told."
             return
         case .approve:
-            await send(.approve_reservation, RentalsScreens.idArgs(request.id), done: "Approved. Maintenance has the setup work order and the HVAC schedule.", status: "Approved", reason: nil)
+            await send(.approve_reservation, RentalsScreens.idArgs(request.id), done: "Approved. Maintenance has the setup work order.", status: "Approved", reason: nil)
         case .decline:
             guard let args = RentalsScreens.denyArgs(request.id, reason: reason) else {
                 problem = "Write the reason the renter will read."
@@ -1147,7 +1147,7 @@ struct RentalsVenuesView: View {
     }
 
     @ViewBuilder private func content(_ v: RentalsScreens.Venues) -> some View {
-        RentalsPurpose(text: "Spaces outside groups can rent, with hourly rates by rate class, the deposit, the custodial rate and the HVAC zone.")
+        RentalsPurpose(text: "Spaces outside groups can rent, with hourly rates by rate class, the deposit, the custodial rate and the heating and cooling zone.")
         if let note {
             RentalsDone(text: note)
         }
@@ -1196,7 +1196,7 @@ struct RentalsVenuesView: View {
 
     private func venueLine(_ venue: RentalsScreens.Venue) -> String {
         var parts = ["Deposit \(RentalsScreens.money(venue.deposit))", "custodial \(RentalsScreens.money(venue.custodialRate)) an hour"]
-        if let zone = venue.hvacZone { parts.append("HVAC zone \(zone)") }
+        if let zone = venue.hvacZone { parts.append("Heating and cooling zone \(zone)") }
         if venue.upcoming > 0 { parts.append(RentalsScreens.count(venue.upcoming, "booking ahead", "bookings ahead")) }
         return parts.joined(separator: " · ")
     }
@@ -1259,9 +1259,9 @@ private struct RentalVenueForm: View {
             Section {
                 amountField("Deposit", text: $draft.deposit, pad: .decimalPad)
                 amountField("Custodial per hour", text: $draft.custodial, pad: .decimalPad)
-                TextField("HVAC zone (optional)", text: $draft.hvacZone)
+                TextField("Heating and cooling zone (optional)", text: $draft.hvacZone)
             } footer: {
-                Text("The HVAC zone tells building automation which unit to run for an event.")
+                Text("Approving a booking puts the on and off times for this zone on the setup work order. Someone sets them by hand in the building controls.")
             }
             if let problem {
                 RentalsProblem(text: problem)
@@ -1309,6 +1309,7 @@ struct RentalsBlackoutsView: View {
     @State private var problem: String?
     @State private var adding = false
     @State private var note: String?
+    @State private var action: SafetyAction?
 
     var body: some View {
         List {
@@ -1349,6 +1350,15 @@ struct RentalsBlackoutsView: View {
                 }
             }
         }
+        .sheet(item: $action) { picked in
+            NavigationStack {
+                SafetyFormView(action: picked) { words in
+                    note = words
+                    action = nil
+                    Task { await load() }
+                }
+            }
+        }
     }
 
     @ViewBuilder private func content(_ list: RentalsScreens.Blackouts) -> some View {
@@ -1361,7 +1371,18 @@ struct RentalsBlackoutsView: View {
                 Text("No blackout dates ahead.").foregroundStyle(.secondary)
             }
             ForEach(list.upcoming) { b in
-                RentalBlackoutRow(blackout: b)
+                VStack(alignment: .leading, spacing: 6) {
+                    RentalBlackoutRow(blackout: b)
+                    if list.canSave {
+                        HStack(spacing: 16) {
+                            Button("Change") { action = SafetyAction(RentalsScreens.blackoutForm(b, campuses: list.campuses)) }
+                                .accessibilityLabel("Change \(b.reason)")
+                            Button("Remove") { action = SafetyAction(RentalsScreens.removeBlackoutForm(b)) }
+                                .accessibilityLabel("Remove \(b.reason)")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
             }
             ShareListButton(stack: "facility_rentals", screen: "Blackouts", records: ListDownload.records(list.upcoming))
         } header: {
@@ -1661,7 +1682,7 @@ struct RentalsMyBookingsView: View {
             }
             Button("Keep it", role: .cancel) { cancelling = nil }
         } message: {
-            Text("The district stops the setup and HVAC for it.")
+            Text("Someone else can book the time. If you paid, Facility Rentals decides what goes back.")
         }
     }
 
@@ -1769,6 +1790,22 @@ struct RentalsCloseoutsView: View {
             } header: {
                 Text("Over, to close out")
             }
+            if !c.cancelled.isEmpty {
+                Section {
+                    ForEach(c.cancelled) { event in
+                        VStack(alignment: .leading, spacing: 6) {
+                            RentalCancelledRow(event: event)
+                            if c.canClose && event.canPropose {
+                                Button("Propose what goes back") { ask(SafetyAction(RentalsScreens.goesBackForm(event))) }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel("Propose what goes back for \(event.request.event)")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Paid, then cancelled")
+                }
+            }
             Section {
                 if c.closed.isEmpty { Text("No event has been closed out yet.").foregroundStyle(.secondary) }
                 ForEach(c.closed) { event in
@@ -1778,6 +1815,27 @@ struct RentalsCloseoutsView: View {
                 Text("Closed out")
             }
         }
+    }
+}
+
+private struct RentalCancelledRow: View {
+    let event: RentalsScreens.Closeout
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(event.request.event).fontWeight(.semibold)
+            Text(event.request.orgName).font(.footnote)
+            Text("\(event.request.placeWords) · \(event.request.slot.when)").font(.footnote).foregroundStyle(.secondary)
+            Text("Paid \(RentalsScreens.money(event.request.paid))").font(.footnote)
+            if let kept = event.kept {
+                Text("Kept \(RentalsScreens.money(kept))").font(.footnote)
+            }
+            if let why = event.why {
+                Text(why).font(.footnote).foregroundStyle(.secondary)
+            }
+            Text(event.cancelledWords).font(.footnote.weight(.semibold)).foregroundStyle(rentalToneColor(event.canPropose ? "warn" : event.tone))
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
