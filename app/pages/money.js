@@ -1,7 +1,7 @@
 // Business and Finance: Overview, Budget and Chart of accounts, and the helpers the stack's other page files share
 // (money-purchasing.js, money-payables.js, money-ledger.js). The server decides who may do what.
 import '../decide.js';
-import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows, share } from '../ui.js';
+import { $, main, esc, money, big, num, day, when, pct, sel, act, rpc, bind, pill, status, bar, table, kpis, head, card, records, peopleNames, formDialog, decide, explainBtn, toRows, share, toast } from '../ui.js';
 import { SOURCES } from '../sources.js';
 import { fiscalYear, fiscalStart, fiscalEnd, districtIso } from '../today.js';
 
@@ -137,8 +137,8 @@ const pages = {
           { h: 'Details', html: r => [r.detail && `<span class="small">${esc(r.detail)}</span>`, r.problem && `<div class="small"><b>${esc(r.problem)}</b></div>`, r.note && `<div class="muted small">${esc(r.note)}</div>`].filter(Boolean).join('') }],
           { search: false, empty: 'The checklist is not available.' }) +
         `<p class="pad">${isProp ? '<button class="ghost sm" id="notice">Record the meeting and notice</button> <button class="ghost sm" id="adopt">Record the board\'s adoption</button>' : ''}
-          ${isAdopted ? '<button class="ghost sm" id="posted">Record the website posting</button> <button class="ghost sm" id="filed">Record filing with TEA</button> <button class="ghost sm" id="adoc">Download the adopted budget</button>' : ''}</p>` +
-        (ad?.document_sha256 ? `<p class="muted small pad">The adopted budget was archived when it was recorded. Its fingerprint is <span style="font-variant-numeric:tabular-nums;word-break:break-all">${esc(ad.document_sha256)}</span>. A downloaded copy with a different fingerprint has been changed.</p>` : '') +
+          ${isAdopted ? '<button class="ghost sm" id="posted">Record the website posting</button> <button class="ghost sm" id="filed">Record filing with TEA</button> <button class="ghost sm" id="adoc">Download the adopted budget</button> <button class="ghost sm" id="adtxt">Download the sealed text copy</button>' : ''}</p>` +
+        (ad?.document_sha256 ? `<p class="muted small pad">The adopted budget was archived when it was recorded. Its fingerprint is <span style="font-variant-numeric:tabular-nums;word-break:break-all">${esc(ad.document_sha256)}</span>. A sealed text copy with a different fingerprint has been changed. The spreadsheet is for working with, and has no fingerprint.</p>` : '') +
         `<p class="muted small pad">${law.map(x => esc(x.cite)).join(' · ')}. Checked ${esc(SOURCES.tec44004b.verified)} against the Education Code the owner supplied. The State Board of Education's dates and the Comptroller's notice form are not in that file, so no deadline is computed and the notice's wording is not checked.</p>`);
     main().innerHTML = head("Next year's budget", 'Built in versions before the board adopts it. Each campus and department sees and asks for its own lines, with a reason; finance sees all of them and the roll-up. Nothing here changes this year\'s available budget.',
         '<button class="primary" id="startbv">Start a version</button>') +
@@ -191,7 +191,8 @@ const pages = {
       d => act('record_adopted_budget_step', { p_version: v.id, p_step: 'posted', p_on: d.d, p_where: d.w }, 'Saved'), esc(SOURCES.tec440051.text)));
     bind('#filed', 'click', () => formDialog('Filed with TEA', [{ name: 'd', label: 'Date filed', type: 'date', required: true }], 'Save',
       d => act('record_adopted_budget_step', { p_version: v.id, p_step: 'filed', p_on: d.d }, 'Saved'), esc(SOURCES.tec44005.text)));
-    bind('#adoc', 'click', () => { const a = document.createElement('a');
+    bind('#adoc', 'click', async () => { try { const [b, l, m, s] = await Promise.all([rpc('budget_book', { p_version: v.id }), rpc('budget_book_lines', { p_version: v.id }), import('../budget-book.js'), import('../sheet.js')]); await s.saveBook(m.fileName(b), m.sheets(b, l.rows)); } catch (e) { toast(e.message, 'bad'); } });
+    bind('#adtxt', 'click', () => { const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([ad.document_text], { type: 'text/plain;charset=utf-8' })); a.download = `adopted-budget-${v.fiscal_year}-${v.id}.txt`; a.click(); });
     bind('#startbv', 'click', () => formDialog('Start a budget version', [
       { name: 'y', label: 'Fiscal year (the year it ends)', type: 'number', required: true, value: fy() + 1 },

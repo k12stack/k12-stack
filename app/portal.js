@@ -6,6 +6,7 @@
 //   #/d/<district>/jobs       the district's open jobs (applications use the K12 Stack careers pages)
 //   #/d/<district>/rentals    facility rentals for community groups
 //   #/d/<district>/bond       the public bond dashboard
+//   #/d/<district>/budget     the budget book the finance chief published (budget-book.js)
 //   #/d/<district>/records    file a public information request and follow it (portal-records.js); /records/delivery/<token> opens released records
 //   #/d/<district>/board      agendas, approved minutes and recordings of the Board (or a link to the district's own page)
 //   #/d/<district>/policies   the adopted policies the district made public (0362)
@@ -125,6 +126,7 @@ export async function portalRoute(helpers) {
   if (portal === 'jobs') return jobs(d);
   if (portal === 'rentals') return rentals(d);
   if (portal === 'finance') return spending(d);
+  if (portal === 'budget') return (await import('./budget-book.js')).budgetPortal(d, shell);
   if (portal === 'board') return board(d);
   if (portal === 'plans') return (await import('./paper.js')).plansPortal(d, action === 'plan' ? token : null, shell);
   if (portal === 'records') return (await import('./portal-records.js')).recordsPortal({ d, shell });

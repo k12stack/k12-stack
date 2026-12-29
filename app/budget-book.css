@@ -1,0 +1,19 @@
+/* The public budget page (app/budget-book.js). Loaded with it. */
+.budgetbook { padding: 20px 24px; }
+.budgetbook h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; }
+.budgetbook h2 { font-size: 20px; margin: 28px 0 8px; }
+.budgetbook h3 { font-size: 16px; margin: 16px 0 4px; }
+.budgetbook .m { color: var(--ink-secondary); font-size: 14px; }
+.budgetbook .draft { border: 2px solid var(--ink); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+.budgetbook section { overflow-x: auto; }
+.budgetbook table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.budgetbook th, .budgetbook td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.budgetbook .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.budgetbook tfoot td { font-weight: 600; }
+.budgetbook .big { display: flex; flex-wrap: wrap; gap: 24px; margin: 12px 0; }
+.budgetbook .big b { display: block; font-size: 24px; }
+.budgetbook .big span { color: var(--ink-secondary); font-size: 14px; }
+.budgetbook .bars { display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr auto; gap: 6px 10px; align-items: center; font-size: 14px; margin: 10px 0; }
+.budgetbook .bars i { display: block; height: 13px; border-radius: 3px; background: var(--brand); }
+.budgetbook .bars i.was { background: var(--track); height: 6px; margin-top: 2px; }
+@media (max-width: 640px) { .budgetbook .bars { grid-template-columns: 1fr auto; } .budgetbook .bars > span:nth-child(3n + 2) { display: none; } }

@@ -222,6 +222,16 @@ line.
   district's own percent is used. Benefits and retirement go on the 6141 to 6149 account beside the pay (same fund, function and
   organization), or the one Finance names.
 
+### The budget book, the public page and the Board's page (0841)
+- **Budget book** (website and phone, view only on the phone): written from the live version by fund, function, kind of cost, campus or
+  department and positions, beside the year before. It prints (`app/budget-book.js`) and downloads as an .xlsx with a sheet for each
+  part (`saveBook` in `app/sheet.js`). The adopted budget downloads the same way; the sealed text copy is still there for its fingerprint.
+- **Public page** (`#/d/<district>/budget`, `public_budget`; the phone's District pages through `public_board_screen`): off until the finance
+  chief publishes (`publish_budget_book`) a proposed or adopted budget. It shows a sealed copy, never the live figures.
+- The book is not the summary Tex. Educ. Code § 44.0041 asks for. Its categories and wording are for counsel: UNVERIFIED — LEGAL REVIEW REQUIRED.
+- **Monthly picture**: one page for the Board, on the screen and to print: spent and on order against the budget, by month, function and
+  fund, the same time last year, money in, and cash.
+
 ## Events
 | Publishes | When |
 |---|---|

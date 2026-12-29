@@ -293,9 +293,11 @@ final class GovernanceScreensTests: XCTestCase {
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", stack: "governance"), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": null}"#),
                        "A stack with its own reader is not asked for its name")
         XCTAssertTrue(GovernanceScreens.draws("business_office", "Cash flow"))
+        XCTAssertTrue(GovernanceScreens.draws("business_office", "Budget book"))
+        XCTAssertTrue(GovernanceScreens.draws("business_office", "Monthly picture"))
         XCTAssertFalse(GovernanceScreens.draws("business_office", "Payment runs"))
         // Money is entered on the website: none of the forecast's steps is one the phone may take
-        for call in ["set_forecast_assumption", "save_cash_month", "start_forecast", "decide_forecast_version"] {
+        for call in ["publish_budget_book", "put_positions_in_budget", "decide_budget_lines", "set_forecast_assumption", "save_cash_month", "start_forecast", "decide_forecast_version"] {
             XCTAssertNil(ServerCall(rawValue: call))
         }
     }

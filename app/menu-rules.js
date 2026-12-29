@@ -43,7 +43,7 @@ export default {
   business_office: {
     needs: { ...each(FIN, ['Chart of accounts', 'Contracts', 'Vendors', 'Inventory', 'Accounts payable', 'Payment runs',
       'Payments by year', 'Journal', 'General ledger', 'Financial statements', 'Year end', 'Receipts', 'Receivables', 'Leases',
-      'Debt', 'Forecast', 'Cash flow', 'Similar districts', 'Working papers', 'Board report', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
+      'Debt', 'Forecast', 'Cash flow', 'Similar districts', 'Working papers', 'Board report', 'Budget book', 'Monthly picture', 'Bank accounts', 'Bank reconciliation', 'Switching over']),
       'Sealed bids': 'part:work:purchasing', ...each(FIN, ['Price lists', 'Vendor sign-ins']), 'Positions to fund': 'part:work:accounts_payable', ...each(PAY, ['Payroll', 'Pay runs', 'Payroll setup', 'Benefit deductions', 'Bank and tax files']), 'Old checks': [...FIN, PAY], Reports: [...FIN, PAY], Import: ST, Settings: MG },
     brief: ['Overview', 'Budget', 'Forecast', 'Financial statements', 'Grants', 'Board report'],
   },
