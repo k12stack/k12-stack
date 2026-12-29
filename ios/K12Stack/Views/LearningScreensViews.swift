@@ -364,6 +364,13 @@ private struct LEMissingWorkView: View {
     }
 }
 
+/// The gradebook an assignment is in, and, for its teacher, what may be changed (0830).
+private struct LEAssignmentPage: Sendable {
+    var book: LearningScreens.Gradebook
+    var editor: LearningScreens.WorkEditor?
+    var standards: [LearningScreens.Standard] = []
+}
+
 /// One assignment: every student's work, graded from here by the class's teacher (grade_work).
 private struct LEAssignmentView: View {
     let classID: String
@@ -375,10 +382,10 @@ private struct LEAssignmentView: View {
     @State private var turn = 0
 
     var body: some View {
-        SafetyPage(title, key: "\(turn)", closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LearningScreens.Gradebook? in
-            let g = LearningScreens.Gradebook(json: try await leCall(.class_gradebook, .object(["p_class": .string(classID)])))
-            return g.allowed && g.assignments.contains(where: { $0.id == assignmentID }) ? g : nil
-        }) { g, ask in
+        SafetyPage(title, key: "\(turn)", closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LEAssignmentPage? in
+            try await load()
+        }) { page, ask in
+            let g: LearningScreens.Gradebook = page.book
             if let a = g.assignments.first(where: { $0.id == assignmentID }) {
                 Section {
                     LERow(title: a.dueWords, detail: a.detailWords, more: a.teks.isEmpty ? "" : "TEKS: \(a.teks.joined(separator: ", "))")
@@ -393,6 +400,7 @@ private struct LEAssignmentView: View {
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
+                    if let e = page.editor { changes(e, page.standards, ask) }
                 }
                 Section {
                     ForEach(g.students) { s in
@@ -430,6 +438,44 @@ private struct LEAssignmentView: View {
                 CLGroupsView(assignment: g.id, title: g.title) { _ in
                     groups = nil
                     turn += 1
+                }
+            }
+        }
+    }
+}
+
+/// The steps that change an assignment after it was saved.
+extension LEAssignmentView {
+    private func load() async throws -> LEAssignmentPage? {
+        let g = LearningScreens.Gradebook(json: try await leCall(.class_gradebook, .object(["p_class": .string(classID)])))
+        guard g.allowed, g.assignments.contains(where: { $0.id == assignmentID }) else { return nil }
+        var page = LEAssignmentPage(book: g)
+        if g.isTeacher, let reply = try? await leCall(.assignment_editor, .object(["p_id": .string(assignmentID)])) {
+            let e = LearningScreens.WorkEditor(json: reply)
+            if e.allowed, e.locked == nil { page.editor = e }
+            if page.editor != nil, !e.isQuiz { page.standards = LearningScreens.Teks(json: (try? await leCall(.learning_app_teks)) ?? .null).standards }
+        }
+        return page
+    }
+
+    @ViewBuilder private func changes(_ e: LearningScreens.WorkEditor, _ standards: [LearningScreens.Standard], _ ask: @escaping (SafetyAction) -> Void) -> some View {
+        Section {
+            if !e.isQuiz { Button("Change it") { ask(SafetyAction(LearningScreens.changeForm(e, standards: standards))) } }
+            if e.stopped { Button("Give it again") { ask(SafetyAction(LearningScreens.giveAgainForm(e))) } }
+            Button("Another due date for one student") { ask(SafetyAction(LearningScreens.studentDateForm(e))) }
+            Button("Copy it") { ask(SafetyAction(LearningScreens.copyWorkForm(e))) }
+            if let form = LearningScreens.takeBackForm(e) {
+                Button(e.canDelete ? "Delete it" : "Stop giving it", role: .destructive) { ask(SafetyAction(form)) }
+            }
+        }
+        if !e.ownDates.isEmpty {
+            Section("Dates you have given") {
+                ForEach(e.ownDates) { s in
+                    HStack {
+                        LERow(title: s.name, detail: "Due \(LearningScreens.day(s.dueOn))")
+                        Spacer()
+                        Button("Take it back") { ask(SafetyAction(LearningScreens.dateBackForm(e, s))) }.buttonStyle(.borderless)
+                    }
                 }
             }
         }

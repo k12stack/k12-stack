@@ -227,6 +227,8 @@ const MAY_CALL = [
   'retire_question_bank', 'save_questions', 'retire_question',
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
   'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
+  // Changing work after it was saved (0830)
+  'assignment_editor', 'change_assignment', 'delete_assignment', 'stop_assignment', 'give_student_date', 'copy_assignment',
   'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
   // Group work (0685)
   'set_assignment_groups', 'assignment_groups_of', 'suggest_groups', 'save_group_work', 'grade_group',

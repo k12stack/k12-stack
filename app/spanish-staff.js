@@ -1973,4 +1973,58 @@ Only written work is checked for copying.	Solo se buscan copias en trabajos escr
 Only work turned in online can be checked for copying.	Solo se buscan copias en trabajos entregados en línea.
 Group work can't open in an outside tool, which keeps each student's own work.	El trabajo en grupo no se puede abrir en una herramienta externa, que guarda el trabajo de cada estudiante.
 Someone has started this quiz here. Make a new one to give in the tool.	Alguien ya empezó este examen aquí. Haz uno nuevo para darlo en la herramienta.
+# Changing work after it was saved, another due date, and copies (0830)
+Move every due date by this many days	Mover cada fecha de entrega esta cantidad de días
+Choose both first days and the days between them are filled in, or type your own number. Leave it empty to bring the work in with no due dates.	Elige los dos primeros días y se llenan los días entre ellos, o escribe tu propio número. Déjalo vacío para traer los trabajos sin fecha de entrega.
+Change	Cambiar
+@Change {x}	Cambiar {x}
+Give it again	Volver a darlo
+Delete or stop giving it	Borrarlo o dejar de darlo
+Another due date for one student	Otra fecha de entrega para un estudiante
+· stopped	· suspendido
+Students have started this.	Los estudiantes ya empezaron este trabajo.
+Turned in: {n} · Graded: {n2}	Entregados: {n} · Calificados: {n2}
+Turned in: {n} · Graded: {n2}. Work that students have started or that has a grade can't be deleted.	Entregados: {n} · Calificados: {n2}. No se puede borrar un trabajo que los estudiantes ya empezaron o que tiene calificación.
+If you change the due date, lateness is worked out again for work already turned in. If you change the points, averages change right away. Grades already posted to a report card stay until you post them again.	Si cambias la fecha de entrega, se vuelve a calcular si llegó tarde lo que ya se entregó. Si cambias los puntos, los promedios cambian de inmediato. Las calificaciones ya enviadas a la boleta se quedan igual hasta que las envíes otra vez.
+Scores already given	Puntuaciones ya dadas
+Keep the points: 17 stays 17	Conservar los puntos: 17 sigue siendo 17
+Keep the percent: 17 of 20 becomes 34 of 40	Conservar el porcentaje: 17 de 20 pasa a ser 34 de 40
+It stays as it is, because students have turned it in.	Se queda como está, porque ya hay estudiantes que lo entregaron.
+Leave empty for no due date.	Déjalo vacío si no hay fecha de entrega.
+Save the change	Guardar el cambio
+Saved. Worked out again for {n} student[s].	Guardado. Se volvió a calcular para {n} estudiante[s].
+@Delete {x}?	¿Borrar {x}?
+Delete {x}?	¿Borrar {x}?
+Nobody has started it. It leaves the gradebook and the class page, and it can't be brought back.	Nadie lo ha empezado. Sale del libro de calificaciones y de la página de la clase, y no se puede recuperar.
+Delete it	Borrarlo
+Deleted	Borrado
+Stop giving {x}?	¿Dejar de dar {x}?
+Stop giving it	Dejar de darlo
+If you stop giving it, those students keep their work and their grades, and the grades still count. Nobody else is asked for it any more, and it is no longer missing for them. You can give it again later.	Si dejas de darlo, esos estudiantes conservan su trabajo y sus calificaciones, y las calificaciones siguen contando. A nadie más se le pide, y ya no le falta a nadie. Puedes volver a darlo después.
+It is open again for the students who have it. Add others under Who gets it.	Está abierto otra vez para los estudiantes que lo tienen. Agrega a otros en Quién lo recibe.
+Everyone has it again	Todos lo tienen otra vez
+The class's due date is {d}.	La fecha de entrega de la clase es el {d}.
+The class has no due date.	La clase no tiene fecha de entrega.
+Only this student and their family see the other date.	Solo este estudiante y su familia ven la otra fecha.
+Dates you have given	Fechas que has dado
+Give this date	Dar esta fecha
+Saved. Due {d}.	Guardado. Se entrega el {d}.
+Back to the class's date	Vuelve a tener la fecha de la clase
+If the work already came in, whether it was late is worked out again.	Si el trabajo ya llegó, se vuelve a calcular si llegó tarde.
+Check these dates, there is no school that day: {x}.	Revisa estas fechas, ese día no hay clases: {x}.
+Move the due date by this many days	Mover la fecha de entrega esta cantidad de días
+It has no due date to move.	No tiene fecha de entrega que mover.
+The copy is a draft. Students, work and grades are not copied.	La copia es un borrador. No se copian los estudiantes, sus trabajos ni sus calificaciones.
+Copied as a draft.	Copiado como borrador.
+@Copy {x}	Copiar {x}
+That class has no category by the same name, so choose one.	Esa clase no tiene una categoría con el mismo nombre, así que elige una.
+Students have already turned this in, so how it is turned in stays as it is.	Los estudiantes ya lo entregaron, así que la forma de entregarlo se queda como está.
+Students already have a mastery level on {x} from this work. Keep it on the list.	Los estudiantes ya tienen un nivel de dominio en {x} por este trabajo. Déjalo en la lista.
+Students already have a score on this, so it needs points.	Los estudiantes ya tienen una puntuación en este trabajo, así que necesita puntos.
+Some scores are more than twice {n} points. Choose to keep each student's percent.	Algunas puntuaciones pasan del doble de {n} puntos. Elige conservar el porcentaje de cada estudiante.
+Students have started this or have a grade on it, so it can't be deleted. Stop giving it instead: their work and grades stay.	Los estudiantes ya lo empezaron o tienen una calificación, así que no se puede borrar. Mejor deja de darlo: su trabajo y sus calificaciones se quedan.
+Something else still uses this work, or a legal hold keeps it. Stop giving it instead.	Algo más todavía usa este trabajo, o una retención legal lo conserva. Mejor deja de darlo.
+Students don't have this work now.	Los estudiantes no tienen este trabajo ahora.
+Choose today or a later day.	Elige hoy o un día posterior.
+Change a quiz in Quizzes, where its questions are.	Cambia un cuestionario en Cuestionarios, donde están sus preguntas.
 `;

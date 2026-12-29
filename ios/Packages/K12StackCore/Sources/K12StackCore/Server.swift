@@ -750,6 +750,13 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case let_student_on
     case waive_late
     case set_drop_lowest
+    // Changing work after it was saved, another due date for one student, and a copy of one piece (0830)
+    case assignment_editor
+    case change_assignment
+    case delete_assignment
+    case stop_assignment
+    case give_student_date
+    case copy_assignment
     case voice_comment_path
     case add_voice_comment
     case save_work_marks

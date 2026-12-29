@@ -634,16 +634,20 @@ public enum Classroom {
     public static func copyForm(_ s: Source, to classID: String) -> Form {
         Form("Copy \(s.name)", intro: "Units, pages, assignments, quizzes and rubrics come across as drafts. Students, work and grades never do.",
              fields: [Field("a", "First day of that class", .date, value: s.startsOn),
-                      Field("b", "First day of this one", .date, help: "With both days, every due date moves by the days between them. Leave this empty to bring the work in with no due dates.")],
+                      Field("b", "First day of this one", .date, help: "With both days, every due date moves by the days between them."),
+                      Field("n", "Or move every due date by this many days", help: "Leave this and the day above empty to bring the work in with no due dates.")],
              submit: "Copy it",
              steps: { v in
                  var shift: JSONValue = .null
-                 if let a = LearningScreens.answer(v, "a").flatMap({ SafetyScreens.date(day: $0) }), let b = LearningScreens.answer(v, "b").flatMap({ SafetyScreens.date(day: $0) }) {
+                 if let typed = LearningScreens.answer(v, "n") {
+                     guard let n = Int(typed) else { return nil }
+                     shift = .number(Double(n))
+                 } else if let a = LearningScreens.answer(v, "a").flatMap({ SafetyScreens.date(day: $0) }), let b = LearningScreens.answer(v, "b").flatMap({ SafetyScreens.date(day: $0) }) {
                      shift = .number((b.timeIntervalSince(a) / 86400).rounded())
                  }
                  return [Step(.copy_class, .object(["p_from": .string(s.id), "p_to": .string(classID), "p_shift_days": shift]))]
              },
-             done: { r in "Copied \(tally(r)). It is all still a draft." })
+             done: { r in "Copied \(tally(r)). It is all still a draft." + LearningScreens.offDayWords(r) })
     }
 
     public static func undoForm(_ b: Brought) -> Form {
