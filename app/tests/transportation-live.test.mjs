@@ -133,6 +133,10 @@ test('a parent sees the bus, the stop and the time, late or not, and whether the
   assert.match(familyBus({ allowed: true, rides: [{ ...ride, state: 'Done', reached: '07:24', near: null }] }), /reached your stop at 7:24 AM/);
   assert.match(familyBus({ allowed: true, rides: [{ ...ride, state: 'No signal', near: null, near_note: 'No recent position from the bus.' }] }), /No recent position/);
   assert.match(familyBus({ allowed: true, rides: [] }), /No bus ride is on record for today/);
+  const ahead = familyBus({ allowed: true, rides: [ride], changed_on: '2027-01-01', next: { day: '2027-01-04', rides: [{ direction: 'To school', stop: 'Mill <Lane>', time: '6:55 AM', bus: '22' }] } });
+  assert.match(ahead, /The stop, the time or the bus changed on Fri, Jan 1\./);
+  assert.match(ahead, /Starting Mon, Jan 4[\s\S]*Bus 22 at Mill &lt;Lane&gt;, 6:55 AM/);
+  assert.doesNotMatch(t, /Starting|changed on/, 'nothing about a change when there is none');
 });
 
 test('when the parent may not see it, the card says only what the server said', () => {
