@@ -33,13 +33,13 @@ revoke all on function _gc_audience(text, text) from public, anon, authenticated
 
 -- The audiences this person may write to now, each as {value: "kind|ref", label, group}. Someone named to send alerts may send
 -- one to anyone, as before (send_alert).
-create or replace function _comm_options() returns jsonb language plpgsql stable security definer set search_path = public as $$
+create or replace function _comm_options(p_saved boolean default true) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me uuid := current_person_id(); editor boolean := _comm_editor(); out jsonb;
         everyone boolean := editor or coalesce((comm_overview() ->> 'can_alert')::boolean, false);
 begin
   if me is null then return '[]'; end if;
   with want as (
-    select 1 as g, 'Saved audiences' as grp, a.name || ' (saved)' as label, a.kind, a.ref from comm_audiences a where _gc_comm_staff()
+    select 1 as g, 'Saved audiences' as grp, a.name || ' (saved)' as label, a.kind, a.ref from comm_audiences a where p_saved and _gc_comm_staff()
     union all select 2, 'Staff', 'All staff', 'staff_all', null
     union all select 3, 'Staff of a department', 'Staff of ' || u.name, 'staff_department', u.id from org_units u where u.kind = 'department'
     union all select 4, 'Staff of a campus', 'Staff of ' || r.name, 'staff_campus', r.key from org_units u join records r on r.id = u.location and r.kind = 'location' where u.kind = 'campus'
@@ -49,10 +49,10 @@ begin
                where c.status = 'active' and (exists (select 1 from class_staff st where st.class = c.id and st.person = me and (st.ends_on is null or st.ends_on >= current_date))
                   or exists (select 1 from role_assignments a join org_units u on u.id = a.department_id where a.person_id = me and u.kind = 'campus' and u.location = c.campus and assignment_active(a))))
   select coalesce(jsonb_agg(jsonb_build_object('value', kind || '|' || coalesce(ref, ''), 'label', label, 'group', grp) order by g, label), '[]') into out
-    from (select * from want where everyone or _comm_reach(kind, ref) is null order by g, label limit 600) w;
+    from (select distinct on (kind, ref) * from want where everyone or _comm_reach(kind, ref) is null order by kind, ref, g, label limit 600) w;   -- a saved one stands in for the same people
   return out;
 end $$;
-revoke all on function _comm_options() from public, anon, authenticated;
+revoke all on function _comm_options(boolean) from public, anon, authenticated;
 
 -- One student's family. By name for someone who may see the campus's students; otherwise the exact student number, with no name back.
 create or replace function _comm_students(p_q text) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -68,18 +68,18 @@ begin
 end $$;
 revoke all on function _comm_students(text) from public, anon, authenticated;
 
-create or replace function comm_choices(p_q text default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
+create or replace function comm_choices(p_q text default null, p_saved boolean default true) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare a jsonb;
 begin
   if current_person_id() is null then return jsonb_build_object('allowed', false, 'reason', 'Sign in first.'); end if;
   if check_authority(current_person_id(), 'communications.message.draft') is not null then
     return jsonb_build_object('allowed', false, 'reason', 'Writing a message is not part of your role. Ask the Communications department.');
   end if;
-  return jsonb_build_object('allowed', true, 'options', case when p_q is null then _comm_options() else '[]' end, 'students', _comm_students(p_q),
+  return jsonb_build_object('allowed', true, 'options', case when p_q is null then _comm_options(coalesce(p_saved, true)) else '[]' end, 'students', _comm_students(p_q),
     'by_name', coalesce(cardinality(student_campus_scope(current_person_id())), 0) > 0);
 end $$;
-revoke all on function comm_choices(text) from public, anon, authenticated;
-grant execute on function comm_choices(text) to authenticated;
+revoke all on function comm_choices(text, boolean) from public, anon, authenticated;
+grant execute on function comm_choices(text, boolean) to authenticated;
 
 -- The count before a send takes the list's own value ("guardians_campus|RBE") as well as the two parts of it
 select pg_temp.swap('preview_audience(text, text)', '  a := authorize(''communications.message.draft'');', '  if position(''|'' in coalesce(p_kind, '''')) > 0 then p_ref := nullif(split_part(p_kind, ''|'', 2), ''''); p_kind := split_part(p_kind, ''|'', 1); end if;
@@ -251,12 +251,13 @@ begin
       'facts', jsonb_build_array(jsonb_build_array('Why it did not go', m ->> 'held'), jsonb_build_array('What it says', m ->> 'body'), jsonb_build_array('Drafted by', m ->> 'drafted_by'), jsonb_build_array('Approved by', m ->> 'approved_by'),
                  jsonb_build_array('Sent', _gc_when((m ->> 'sent_at')::timestamptz)), jsonb_build_array('Goes on', case when m ->> 'sent_at' is null then _gc_when((m ->> 'send_at')::timestamptz) end),
                  jsonb_build_array('Reached', case when m ->> 'status' = 'Sent' and m -> 'reached' <> 'null' then concat_ws(', ', 'sent to ' || (m #>> '{reached,sent}') || ' of ' || (m #>> '{reached,all}'),
-                    case when (m #>> '{reached,waiting}')::int > 0 then (m #>> '{reached,waiting}') || ' waiting' end, case when (m #>> '{reached,not_sent}')::int > 0 then (m #>> '{reached,not_sent}') || ' not sent' end) end)),
+                    case when (m #>> '{reached,waiting}')::int > 0 then (m #>> '{reached,waiting}') || ' waiting' end, case when (m #>> '{reached,not_sent}')::int > 0 then (m #>> '{reached,not_sent}') || ' not sent' end) end))
+        -- the text in each other language
+        || (select coalesce(jsonb_agg(jsonb_build_array('In ' || case v ->> 'language' when 'en' then 'English' when 'es' then 'Spanish' else v ->> 'language' end || case when (v ->> 'approved')::boolean then '' else ' (not approved)' end, (v ->> 'title') || ': ' || (v ->> 'body'))), '[]')
+              from jsonb_array_elements(m -> 'versions') v where v ->> 'language' <> m ->> 'language'),
       'lines', case when m ->> 'status' = 'Sent' then (select coalesce(jsonb_agg(jsonb_build_object('title', x ->> 'who', 'detail', concat_ws(' · ', case x ->> 'channel' when 'inapp' then 'in the app' when 'push' then 'phone' else x ->> 'channel' end, case x ->> 'language' when 'es' then 'Spanish' end, x ->> 'state', x ->> 'why')) order by n), '[]')
                                                        from jsonb_array_elements(case when o <= 60 then _comm_report_lines(m ->> 'id', 60) else '[]' end) with ordinality y(x, n))
-                    -- before it goes: the text in each language
-                    else (select coalesce(jsonb_agg(jsonb_build_object('title', case v ->> 'language' when 'en' then 'English' when 'es' then 'Spanish' else v ->> 'language' end || ': ' || (v ->> 'title') || case when (v ->> 'approved')::boolean then '' else ' (not approved)' end, 'detail', v ->> 'body')), '[]')
-                            from jsonb_array_elements(m -> 'versions') v where jsonb_array_length(m -> 'versions') > 1) end,
+                    end,
       'actions', case when m ->> 'status' in ('Sent', 'Cancelled') then '[]'::jsonb else
         case when m ->> 'status' = 'Draft' then jsonb_build_array(
           _gc_a('send', 'Send', 'submit_message', jsonb_build_object('p_message', m ->> 'id'), jsonb_build_array(
@@ -336,7 +337,7 @@ create or replace function _gc_c_audiences() returns jsonb language plpgsql stab
 declare editor boolean := _comm_editor(); field jsonb;
 begin
   -- the saved ones themselves are no choice here
-  field := _gc_f('to', 'Who is in it', 'choice', true, null, jsonb_build_object('arg', 'p_kind,p_ref', 'as', 'pair', 'options', (select coalesce(jsonb_agg(o order by n), '[]') from jsonb_array_elements(_comm_options()) with ordinality y(o, n) where o ->> 'group' <> 'Saved audiences')));
+  field := _gc_f('to', 'Who is in it', 'choice', true, null, jsonb_build_object('arg', 'p_kind,p_ref', 'as', 'pair', 'options', _comm_options(false)));
   return jsonb_build_object('title', 'Audiences', 'intro', 'Saved audiences. The people in each are worked out when a message is sent, from the stack that keeps them.',
     'actions', case when editor then jsonb_build_array(_gc_a('new', 'Save an audience', 'save_comm_audience', '{}', jsonb_build_array(_gc_f('name', 'Name', 'text', true, null, '{"arg": "p_name"}'), field), '{"submit": "Save", "style": "primary", "done": "Saved."}')) else '[]'::jsonb end,
     'sections', jsonb_build_array(_gc_sec('Saved audiences', (select coalesce(jsonb_agg(_gc_row(jsonb_build_object('id', a.id, 'title', a.name, 'detail', _gc_audience(a.kind, a.ref),

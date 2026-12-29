@@ -1242,6 +1242,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_law_change
     case save_mark
     case save_message_version
+    case approve_message_version
+    case save_alert_template
+    case save_comm_audience
+    case remove_comm_audience
     case save_non_business_day
     case save_obligation
     case save_policy

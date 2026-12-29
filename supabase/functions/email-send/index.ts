@@ -3,11 +3,16 @@
 // already queued and authorized, so calling it just sends sooner. Without RESEND_API_KEY it sends nothing.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { kickAllowed } from "../_shared/kick.js";
+import { ALERT_KINDS, inOrder, replyLine, senderFor, tagFor } from "../_shared/mail.js";
 import { outboundFetch, screenDelivery } from "../_shared/outbound.js";
 
-const FROM_ADDRESS = Deno.env.get("EMAIL_FROM_ADDRESS") ?? "careers@k12stack.org";
-// Sub job offers and confirmations come from their own address, so subs can filter and trust them
-const SUB_FROM_ADDRESS = Deno.env.get("SUB_FROM_ADDRESS") ?? "subs@k12stack.org";
+// Who an email comes from, by what it is (_shared/mail.js): hiring; sub job offers and confirmations; and everything else, a
+// district notice, from EMAIL_NOTICE_FROM_ADDRESS once it is set (its domain must be verified with Resend first).
+const FROM = {
+  hiring: Deno.env.get("EMAIL_FROM_ADDRESS") ?? "careers@k12stack.org",
+  subs: Deno.env.get("SUB_FROM_ADDRESS") ?? "subs@k12stack.org",
+  notices: Deno.env.get("EMAIL_NOTICE_FROM_ADDRESS") ?? "",
+};
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const BATCH = 25;
 const MAX_ATTEMPTS = 4;
@@ -49,9 +54,9 @@ function render(e: Record<string, string>, b: Brand, district: string) {
 <tr><td style="padding:28px 32px 8px;font-family:Segoe UI,Helvetica,Arial,sans-serif">${logo}</td></tr>
 <tr><td style="padding:16px 32px 28px;font-family:Segoe UI,Helvetica,Arial,sans-serif">${paras}${button}${sig}</td></tr>
 </table>
-<p style="max-width:600px;margin:16px auto 0;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6e6e73">${foot ? foot + "<br>" : ""}Sent by ${esc(district)} through K12 Stack. Reply to this email to reach the district.</p>
+<p style="max-width:600px;margin:16px auto 0;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6e6e73">${foot ? foot + "<br>" : ""}Sent by ${esc(district)} through K12 Stack. ${replyLine(e.reply_to)}</p>
 </td></tr></table></body></html>`;
-  const text = `${e.body}${e.link ? `\n\n${e.link_label || "Open"}: ${e.link}` : ""}${b.email_signature ? `\n\n${b.email_signature}` : ""}\n\n--\nSent by ${district} through K12 Stack.`;
+  const text = `${e.body}${e.link ? `\n\n${e.link_label || "Open"}: ${e.link}` : ""}${b.email_signature ? `\n\n${b.email_signature}` : ""}\n\n--\nSent by ${district} through K12 Stack. ${replyLine(e.reply_to)}`;
   return { html, text };
 }
 
@@ -71,13 +76,13 @@ async function sendOne(e: Record<string, string>) {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json", "Idempotency-Key": e.id },
     body: JSON.stringify({
-      from: `${nameSafe(district)} <${String(e.kind).startsWith("sub_") ? SUB_FROM_ADDRESS : FROM_ADDRESS}>`,
+      from: `${nameSafe(district)} <${senderFor(e.kind, FROM)}>`,
       to: [to],
       reply_to: e.reply_to || undefined,
       subject: m.subject,
       html,
       text,
-      tags: [{ name: "kind", value: e.kind }],
+      tags: [{ name: "kind", value: tagFor(e.kind) }],
     }),
   }, { purpose: "delivery", screened: s });
   const out = await res.json().catch(() => ({}));
@@ -92,11 +97,16 @@ Deno.serve(async (req: Request) => {
   // put back anything a crashed run left half-sent
   await db.from("email_outbox").update({ status: "Queued" }).eq("status", "Sending")
     .lt("next_try_at", new Date(Date.now() - 10 * 60_000).toISOString());
-  const { data: rows, error } = await db.from("email_outbox").select("*").eq("status", "Queued")
-    .lte("next_try_at", new Date().toISOString()).order("created_at").limit(BATCH);
+  // emergency alerts first, then the oldest
+  const due = () => db.from("email_outbox").select("*").eq("status", "Queued").lte("next_try_at", new Date().toISOString()).order("created_at").limit(BATCH);
+  const { data: alerts, error: alertError } = await due().in("kind", ALERT_KINDS);
+  if (alertError) return Response.json({ error: alertError.message }, { status: 500 });
+  const { data: others, error } = (alerts?.length ?? 0) < BATCH
+    ? await due().not("kind", "in", `(${ALERT_KINDS.map((k) => `"${k}"`).join(",")})`) : { data: [], error: null };
+  const rows = inOrder(alerts, others, BATCH);
   if (error) return Response.json({ error: error.message }, { status: 500 });
   let sent = 0, failed = 0;
-  for (const e of rows ?? []) {
+  for (const e of rows) {
     // claim it; another run may have taken it first
     const { data: claimed } = await db.from("email_outbox")
       .update({ status: "Sending", attempts: e.attempts + 1, next_try_at: new Date().toISOString() })

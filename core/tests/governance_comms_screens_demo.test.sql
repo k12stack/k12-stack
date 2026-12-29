@@ -535,16 +535,16 @@ select t_ok((gc7_do(gc7_step('governance', 'Policy audit', null, 'run')) ->> 'al
 
 -- ===================================================================== Communications: a send counts the people first
 select gc7_as('comm_specialist');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice (demo)", "body": "Offices open late Friday (demo).", "to": "staff_department|accounts_payable"}') ->> 'allowed')::boolean
               and gc7_one($$select status from comm_messages where title = 'Phone test notice (demo)'$$) = 'Draft',
             'The Specialist drafts a message to a department; nothing is sent');
-select t_ok((gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "kind": "staff_all", "saved": "guardians_campus|RBE"}') ->> 'p_audience') = 'guardians_campus'
-              and (gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "kind": "staff_all", "saved": "guardians_campus|RBE"}') ->> 'p_ref') = 'RBE'
-              and (gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "kind": "staff_all"}') ->> 'p_audience') = 'staff_all',
-            'A saved audience takes the place of the kind and which one, as on the website');
+select t_ok((gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "to": "guardians_campus|RBE"}') ->> 'p_audience') = 'guardians_campus'
+              and (gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "to": "guardians_campus|RBE"}') ->> 'p_ref') = 'RBE'
+              and (gc7_args(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "t", "body": "b", "to": "staff_all|"}') ->> 'p_audience') = 'staff_all',
+            'Who it goes to is one list, a saved audience included; its answer says the kind and which one, as on the website');
 insert into gc7_v select 'msg', gc7_one($$select id from comm_messages where title = 'Phone test notice (demo)'$$);
 select t_ok(gc7_step('communications', 'Messages', null, 'send', 'Phone test notice (demo)') -> 'check' ->> 'call' = 'preview_audience'
-              and gc7_step('communications', 'Messages', null, 'send', 'Phone test notice (demo)') ->> 'confirm' like 'Send "Phone test notice (demo)" to A department''s staff (accounts_payable): {count} people.%',
+              and gc7_step('communications', 'Messages', null, 'send', 'Phone test notice (demo)') ->> 'confirm' like 'Send "Phone test notice (demo)" to Staff of Accounts Payable%: {count} people.%',
             'Send counts the people in the audience first, and names the audience and the count before it sends');
 select t_ok((gc7_call('preview_audience', gc7_step('communications', 'Messages', null, 'send', 'Phone test notice (demo)') -> 'check' -> 'args') ->> 'count')::int
               = gc7_one($$select count(*) from role_assignments where department_id = 'accounts_payable' and assignment_active(role_assignments)$$)::int,
@@ -553,12 +553,12 @@ select t_ok(gc7_try(gc7_step('communications', 'Messages', null, 'send', 'Phone 
               and gc7_one(format('select status from comm_messages where id = %L', (select v from gc7_v where k = 'msg'))) = 'Draft',
             'The Specialist may not send to a department, as on the website: the server says why and the draft stays a draft');
 select gc7_as('comm_director');
-select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "kind": "staff_department", "ref": "accounts_payable"}') ->> 'allowed')::boolean
+select t_ok((gc7_do(gc7_step('communications', 'Compose', null, 'compose'), '{"title": "Phone test notice from the Director (demo)", "body": "Offices open late Friday (demo).", "to": "staff_department|accounts_payable"}') ->> 'allowed')::boolean
               and gc7_do(gc7_step('communications', 'Messages', null, 'send', 'Phone test notice from the Director (demo)')) ->> 'status' = 'Sent'
               and gc7_one($$select count(*) from comm_deliveries d join comm_messages m on m.id = d.message where m.title = 'Phone test notice from the Director (demo)'$$)::int > 0,
             'The Director''s own message, under the approval size, goes now, with a delivery for each person and channel');
 select gc7_as('comm_director');
-select t_ok(gc7_step('communications', 'Messages', null, 'approve', 'Riverbend picture day') ->> 'confirm' like 'Approve and send "Riverbend picture day" to A campus''s families (RBE): 30 people.%',
+select t_ok(gc7_step('communications', 'Messages', null, 'approve', 'Riverbend picture day') ->> 'confirm' like 'Approve and send "Riverbend picture day" to Families of Riverbend Elementary%: 30 people.%',
             'Approving names the audience and the people before it sends');
 insert into gc7_v select 'mails', gc7_one($$select count(*) from email_outbox$$);
 select t_ok(gc7_do(gc7_step('communications', 'Messages', null, 'approve', 'Riverbend picture day')) ->> 'status' = 'Sent'
@@ -571,23 +571,36 @@ select t_ok((gc7_do(gc7_step('communications', 'Messages', null, 'language', 'In
 select t_ok(gc7_step('communications', 'Messages', null, 'approve', 'Inclement weather plan') is not null
               and gc7_refused(gc7_step('communications', 'Messages', null, 'approve', 'Inclement weather plan')),
             'and the drafter can''t approve their own message');
+-- 0818: the Spanish is approved on the phone by someone who did not write it, who reads both texts first
+select t_ok(gc7_step('communications', 'Messages', null, 'approve_es', 'Inclement weather plan') is null, 'Whoever wrote the Spanish is not offered to approve it');
+select gc7_as('comm_specialist');
+select t_ok(gc7_step('communications', 'Messages', null, 'approve_es', 'Inclement weather plan') ->> 'intro' like '%The original%Plan para el mal tiempo (demo)%Cómo decidimos (demo).%', 'Someone else is, and sees both texts');
+select t_ok((gc7_do(gc7_step('communications', 'Messages', null, 'approve_es', 'Inclement weather plan')) ->> 'approved')::boolean, 'and approves it');
+select t_ok(gc7_step('communications', 'Messages', null, 'approve_es', 'Inclement weather plan') is null, 'so it is offered no more');
+select t_ok((gc7_do(gc7_step('communications', 'Audiences', null, 'new'), '{"name": "Phone test audience (demo)", "to": "staff_department|accounts_payable"}') ->> 'allowed')::boolean, 'An audience is saved on the phone');
+select t_ok((gc7_do(gc7_step('communications', 'Audiences', null, 'change', 'Phone test audience (demo)'), '{"name": "Phone test audience 2 (demo)", "to": "staff_department|communications"}') ->> 'allowed')::boolean, 'changed');
+select t_ok((gc7_do(gc7_step('communications', 'Audiences', null, 'remove', 'Phone test audience 2 (demo)')) ->> 'removed')::boolean, 'and removed');
+select t_ok((gc7_do(gc7_step('communications', 'Alerts', null, 'new'), '{"id": "PHONETEST", "title": "Test (demo)", "body": "This is a test (demo).", "title_es": "Prueba (demo)", "body_es": "Esto es una prueba (demo)."}') ->> 'allowed')::boolean
+              and gc7_step('communications', 'Alerts', null, 'change', 'PHONETEST%') is not null, 'An alert is written on the phone, in both languages');
+select gc7_as('comm_director');
+select t_ok(gc7_step('communications', 'Alerts', null, 'approve', 'PHONETEST%') ->> 'intro' like '%This is a test (demo).%Esto es una prueba (demo).%', 'and the Director reads both before approving it');
 select t_ok((gc7_do(gc7_step('communications', 'Messages', null, 'cancel', 'Inclement weather plan')) ->> 'status') = 'Cancelled',
             'It is cancelled instead; nothing is sent');
 select t_ok((gc7_do(gc7_step('communications', 'Audiences', null, 'count', 'Riverbend families')) ->> 'count')::int > 0, 'A saved audience''s people are counted');
 
 -- Emergency alerts: only the named senders; practice reaches only the sender; a send names the audience and the count.
-select t_ok(gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%') -> 'check' -> 'from' = '{"p_kind": "kind", "p_ref": "ref"}'
-              and gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%') ->> 'confirm' like 'Send the LOCKOUT alert now to {=kind} {=ref}: {count} people.%',
+select t_ok(gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%') -> 'check' -> 'from' = '{"p_kind": "to"}'
+              and gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%') ->> 'confirm' like 'Send the LOCKOUT alert now to {=to}: {count} people.%',
             'Sending an alert counts the people in the audience chosen and names it before it goes');
 select t_ok((gc7_do(gc7_step('communications', 'Alerts', null, 'practice', 'LOCKOUT%')) ->> 'recipients')::int = 1,
             'Practice reaches only the sender');
-select t_ok((gc7_do(gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%'), '{"kind": "staff_department", "ref": "communications"}') ->> 'recipients')::int
+select t_ok((gc7_do(gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%'), '{"to": "staff_department|communications"}') ->> 'recipients')::int
               = (gc7_call('preview_audience', '{"p_kind": "staff_department", "p_ref": "communications"}') ->> 'count')::int,
             'The Director, a named sender, sends the alert to the people counted');
 select t_ok(gc7_step('communications', 'Alerts', null, 'approve', 'CLOSURE%') is not null, 'An alert not yet approved offers Approve');
 select gc7_as('comm_specialist');
 select t_ok(gc7_step('communications', 'Alerts', null, 'send', 'LOCKOUT%') is null and gc7_step('communications', 'Alerts', null, 'practice', 'LOCKOUT%') is null,
             'The Specialist, who is not a named sender, is offered no send');
-select t_ok(gc7_refused((select action from gc7_steps_seen where action ->> 'id' = 'send' and action ->> 'call' = 'send_alert' limit 1), '{"kind": "staff_all"}'),
+select t_ok(gc7_refused((select action from gc7_steps_seen where action ->> 'id' = 'send' and action ->> 'call' = 'send_alert' limit 1), '{"to": "staff_all|"}'),
             'and send_alert refuses them, as on the website');
 reset role;
