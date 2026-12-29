@@ -28,7 +28,7 @@ The LMS in Texas terms: courses and classes, assignments aligned to the TEKS, th
 Publishes `learning.*` (assignment published, work submitted, grade entered, grades released, grading overdue, notices, eligibility, library and agreements) and `core.connection.changed`, `core.lti.deletion_requested`. The full list is in `docs/stack-map.md`.
 
 ## Settings
-None registered for this stack yet. Work order task 10 checks every setting a function reads.
+In Settings, under Teaching and Learning: passing average, missing work as zero, lateness, mastery levels and method, letters, grading window, notices, AI help and more. Each says who owns it.
 
 ## Tests
 `tests/learning*.test.sql` (moved from `core/tests/`).

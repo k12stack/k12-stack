@@ -105,6 +105,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // checklist, recording its pre-trip or post-trip inspection, and approving or denying a trip on the decision card.
     // Who is next on a trip comes through answer_step, and Nudge through nudge_step.
     case tr_my_bus
+    case tr_my_run_needs
     case tr_submit_inspection
     case tr_decide_trip
     // Trips and bus incidents on the phone: Transportation seats a trip, a campus files a bus incident in Student
@@ -863,6 +864,8 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case fork_curriculum_item
     case use_curriculum_item
     case submit_curriculum_item
+    case retire_curriculum_item
+    case end_supplemental_agreement
     case decide_curriculum_item
     case finish_development_request
     case respond_supplemental_agreement
@@ -932,6 +935,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_school_year
     case schedule_overview
     case set_case_team
+    case set_course_weight
     case set_grading_period_status
     case set_school_day
     case set_school_year_status
@@ -1137,6 +1141,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case finish_practice_payment
     case add_student_charge
     case close_student_charge
+    case lunch_below_zero_file
     case save_school_event
     case cancel_school_event
     case send_registration

@@ -353,6 +353,15 @@ public enum LearningScreens {
         }
     }
 
+    /// The mastery levels to choose from. The four words are the four-level scale's; any other scale is numbered, as on the website.
+    public static func levelOptions(_ count: Int) -> [Option] {
+        let top = max(2, count)
+        return (1...top).map { (n: Int) -> Option in
+            if top == 4 { return Option(String(n), levelWords(n)) }
+            return Option(String(n), n == 1 ? "1 Lowest" : n == top ? "\(n) Highest" : "\(n)")
+        }
+    }
+
     public struct Student: Sendable, Equatable, Identifiable, Hashable {
         public var id: String
         public var name: String
@@ -448,8 +457,14 @@ public enum LearningScreens {
         /// Percent of the points a day, and the most. Nil when the district takes nothing off.
         public var latePerDay: Double?
         public var lateMost: Double?
+        /// The district counts missing work as zero in averages.
+        public var missingZero: Bool
+        /// How many levels the district's mastery scale has.
+        public var levels: Int
 
         public init(json: JSONValue) {
+            missingZero = json["missing_zero"]?.bool ?? false
+            levels = LearningScreens.number(json["levels"]).map { Int($0) } ?? 4
             letters = LearningScreens.text(json["letters"])
             latePerDay = LearningScreens.number(json["late_rule"]?["per_day"])
             lateMost = LearningScreens.number(json["late_rule"]?["most"])
@@ -511,7 +526,8 @@ public enum LearningScreens {
         }
 
         public var footer: String {
-            "Averages count only grades entered. \"Not graded yet\" and \"Turned in\" never count as zero. Grades reflect mastery and no minimum grade is required (TEC 28.0216). Below \(LearningScreens.figure(passing)) at the end of a grading period affects extracurricular eligibility (TEC 33.081)."
+            (missingZero ? "Averages count the grades entered, and missing work counts as zero." : "Averages count only grades entered.")
+                + " \"Not graded yet\" and \"Turned in\" never count as zero. Grades reflect mastery and no minimum grade is required (TEC 28.0216). Below \(LearningScreens.figure(passing)) at the end of a grading period affects extracurricular eligibility (TEC 33.081)."
         }
     }
 
@@ -527,7 +543,7 @@ public enum LearningScreens {
                             help: "Leave it at None to use the score.", value: current))
         for (i, standard) in a.standards.enumerated() {
             let code = i < a.teks.count ? a.teks[i] : ""
-            fields.append(Field("m_" + standard, "TEKS \(code) mastery", .choice((1...4).map { Option(String($0), levelWords($0)) }),
+            fields.append(Field("m_" + standard, "TEKS \(code) mastery", .choice(levelOptions(g.levels)),
                                 help: "None means no evidence."))
         }
         let wasWaived = w?.lateWaived == true
@@ -1037,6 +1053,7 @@ public enum LearningScreens {
         public var forks: Int
         public var mine: Bool
         public var canApprove: Bool
+        public var canRetire: Bool
         public var sboeApproved: Bool
         public var parentVisible: Bool
         public var source: String
@@ -1067,6 +1084,7 @@ public enum LearningScreens {
             forks = LearningScreens.int(json["forks"])
             mine = LearningScreens.flag(json["mine"])
             canApprove = LearningScreens.flag(json["can_approve"])
+            canRetire = LearningScreens.flag(json["can_retire"])
             sboeApproved = LearningScreens.flag(json["sboe_approved"])
             parentVisible = LearningScreens.flag(json["parent_visible"])
             source = LearningScreens.text(json["source"]) ?? ""
@@ -1150,6 +1168,7 @@ public enum LearningScreens {
         public var description: String
         public var compensation: String?
         public var extraDuties: String?
+        public var canEnd: Bool = false
 
         /// "initial lesson design · DEMO-MATH3 · Jan 10, 2027 to Jan 30, 2027 · $35 an hour · offered by Dr. Alicia Grant".
         public var detailWords: String {
@@ -1218,7 +1237,8 @@ public enum LearningScreens {
                                  courses: LearningScreens.list(a["courses"]), startsOn: LearningScreens.text(a["starts_on"]),
                                  endsOn: LearningScreens.text(a["ends_on"]), offeredBy: LearningScreens.plain(LearningScreens.text(a["offered_by"])),
                                  description: LearningScreens.text(a["description"]) ?? "Supplemental agreement",
-                                 compensation: LearningScreens.text(a["compensation"]), extraDuties: LearningScreens.text(a["extra_duties"]))
+                                 compensation: LearningScreens.text(a["compensation"]), extraDuties: LearningScreens.text(a["extra_duties"]),
+                                 canEnd: LearningScreens.flag(a["can_end"]))
             }
             myClasses = (json["my_classes"]?.array ?? []).compactMap { c in
                 guard let id = LearningScreens.id(c["id"]) else { return nil }
@@ -1231,6 +1251,8 @@ public enum LearningScreens {
 
         /// Agreements offered to the signed-in teacher, waiting for their answer.
         public var toSign: [Agreement] { agreements.filter { $0.mine && $0.status == "offered" } }
+        /// Agreements still running, or waiting for the teacher, that this person may end.
+        public var running: [Agreement] { agreements.filter { $0.canEnd && !($0.mine && $0.status == "offered") } }
     }
 
     /// The library's tabs, as the website names them, and the tier each asks curriculum_library for.
@@ -1334,6 +1356,20 @@ public enum LearningScreens {
     public static func approveForm(_ i: Item) -> Form {
         Form("Approve", intro: "Approving seals the material as it is now.", submit: "Approve", confirm: "Approve \(i.title)?",
              steps: one(.decide_curriculum_item, ["p_id": .string(i.id), "p_decision": .string("approve")]), done: { _ in "Approved and sealed." })
+    }
+
+    /// Take a material off the library's list (retire_curriculum_item).
+    public static func retireForm(_ i: Item) -> Form {
+        Form("Take it off the list", intro: "Nobody finds it in the library any more. Copies people made, and work already given to a class, stay as they are.",
+             fields: [Field("n", "Why", .longText)], submit: "Take it off",
+             steps: { v in [Step(.retire_curriculum_item, .object(["p_id": .string(i.id), "p_note": opt(v, "n")]))] },
+             done: { _ in "Taken off the list." })
+    }
+
+    public static func endAgreementForm(_ a: Agreement) -> Form {
+        Form("End this agreement", intro: "\(a.description) With \(a.teacher). Work already asked for under it stays on the list. A new agreement can be offered later.",
+             submit: "End it", confirm: "The agreement stops today.",
+             steps: one(.end_supplemental_agreement, ["p_id": .string(a.id)]), done: { _ in "Ended." })
     }
 
     public static func returnForm(_ i: Item) -> Form {

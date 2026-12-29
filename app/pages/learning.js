@@ -86,7 +86,8 @@ async function gradebook() {
     <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
       <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>${s.letter ? ` ${esc(s.letter)}` : ''}` : '<span class="small muted">no grades yet</span>'}</td>
       ${as.map(a => `<td class="gbc ${teacher ? 'edit' : ''}" ${teacher ? `data-g="${esc(a.id)}|${esc(s.id)}"` : ''}>${teacher ? `<button type="button" class="linkbtn gbcell" aria-label="${esc(s.name)}, ${esc(a.title)}: ${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)).replace(/<[^>]*>/g, ' ').trim() || 'nothing yet'}">${cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id)) || '…'}</button>` : cell(s.work?.[a.id], a, g.passing, list(s.dropped).includes(a.id))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="small muted">Averages count only grades you've entered${'' /* plus missing work if the district counts it */}. "Not graded yet" and "Turned in" never count as zero.${dropLine(g)}${g.late_rule ? ` Late work turned in online loses ${+g.late_rule.per_day}% of the points a day, ${+g.late_rule.most}% at most, unless you take nothing off.` : ''}${g.letters ? ` Letters: ${esc(g.letters)}.` : ''}
+    <p class="small muted"><span>${g.missing_zero ? 'Averages count the grades you\'ve entered, and missing work counts as zero. "Not graded yet" and "Turned in" never count as zero.'
+      : 'Averages count only grades you\'ve entered. "Not graded yet" and "Turned in" never count as zero.'}</span>${dropLine(g)}${g.late_rule ? ` Late work turned in online loses ${+g.late_rule.per_day}% of the points a day, ${+g.late_rule.most}% at most, unless you take nothing off.` : ''}${g.letters ? ` Letters: ${esc(g.letters)}.` : ''}
       Grades reflect mastery and no minimum grade is required (TEC §28.0216). Below ${g.passing} at the end of a grading period affects extracurricular eligibility (TEC §33.081).</p>` +
     (st.some(s => list(s.mastery).length) ? card('TEKS mastery', table(st, [{ h: 'Student', v: s => s.name },
       ...[...new Map(st.flatMap(s => list(s.mastery)).map(m => [m.code, m])).values()].map(m => ({ h: m.code, html: s => {
@@ -158,6 +159,10 @@ function assignmentMenu(g, a) {
   });
 }
 
+// The district sets how many levels there are (2 to 10). The four words are the four-level scale's; any other scale is numbered
+export const masteryLevels = n => Array.from({ length: n }, (_, i) => ({ value: String(i + 1),
+  label: n === 4 ? ['1 Beginning', '2 Approaching', '3 Meets', '4 Masters'][i] : i === 0 ? '1 Lowest' : i === n - 1 ? `${n} Highest` : String(i + 1) }));
+
 function gradeDialog(g, a, s) {
   const w = s.work?.[a.id] || {};
   if (a.only_some && !list(a.for).includes(s.id)) return toast(`${a.title} isn't for ${s.name}. Add them under Who gets it.`);
@@ -168,7 +173,7 @@ function gradeDialog(g, a, s) {
       options: [{ value: '', label: 'Use the score' }, { value: 'missing', label: 'Mark missing' }, { value: 'excused', label: 'Excuse it (not counted)' }] },
     ...(g.late_rule && (w.late || w.late_waived) ? [{ name: 'lw', label: 'It came in late', type: 'select', value: w.late_waived ? 'no' : 'yes', options: [{ value: 'yes', label: 'Follow the district\'s late rule' }, { value: 'no', label: 'Take nothing off' }] }] : []),
     ...ids.map((id, i) => ({ name: 'm_' + id, label: `TEKS ${teks[i] || ''} mastery`, type: 'select', blank: 'No evidence',
-      options: ['1', '2', '3', '4'].map(v => ({ value: v, label: { 1: '1 Beginning', 2: '2 Approaching', 3: '3 Meets', 4: '4 Masters' }[v] })) })),
+      options: masteryLevels(+g.levels || 4) })),
     { name: 'fb', label: 'Feedback', type: 'textarea', full: true }],
     'Save grade', f => {
       const levels = Object.fromEntries(Object.entries(f).filter(([k, v]) => k.startsWith('m_') && v).map(([k, v]) => [k.slice(2), +v]));
@@ -291,7 +296,7 @@ async function library() {
   const { v: mineOn, e: noConns } = await part(rpc('my_connections'), {});
   r.conns = mineOn.connections || {};
   const items = list(r.items), approve = list(r.to_approve), mine = list(r.mine_pending), reqs = list(r.requests), agr = list(r.agreements);
-  const offered = agr.filter(a => a.mine && a.status === 'offered');
+  const offered = agr.filter(a => a.mine && a.status === 'offered'), running = agr.filter(a => a.can_end && !offered.includes(a));
   main().innerHTML = head('Library', 'District Approved materials, what your campus shares, and your own. Copy anything to make it yours. Each copy says where it came from.',
       `${r.can_write ? '<button class="primary" id="newitem">New material</button>' : ''}
        ${r.can_approve || r.can_manage ? '<button class="ghost" id="askdev">Ask for materials</button> <button class="ghost" id="offer">Offer an agreement</button>' : ''}`) +
@@ -301,6 +306,9 @@ async function library() {
         ${a.extra_duties ? `<div class="small">Extra duties: ${esc(a.extra_duties)}</div>` : ''}
         <button class="primary sm" data-sign="${esc(a.id)}">Sign</button> <button class="ghost sm" data-decline="${esc(a.id)}">Decline</button></div>`).join('') +
         '<p class="small muted">TEC §21.4045: you can\'t be required to use planning time to create or select materials that first cover the TEKS unless you sign an agreement like this. You may always choose to share your own work.</p>') : '') +
+    (running.length ? card('Supplemental agreements', table(running, [{ h: 'Agreement', html: a => `<b>${esc(a.description)}</b><div class="small muted">${esc(a.scope.map(kindWord).join(' and '))}${a.courses.length ? ' · ' + esc(a.courses.join(', ')) : ''}</div>` },
+      { h: 'Teacher', v: a => strip(a.teacher) }, { h: 'Dates', v: a => `${day(a.starts_on)} to ${day(a.ends_on)}` }, { h: 'Status', html: a => a.status === 'active' ? pill('Signed', 'ok') : pill('Waiting for the teacher', 'warn') },
+      { h: '', html: a => `<button class="ghost sm" data-endagr="${esc(a.id)}">End it</button>` }], { search: false })) : '') +
     (approve.length ? card(`Waiting for your approval (${approve.length})`, table(approve, [{ h: 'Material', html: i => `<a href="#" data-open="${esc(i.id)}"><b>${esc(i.title)}</b></a><div class="small muted">${esc(kindWord(i.kind))} · ${esc(i.course || '')}</div>` },
       { h: 'From', v: i => strip(i.owner) }, { h: 'For', v: i => i.requested_tier === 'district' ? 'District Approved' : 'Campus Shared' },
       { h: 'TEKS', v: i => list(i.teks).join(', ') },
@@ -329,6 +337,8 @@ async function library() {
   bind('[data-sign]', 'click', (e, b) => formDialog('Sign the agreement', [{ name: 'n', label: 'Type your full name to sign', required: true, full: true }], 'Sign',
     f => act('respond_supplemental_agreement', { p_id: b.dataset.sign, p_accept: true, p_typed_name: f.n }, 'Signed')));
   bind('[data-decline]', 'click', (e, b) => act('respond_supplemental_agreement', { p_id: b.dataset.decline, p_accept: false }, 'Declined'));
+  bind('[data-endagr]', 'click', (e, b) => formDialog('End this agreement', [], 'End it', () => act('end_supplemental_agreement', { p_id: b.dataset.endagr }, 'Ended'),
+    'It stops today. Work already asked for under it stays on the list. A new agreement can be offered later.'));
   bind('#askdev', 'click', () => formDialog('Ask a teacher for materials', [
     { name: 'e', label: 'Teacher\'s email', type: 'email', required: true }, { name: 'c', label: 'Course number' },
     { name: 't', label: 'What is needed', required: true, full: true }, { name: 'd', label: 'Due', type: 'date' }, { name: 'n', label: 'Note', type: 'textarea', full: true }],
@@ -362,7 +372,7 @@ async function openItem(id, lib) {
       ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? '<button class="ghost" id="edit">Edit</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier === 'personal' ? '<button class="ghost" id="subc">Share with my campus</button>' : ''}
       ${i.mine && i.status !== 'pending' && i.tier !== 'district' ? '<button class="ghost" id="subd">Submit for District Approved</button>' : ''}
-      ${i.can_approve ? '<button class="primary" id="appr">Approve</button>' : ''}</div>
+      ${i.can_approve ? '<button class="primary" id="appr">Approve</button>' : ''}${i.can_retire ? '<button class="ghost" id="retire">Take it off the list</button>' : ''}</div>
     ${i.mine && i.tier === 'personal' && i.status !== 'pending' ? `<div class="formactions attachbar">${Object.keys(PROVIDERS).filter(p => lib?.conns?.[p]?.open).map(p =>
         p === 'canva' ? '<button class="ghost sm" id="canva">New Canva design</button> <button class="ghost sm" data-paste="canva">Link a Canva design</button>'
         : `<button class="ghost sm" data-pick="${p}">Attach from ${PROVIDERS[p]}</button> <button class="ghost sm" data-paste="${p}">Paste a ${PROVIDERS[p]} link</button>`).join(' ')}</div>` : ''}`, d => {
@@ -372,6 +382,8 @@ async function openItem(id, lib) {
     on('#edit', () => itemForm(i));
     on('#subc', () => act('submit_curriculum_item', { p_id: id, p_tier: 'campus' }, 'Sent to your campus leader'));
     on('#subd', () => act('submit_curriculum_item', { p_id: id, p_tier: 'district' }, 'Sent to Curriculum and Instruction'));
+    on('#retire', () => formDialog('Take it off the list', [{ name: 'n', label: 'Why', full: true }], 'Take it off', f => act('retire_curriculum_item', { p_id: id, p_note: f.n || null }, 'Taken off the list'),
+      'Nobody finds it in the library any more. Copies people made, and work already given to a class, stay as they are.'));
     on('#appr', () => act('decide_curriculum_item', { p_id: id, p_decision: 'approve' }, 'Approved and sealed'));
     const attach = async (p, paste) => { const f = await pickFile(p, lib.conns[p], paste); if (f) act('attach_cloud_file', { p_target: 'library_item', p_id: id, p_provider: p, p_file: f }, 'Attached'); };
     d.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => attach(b.dataset.pick, false)));

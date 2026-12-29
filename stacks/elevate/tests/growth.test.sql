@@ -170,9 +170,12 @@ select pg_temp.as_user(:'CCH');
 select t_ok((elevate_plan(:'TCH') ->> 'role') = 'coach' and t_allowed(elevate_plan_item_save(null, jsonb_build_object('employee', :'TCH', 'need', 'Sort exit tickets by error before planning small groups.', 'code', '2.5')))
         and not t_allowed(elevate_plan(:'TC2')) and (select count(*) = 1 from jsonb_array_elements(elevate_plan() -> 'people')), 'Cora reads and adds to Tia''s plan, and no one else''s');
 select t_ok(elevate_plan_close(:'TCH', 'The coach is closing it.') ->> 'reason' like 'The educator or their appraiser%', 'A coach does not close a plan');
+select t_ok(elevate_home() -> 'coach_visits_to_appraiser' = 'false', 'The Overview says a coach''s visits stay between them');
 reset role;
 update settings set value = '"yes"' where key = 'elevate_coach_visits_to_appraiser';
 set role authenticated;
+select pg_temp.as_user(:'TCH');
+select t_ok(elevate_home() -> 'coach_visits_to_appraiser' = 'true', 'and tells the teacher when the district shares them with the appraiser');
 select pg_temp.as_user(:'CCH');
 select elevate_observation_save(null, jsonb_build_object('employee', :'TCH', 'purpose', 'Formative coaching', 'kind', 'Walkthrough', 'started_at', now() - interval '20 minutes',
   'feedback', '{"observed":"Whiteboards up at the midpoint; Tia regrouped two tables on the spot."}'::jsonb)) ->> 'id' as o3 \gset

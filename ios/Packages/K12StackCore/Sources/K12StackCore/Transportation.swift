@@ -10,7 +10,8 @@ import Foundation
 // A trip's approval is decided on the decision card (tr_decide_trip): the stack's own check card, then Approve, Hold
 // or Deny with a reason. Who is next on a trip, and Nudge, come from the "Where my trips stand" answer.
 //
-// Nothing here names a rider. Trips and runs carry counts.
+// Trips and runs carry counts and name no rider. The one exception is RunNeeds, which the driver or aide of a run opens on
+// purpose, on record: what each rider's plan requires of the ride, never which plan.
 
 /// Today's bus for the person who drives it, and the checklist for it.
 public struct MyBus: Sendable, Equatable {
@@ -48,6 +49,14 @@ public struct MyBus: Sendable, Equatable {
         public let riders: Int
         public let needs: Int
         public let asAide: Bool
+
+        /// "14 riders today · 2 with needs from a plan · you are the aide".
+        public var words: String {
+            var out = [riders == 1 ? "1 rider today" : "\(riders) riders today"]
+            if needs > 0 { out.append("\(needs) with needs from a plan") }
+            if asAide { out.append("you are the aide") }
+            return out.joined(separator: " · ")
+        }
     }
 
     public let allowed: Bool
@@ -87,6 +96,32 @@ public struct MyBus: Sendable, Equatable {
     }
 
     public func bus(_ vehicle: String) -> Bus? { buses.first { $0.vehicle == vehicle } }
+}
+
+/// What the riders of one run need today (tr_my_run_needs), for the run's driver and aide. The server says it to no one else.
+public struct RunNeeds: Sendable, Equatable {
+    public struct Rider: Sendable, Equatable, Identifiable {
+        public var rider: String
+        public var name: String
+        public var need: TRNeed
+        public var hasNote: Bool
+        public var id: String { rider }
+    }
+
+    public var allowed: Bool
+    public var reason: String?
+    public var riders: [Rider]
+
+    public init(json: JSONValue) {
+        allowed = json["allowed"]?.bool ?? false
+        reason = allowed ? nil : (json["reason"]?.string ?? "K12 Stack did not open it.")
+        riders = (json["riders"]?.array ?? []).compactMap { row in
+            guard let id = row["rider"]?.string else { return nil }
+            return Rider(rider: id, name: row["name"]?.string ?? "Name not shared", need: TRNeed(json: row), hasNote: row["has_note"]?.bool ?? false)
+        }
+    }
+
+    public static func args(run: String) -> JSONValue { .object(["p_run": .string(run)]) }
 }
 
 /// One inspection as the driver fills it in. The server checks it all again.

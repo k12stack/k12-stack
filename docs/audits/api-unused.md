@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-612 functions:
+610 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -193,7 +193,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `eligible_for_disposition`
 - `employee_id_of`
 - `end_legal_role`
-- `end_supplemental_agreement`
 - `end_vendor_access`
 - `end_vendor_prices`
 - `enroll_in_school`
@@ -294,6 +293,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `load_schedule`
 - `load_weather_day`
 - `log_tracked_mileage`
+- `lunch_below_zero_file`
 - `made_up_papers`
 - `mark_forecast`
 - `mark_key_date`
@@ -441,7 +441,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `resolve_sync_conflict`
 - `restrict_contact`
 - `retainage_held`
-- `retire_curriculum_item`
 - `return_inbox_invoice`
 - `review_contracts`
 - `review_court_order`
@@ -520,7 +519,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_cash_year`
 - `set_child_picture`
 - `set_child_voice`
-- `set_course_weight`
 - `set_district_jurisdiction`
 - `set_district_test_category`
 - `set_forecast_assumption`

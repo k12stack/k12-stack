@@ -41,7 +41,7 @@ const MAY_CALL = [
   // Students and families (0550 to 0553): who is asking, their screens as the server describes them, and each step on those screens.
   // Payments are practice only and no card is asked for (0552). A student's own work and quizzes are the website's functions (0400, 0402).
   'family_app', 'family_screen', 'student_app', 'student_screen', 'family_news', 'link_family_account', 'link_student_account', 'write_to_teacher',
-  'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'save_school_event',
+  'write_to_family', 'write_to_a_family', 'pause_family_thread', 'start_family_payment', 'finish_practice_payment', 'add_student_charge', 'close_student_charge', 'lunch_below_zero_file', 'save_school_event',
   'cancel_school_event', 'send_registration', 'report_absence', 'acknowledge_progress_notice', 'send_family_form', 'request_material_review', 'invite_family', 'change_family_access',
   'cancel_family_invitation', 'ask_transfer', 'withdraw_transfer', 'my_work_detail', 'save_draft', 'submit_work', 'unsubmit_work', 'submit_work_later', 'my_work_to_take', 'grading_to_take', 'grade_work_later', 'add_work_comment_later', 'save_class_notices', 'teacher_draft_ready', 'my_quiz',
   'start_quiz', 'save_quiz_answers', 'hand_in_quiz',
@@ -91,7 +91,7 @@ const MAY_CALL = [
   'release_key_status', 'register_release_key', 'remove_release_key', 'release_challenge',
   // Transportation (0244, 0245): a driver's bus and checklist today, recording an inspection, and approving or
   // denying a trip on the decision card. Each checks again who may.
-  'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
+  'tr_my_bus', 'tr_my_run_needs', 'tr_submit_inspection', 'tr_decide_trip',
   'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
   // Elevate appraisal steps (0191): an appraisal, a visit and my own, then Elevate's functions for goals, conferences,
   // feedback, ratings, the summative, an answer, a second appraisal and acknowledging. Each checks again who may.
@@ -232,10 +232,10 @@ const MAY_CALL = [
   'set_assignment_groups', 'assignment_groups_of', 'suggest_groups', 'save_group_work', 'grade_group',
   'class_copies_state', 'class_copies_set', 'disconnect_provider',
   'release_grades', 'draft_progress_notices', 'update_progress_notice', 'record_handwritten_notice', 'exempt_progress_notice', 'draft_twelve_week_notices',
-  'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'decide_curriculum_item', 'finish_development_request',
+  'decide_eligibility', 'fork_curriculum_item', 'use_curriculum_item', 'submit_curriculum_item', 'retire_curriculum_item', 'end_supplemental_agreement', 'decide_curriculum_item', 'finish_development_request',
   'respond_supplemental_agreement', 'save_curriculum_item', 'request_material_development', 'offer_supplemental_agreement', 'record_materials_certification', 'decide_material_review',
   'complete_material_review', 'record_review_petition', 'decide_lti_scores', 'add_lti_link', 'remove_lti_link', 'lti_begin_launch',
-  'oneroster_import', 'add_plan_item', 'add_program_event', 'add_transfer_credit', 'attendance_overview', 'attendance_roll',
+  'oneroster_import', 'set_course_weight', 'add_plan_item', 'add_program_event', 'add_transfer_credit', 'attendance_overview', 'attendance_roll',
   'backfill_enrollments', 'build_school_calendar', 'change_posted_grade', 'change_schedule', 'check_registration_document', 'close_incident',
   'complete_records_request', 'confirm_sis_access', 'correct_attendance', 'decide_absence_note', 'decide_registration', 'discipline_overview',
   'enrollment_overview', 'family_registration_status', 'finalize_plan', 'finalize_year_grades', 'grades_overview', 'incident_detail',

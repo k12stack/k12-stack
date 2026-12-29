@@ -1459,7 +1459,60 @@ export const SIS = {
     "credits": 3,
     "subject": "Social Studies"
    }
-  ]
+  ],
+  "weights": {
+   "on": false,
+   "courses": [
+    {
+     "id": "8699aa79-aaa0-4c19-a3d1-392944e77c96",
+     "name": "DEMO-ALG2 Algebra II",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "7b9ff798-8096-4e72-90dd-b40e9bd08aba",
+     "name": "DEMO-ART1 Art I",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "cb320cc2-76b1-4ed3-940f-97ee07d3f67e",
+     "name": "DEMO-BIO Biology",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "7e3db437-5351-456a-b350-d6908b825dc1",
+     "name": "DEMO-CHEM Chemistry",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "5558dc0f-ff07-445d-8e32-27a3e40ca208",
+     "name": "DEMO-ENG3 English III",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "92c63b2f-a181-42d2-98d9-ea6712e7a075",
+     "name": "DEMO-ENG6 English, Grade 6",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "8839b622-5a03-4e01-b86f-5720e5ba3a74",
+     "name": "DEMO-HLTH Health",
+     "extra": 0,
+     "label": null
+    },
+    {
+     "id": "82312097-f209-44a9-9a43-d375d47296e1",
+     "name": "DEMO-K Kindergarten",
+     "extra": 0,
+     "label": null
+    }
+   ]
+  }
  },
  "discipline_overview": {
   "mine": [],

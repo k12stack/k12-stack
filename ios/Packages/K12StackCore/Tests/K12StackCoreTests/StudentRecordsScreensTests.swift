@@ -231,7 +231,8 @@ final class StudentRecordsScreensTests: XCTestCase {
      "periods": [{"id": "p1", "seq": 1, "name": "First nine weeks", "starts_on": "2026-08-12", "ends_on": "2026-10-10", "status": "Closed", "posted": 40},
                  {"id": "p2", "seq": 2, "name": "Second nine weeks", "starts_on": "2026-10-13", "ends_on": "2026-12-18", "status": "Open", "posted": 12}],
      "open": {"id": "p2", "name": "Second nine weeks"},
-     "my_classes": [{"id": "k1", "name": "Grade 3 Math", "students": 22, "posted": 0}],
+     "my_classes": [{"id": "k1", "name": "Grade 3 Math", "students": 22, "posted": 0, "kids": [{"id": "s1", "name": "Lopez, Mia", "grade": 91, "comment": "Works hard."}]}],
+     "weights": {"on": false, "courses": [{"id": "co1", "name": "MTH9 Algebra I", "extra": 5, "label": "Honors"}, {"id": "co2", "name": "MTH3 Math 3", "extra": 0, "label": null}]},
      "classes": [{"name": "Grade 3 Math", "campus": "Riverbend Elementary", "teacher": "Pat Doe", "students": 22, "posted": 12}],
      "failing": [{"id": "g1", "student_id": "s1", "student": "Lopez, Mia", "course": "Math 3", "teacher": "Pat Doe", "grade": 64.5}],
      "last_period": "Second nine weeks", "changes": [],
@@ -254,6 +255,14 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(post?.call, .post_class_grades)
         XCTAssertEqual(post?.args["p_class"]?.string, "k1")
         XCTAssertEqual(post?.args["p_period"]?.string, "p2")
+        XCTAssertEqual(post?.args["p_comments"]?["s1"]?.string, "", "A comment that was cleared is sent empty, so it comes off")
+        let said = StudentRecordsScreens.postForm(g.myClasses[0], g).flatMap { call($0, ["s1": "Reads aloud with care."]) }
+        XCTAssertEqual(said?.args["p_comments"]?["s1"]?.string, "Reads aloud with care.")
+        XCTAssertEqual(StudentRecordsScreens.postForm(g.myClasses[0], g)?.fields[0].value, "Works hard.")
+        XCTAssertEqual(g.weights?.weighted.map(\.name), ["MTH9 Algebra I"])
+        let weight = g.weights.flatMap { call(StudentRecordsScreens.courseWeightForm($0), ["course": "co1", "extra": "5", "label": "Honors"]) }
+        XCTAssertEqual(weight?.call, .set_course_weight)
+        XCTAssertEqual(weight?.args["p_extra"]?.number, 5)
         XCTAssertEqual(StudentRecordsScreens.postForm(g.myClasses[0], g)?.done(json(#"{"allowed": true, "posted": 20, "ungraded": 2}"#)),
                        "20 posted, 2 with no grade yet.")
         let close = StudentRecordsScreens.periodForm(g.periods[1])
@@ -371,6 +380,14 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(c.line, "Grade 3 · Active · case manager Dana Cruz · opened Sep 2, 2026 · this opening was logged")
     }
 
+    func testAClosedCaseKeepsItsLastPlanOnFileAndNotInForce() {
+        let closed = caseDetail.replacingOccurrences(of: "\"status\": \"Active\"", with: "\"status\": \"Exited\"")
+        let c = StudentRecordsScreens.CaseDetail(json: json(closed))
+        XCTAssertNil(c.inForce)
+        XCTAssertEqual(c.lastPlan?.id, "pl1")
+        XCTAssertEqual(c.lastPlan?.heading, "Last plan, no longer in force · version 1 · Oct 5, 2026 to Oct 4, 2027 · meeting Oct 5, 2026")
+    }
+
     func testThePlanWriterUsesTheWebsitesCalls() {
         let c = StudentRecordsScreens.CaseDetail(json: json(caseDetail))
         guard let draft = c.draft, let goal = c.inForce?.goals.first else { return XCTFail("The case has a draft and a goal") }
@@ -379,6 +396,13 @@ final class StudentRecordsScreensTests: XCTestCase {
         XCTAssertEqual(service?.args["p_kind"]?.string, "service")
         XCTAssertEqual(service?.args["p"]?["minutes"]?.number, 30)
         XCTAssertEqual(service?.args["p"]?["provider"]?.string, "Ms. Ruiz")
+        XCTAssertEqual(service?.args["p"]?["location"]?.isNull, true)
+        let room = call(StudentRecordsScreens.itemForm(draft), ["kind": "service", "text": "Speech therapy", "where": "Resource room"])
+        XCTAssertEqual(room?.args["p"]?["location"]?.string, "Resource room")
+        let parent = call(StudentRecordsScreens.itemForm(draft), ["kind": "signature", "text": "Ana Lopez", "a": "Parent", "agreed": "No"])
+        XCTAssertEqual(parent?.args["p"]?["agreed"]?.bool, false, "A parent's disagreement is recorded")
+        let staff = call(StudentRecordsScreens.itemForm(draft), ["kind": "signature", "text": "Dana Cruz"])
+        XCTAssertEqual(staff?.args["p"]?["agreed"]?.bool, true)
         let remove = call(StudentRecordsScreens.removeItemForm(draft, draft.accommodations[0]), [:])
         XCTAssertEqual(remove?.args["p_kind"]?.string, "remove")
         XCTAssertEqual(remove?.args["p"]?["table"]?.string, "plan_accommodations")

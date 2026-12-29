@@ -120,7 +120,7 @@ async function enrollmentPage() {
     card('Records requests', table(reqs, [{ h: 'Student', v: q => q.student }, { h: 'Direction', v: q => q.direction === 'outgoing' ? 'They asked us' : 'We asked them' }, { h: 'School', v: q => q.other_school },
       { h: 'Asked', v: q => day(q.requested_on) }, { h: 'Due', html: q => `${day(q.due_on)}${q.late ? ' ' + pill('Past due', 'bad') : ''}` }, { h: 'Status', html: q => status(q.status) },
       { h: '', html: q => q.status === 'Open' && r.can_manage ? `<button class="ghost sm" data-done="${q.id}">Mark done</button>` : '' }], { empty: 'No records requests.' }) +
-      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment). The number comes from state law on records transfers, which is not in the legal baseline yet: Pause and confirm. The transfer file format (TREx) is not built: Pause and confirm, source S-02.</p>',
+      '<p class="small muted">The due date counts working days from the request (Settings › Enrollment). The number comes from state law on records transfers, which is not in the legal baseline yet: ask Student Services. The transfer file format (TREx) is not built: ask Student Services.</p>',
       r.can_manage ? '<button class="ghost sm" id="newreq">Log a request</button>' : '') +
     card('School year', table(years, [{ h: 'Year', html: y => `<b>${esc(y.name)}</b>` }, { h: 'First day', v: y => day(y.starts_on) }, { h: 'Last day', v: y => day(y.ends_on) },
       { h: 'Instruction days', v: y => y.instruction_days || 'Calendar not built' }, { h: 'Next days off', v: y => list(y.days_off).map(d => `${day(d.day)}${d.note ? ' ' + d.note : ''}`).join('; ') },
@@ -131,8 +131,8 @@ async function enrollmentPage() {
     `<div class="cols">${card('What registration asks for', table(list(r.requirements), [{ h: 'Document', html: q => `<b>${esc(q.label)}</b>${q.basis ? `<div class="small muted">${esc(q.basis)}</div>` : ''}` },
         { h: 'For', v: q => ({ all: 'Everyone', new: 'New students', returning: 'Returning students' })[q.applies_to] }, { h: 'Required', v: q => q.required ? 'Yes' : 'No' }],
         { search: false, empty: 'Nothing entered. The district enters its own list, with the law or policy behind each item.' }), r.can_calendar ? '<button class="ghost sm" id="newrequirement">Add</button>' : '')}
-      ${card('Entry and exit codes', table(list(r.codes), [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }],
-        { search: false, empty: 'No codes entered yet.' }) + '<p class="small muted">State codes come from the state\'s published list, entered by the district. None are built in.</p>', r.can_calendar ? '<button class="ghost sm" id="newcode">Add</button>' : '')}</div>`;
+      ${card('Entry and exit codes', table(list(r.codes), [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Not entered</span>' }],
+        { search: false, empty: 'No codes entered yet.' }) + '<p class="small muted">State codes come from the state\'s published list. Your district enters them: ask Student Services if one is missing.</p>', r.can_calendar ? '<button class="ghost sm" id="newcode">Add</button>' : '')}</div>`;
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
   bind('#backfill', 'click', e => { e.preventDefault(); send('backfill_enrollments', {}, x => `${x.added} students given an enrollment row.`, again); });
   bind('#newreg', 'click', () => formDialog('Register a student', [
@@ -206,7 +206,7 @@ async function attendancePage(dayArg) {
       (camps.some(c => !c.school_day) ? `<p class="small muted">Not a school day on the calendar for: ${camps.filter(c => !c.school_day).map(c => esc(c.name)).join(', ')}.</p>` : '') +
       card('Absent or tardy', table(list(r.exceptions), [{ h: 'Student', html: x => `<b>${esc(x.name)}</b>` }, { h: 'Grade', v: x => x.grade || '' }, { h: 'Official record', html: x => pill(x.label || x.code, ATT(x.kind)) },
         { h: '', html: x => `<button class="ghost sm" data-fix="${x.student}" data-name="${esc(x.name)}">Correct</button>` }], { empty: 'Everyone is marked present.' }) +
-        `<p class="small muted">The official record is the office's entry, or else the mark from ${r.official_period ? `period ${esc(r.official_period)}` : 'the official period (not set: only office entries count)'}. The state's snapshot rule is not built in: Pause and confirm, source S-01.</p>`,
+        `<p class="small muted">The official record is the office's entry, or else the mark from ${r.official_period ? `period ${esc(r.official_period)}` : 'the official period (not set: only office entries count)'}. The state's snapshot rule is not built in: ask Student Services.</p>`,
         '<button class="ghost sm" id="daily">Enter daily attendance</button>') +
       card('Absence notes from parents', table(list(r.notes), [{ h: 'Student', v: n => n.student }, { h: 'Days', v: n => n.from === n.to ? day(n.from) : `${day(n.from)} to ${day(n.to)}` }, { h: 'From', v: n => n.by || '' },
         { h: 'Reason', html: n => `<a href="#" data-rv="absence_notes|reason|${n.id}|the reason">Show</a>` },
@@ -218,7 +218,7 @@ async function attendancePage(dayArg) {
       card('Corrections', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'Day', v: c => day(c.day) }, { h: 'Change', v: c => `${c.old} to ${c.new}` }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
         { empty: 'No corrections.' })) : '') +
     card('Attendance codes', table(codes, [{ h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Kind', v: c => c.kind + (c.excused ? ', excused' : '') },
-      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newattcode">Add</button>' : '');
+      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Not entered</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newattcode">Add</button>' : '');
   bind('#attday', 'change', (e, el) => attendancePage(el.value));
   const fu = document.querySelector('#followup'); if (fu) import('../attendance-follow-up.js').then(m => m.followUp(fu), e => { fu.innerHTML = problem(e); });   // 0366
   bind('[data-rv]', 'click', (e, a) => { e.preventDefault(); const [t, c, row, l] = a.dataset.rv.split('|'); reveal(t, c, row, l); });
@@ -278,7 +278,7 @@ async function schedulingPage(year) {
       { h: '', html: t => r.can_terms ? `<button class="ghost sm" data-term="${t.id}" aria-label="Change ${esc(t.name)}">Change</button>${t.sections ? '' : ` <button class="ghost sm" data-unterm="${t.id}" aria-label="Remove ${esc(t.name)}">Remove</button>`}` : '' }],
       { search: false, empty: 'Every class runs all year. Add semesters to run half-year classes, two to a room and period.' }), r.can_terms ? '<button class="ghost sm" id="newterm">Add a term</button>' : '') +
     card('Schedule changes', table(list(r.changes), [{ h: 'When', v: c => when(c.at) }, { h: 'Student', v: c => c.student }, { h: 'From', v: c => c.from || '' }, { h: 'To', v: c => c.to || '' }, { h: 'Why', v: c => c.reason }, { h: 'By', v: c => c.by || '' }],
-      { empty: 'No changes.' }) + '<p class="small muted">Class-size limits in law, certification for a course and state course codes are not built in: Pause and confirm.</p>', '<button class="ghost sm" id="chgsched">Change a schedule</button>');
+      { empty: 'No changes.' }) + '<p class="small muted">Class-size limits in law, certification for a course and state course codes are not built in: ask Student Services.</p>', '<button class="ghost sm" id="chgsched">Change a schedule</button>');
   bind('#schedyear', 'change', (e, el) => schedulingPage(el.value));
   bind('#runsched', 'click', () => formDialog('Run the scheduler', [campusPick], 'Run', f => send('run_scheduler', { p_year: r.year.id, p_campus: f.campus }, x => `${x.placed} placed, ${x.unfilled} unfilled.`, again), 'It never moves a student who is already seated.'));
   bind('#pubsched', 'click', () => formDialog('Publish the schedule', [campusPick], 'Publish', f => send('publish_schedule', { p_year: r.year.id, p_campus: f.campus }, x => x.alone ? `${x.sections} sections published. Teachers can take roll in them now.` : `${x.sections} sections sent to Teaching and Learning.`, again),
@@ -375,8 +375,18 @@ async function gradesPage() {
         { empty: 'No grade has been changed after posting.' })) +
       card('Graduation plans', table(list(r.requirements), [{ h: 'Plan', v: q => q.plan }, { h: 'Subject', v: q => q.subject }, { h: 'Credits', v: q => q.credits }, { h: 'Basis', v: q => q.basis || '' }],
         { search: false, empty: 'No plan entered. The district enters its own requirements; the state programs are not built in.' }),
-        (r.can_setup ? '<button class="ghost sm" id="newgradreq">Add a requirement</button> ' : '') + '<button class="ghost sm" id="setplan">Put a student on a plan</button> <button class="ghost sm" id="xfer">Enter transfer credit</button>') : '');
-  bind('[data-post]', 'click', (e, b) => send('post_class_grades', { p_class: b.dataset.post, p_period: r.open.id }, x => `${x.posted} posted${x.ungraded ? `, ${x.ungraded} with no grade yet` : ''}.`, again));
+        (r.can_setup ? '<button class="ghost sm" id="newgradreq">Add a requirement</button> ' : '') + '<button class="ghost sm" id="setplan">Put a student on a plan</button> <button class="ghost sm" id="xfer">Enter transfer credit</button>') : '') +
+    (r.weights ? card('Course weights', table(list(r.weights.courses).filter(c => +c.extra > 0), [{ h: 'Course', v: c => c.name }, { h: 'Extra points', num: true, v: c => Number(c.extra) }, { h: 'Why', v: c => c.label || '' }], { search: false, empty: 'No course carries extra points.' }) +
+      `<p class="small muted">${r.weights.on ? 'Transcripts show a weighted average with these points added.' : 'The weighted average is off, so these change nothing yet. Turn on "Show a weighted average" in Settings › Grades and transcripts.'}</p>`,
+      '<button class="ghost sm" id="newweight">Set extra points</button>') : '');
+  // Every comment is sent as it stands, so one that is cleared comes off the report card
+  bind('[data-post]', 'click', (e, b) => { const c = mine.find(x => x.id === b.dataset.post), who = list(c.kids);
+    formDialog(`${c.posted ? 'Post again' : 'Post grades'}: ${c.name}`, who.map(s => ({ name: s.id, label: s.name + (s.grade != null ? `, posted ${Number(s.grade)}` : ''), type: 'textarea', rows: 2, full: true, value: s.comment || '' })), c.posted ? 'Post again' : 'Post grades',
+      f => send('post_class_grades', { p_class: c.id, p_period: r.open.id, p_comments: Object.fromEntries(who.map(s => [s.id, String(f[s.id] ?? '').trim()])) }, x => `${x.posted} posted${x.ungraded ? `, ${x.ungraded} with no grade yet` : ''}.`, again),
+      `Posting copies each student\'s average for ${esc(r.open.name)} from your gradebook. A comment is up to you: families read it on the report card.`); });
+  bind('#newweight', 'click', () => formDialog('Set a course\'s extra points', [{ name: 'course', label: 'Course', type: 'select', options: pick(list(r.weights.courses)) },
+    { name: 'extra', label: 'Extra points', type: 'number', step: '0.01', min: 0, required: true, help: 'Added to the course\'s final grade in the weighted average. Enter 0 to take a weight off.' }, { name: 'label', label: 'Why', placeholder: 'Honors' }], 'Save',
+    f => send('set_course_weight', { p_course: f.course, p_extra: +f.extra, p_label: f.label }, 'Saved', again), 'From the district\'s own grading policy.'));
   bind('[data-type]', 'click', (e, b) => { const c = typed.find(x => x.id === b.dataset.type);
     formDialog(`${c.name}: ${r.open.name}`, c.students.map(s => ({ name: s.id, label: s.name, type: 'number', min: 0, value: s.grade != null ? Number(s.grade) : '' })), 'Save',
       f => send('enter_class_grades', { p_class: c.id, p_period: r.open.id, p_grades: Object.fromEntries(c.students.filter(s => f[s.id] !== '' && f[s.id] != null).map(s => [s.id, String(f[s.id])])) }, x => `${x.posted} saved.`, again),
@@ -400,7 +410,7 @@ async function gradesPage() {
     { name: 'subject', label: 'Subject' }, { name: 'grade', label: 'Grade', type: 'number' }, { name: 'credit', label: 'Credit', type: 'number', step: '0.5', required: true }], 'Add',
     f => send('add_transfer_credit', { p_student: f.student, p_year_name: f.year, p_school: f.school, p_course_title: f.title, p_subject: f.subject, p_grade: f.grade ? +f.grade : null, p_credit: +f.credit }, 'Added', again)));
   const openTranscript = async sid => { const t = await rpc('student_transcript', { p_student: sid }); if (!t) return toast(whyNot('That transcript isn\'t yours to open.'), 'bad');
-    openDialog('Transcript', `${transcriptHtml(t)}<p class="small muted">District transcript. The state's Academic Achievement Record format is not built: Pause and confirm (S-03).</p>
+    openDialog('Transcript', `${transcriptHtml(t)}<p class="small muted">District transcript. It is not in the state's Academic Achievement Record format. Ask Student Services for that.</p>
       <p class="formactions"><button class="ghost" id="tx">Close</button>${t.can_manage ? '<button class="primary" id="tissue">Issue an official copy</button>' : ''}</p>`, dlg => {
         dlg.querySelector('#tx').addEventListener('click', closeDialog);
         dlg.querySelector('#tissue')?.addEventListener('click', () => formDialog('Issue an official copy', [{ name: 'dest', label: 'Where is it going?', required: true }, { name: 'purpose', label: 'What is it for?', required: true, full: true }], 'Issue and print', async f => {
@@ -427,19 +437,19 @@ async function disciplinePage() {
       card('Incidents', table(incs, [{ h: 'When', v: i => when(i.occurred_at) }, { h: 'Behavior', html: i => `<b>${esc(i.behavior || '')}</b><div class="small muted">${esc(i.campus || '')}</div>` },
         { h: 'Students', v: i => i.students }, { h: 'Actions', html: i => `${i.actions}${i.notice_due ? ' ' + pill('Notice due', 'bad') : ''}` }, { h: 'Filed by', v: i => i.reported_by || '' },
         { h: 'Status', html: i => pill(i.status, i.status === 'Open' ? 'warn' : 'ok') }, { h: '', html: i => `<button class="ghost sm" data-inc="${i.id}">Open</button>` }], { empty: 'No incidents.' }) +
-        '<p class="small muted">Opening an incident decrypts it and is logged. Which behavior requires which action, hearings and appeals come from the Student Code of Conduct and Tex. Educ. Code ch. 37: not built in, Pause and confirm (S-05).</p>') + '<div id="dlimits"></div>' +
+        '<p class="small muted">Opening an incident decrypts it and is logged. Which behavior requires which action, hearings and appeals come from the Student Code of Conduct and Tex. Educ. Code ch. 37: not built in: ask Student Services.</p>') + '<div id="dlimits"></div>' +
       `<div class="cols">${card('Removal watch list', table(list(r.removals), [{ h: 'Student', v: x => x.student }, { h: 'Grade', v: x => x.grade || '' }, { h: 'Days removed', v: x => x.days }], { search: false, empty: 'Nobody is at the watch level.' }) +
-          '<p class="small muted">The district\'s own early warning (Settings › Discipline). The limits on removing a student with a disability are not built in: Pause and confirm.</p>')}
+          '<p class="small muted">The district\'s own early warning (Settings › Discipline). The limits on removing a student with a disability are not built in: ask Student Services.</p>')}
         ${card('By behavior, this year', table(list(r.by_behavior), [{ h: 'Behavior', v: b => b.behavior || '' }, { h: 'Incidents', v: b => b.n }], { search: false, empty: 'Nothing yet.' }))}</div>` +
       card('Restraint and time-out log', table(list(r.restraints), [{ h: 'When', v: x => when(x.occurred_at) }, { h: 'Student', v: x => x.student }, { h: 'Kind', v: x => x.kind === 'restraint' ? 'Restraint' : 'Time-out' }, { h: 'Minutes', v: x => x.minutes ?? '' },
         { h: 'Parent told', html: x => x.parent_notified_on ? day(x.parent_notified_on) : pill('Not recorded', 'bad') }, { h: 'Written notice', html: x => x.written_notice_on ? day(x.written_notice_on) : pill('Not recorded', 'warn') },
         { h: '', html: x => `<button class="ghost sm" data-rest="${x.id}">Open</button> <button class="ghost sm" data-restnotice="${x.id}">Record notice</button>` }], { empty: 'No entries this year.' }) +
-        '<p class="small muted">What must be documented, and by when the parent must be told, is set by state law and rule that are not in the legal baseline yet. The deadlines are not built in: Pause and confirm (S-05).</p>',
+        '<p class="small muted">What must be documented, and by when the parent must be told, is set by state law and rule that are not in the legal baseline yet. The deadlines are not built in: ask Student Services.</p>',
         '<button class="ghost sm" id="newrest">Add an entry</button>')
       : card('Your referrals', table(list(r.mine), [{ h: 'Filed', v: m => when(m.filed) }, { h: 'Happened', v: m => when(m.occurred_at) }, { h: 'Status', html: m => pill(m.status, m.status === 'Open' ? 'warn' : 'ok') }],
           { search: false, empty: 'You haven\'t filed a referral in the last 90 days.' }) + '<p class="small muted">An administrator decides what happens next. You see the status, not the decision.</p>')) +
     card('Behaviors and actions', table(codes, [{ h: 'Kind', v: c => c.kind }, { h: 'Code', v: c => c.code }, { h: 'Label', v: c => c.label }, { h: 'Removes from class', v: c => c.kind === 'action' ? (c.removal ? 'Yes' : 'No') : '' },
-      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Pause and confirm</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newdcode">Add</button>' : '');
+      { h: 'State code', html: c => c.state_code ? esc(c.state_code) : '<span class="muted small">Not entered</span>' }], { search: false, empty: 'None entered.' }), r.can_codes ? '<button class="ghost sm" id="newdcode">Add</button>' : '');
   bind('#newinc', 'click', () => openDialog('File a referral', `<form id="incform" class="grid2">
       <label>Campus<select name="campus">${camps.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
       <label>When<input name="at" type="datetime-local" value="${nowLocal()}" required></label>
@@ -499,16 +509,16 @@ async function openCase(id, again) {
   const c = await rpc('program_case_detail', { p_case: id }); if (c.allowed === false) return toast(c.reason, 'bad');
   const reopen = () => { again(); openCase(id, again); };
   const draft = list(c.plans).find(p => p.status === 'Draft'), fin = list(c.plans).find(p => p.status === 'Final');
-  const planHtml = (p, edit) => `<h3>${p.status === 'Draft' ? 'Draft plan' : 'Plan in force'} <span class="small muted">version ${p.version}${p.starts_on ? ` · ${day(p.starts_on)} to ${day(p.ends_on)}` : ''}${p.meeting_date ? ` · meeting ${day(p.meeting_date)}` : ''}</span></h3>
+  const planHtml = (p, edit) => `<h3>${p.status === 'Draft' ? 'Draft plan' : c.status === 'Active' ? 'Plan in force' : 'Last plan, no longer in force'} <span class="small muted">version ${p.version}${p.starts_on ? ` · ${day(p.starts_on)} to ${day(p.ends_on)}` : ''}${p.meeting_date ? ` · meeting ${day(p.meeting_date)}` : ''}</span></h3>
     <p><b>Present levels.</b> ${esc(p.present_levels || 'Not written yet.')}</p>
     <b>Goals</b>${li(list(p.goals), g => `${g.area ? `<b>${esc(g.area)}:</b> ` : ''}${esc(g.goal)}${g.measure ? ` <span class="small muted">Measured by: ${esc(g.measure)}.</span>` : ''}${g.baseline ? ` <span class="small muted">Baseline: ${esc(g.baseline)}.</span>` : ''}
       ${g.progress ? ` ${pill(g.progress.status, g.progress.status === 'Not enough progress' ? 'bad' : g.progress.status === 'Mastered' ? 'ok' : '')} <span class="small muted">${day(g.progress.on)} ${esc(g.progress.note || '')}</span>` : ''}
-      ${!edit && c.can_write ? ` <a href="#" data-prog="${g.id}">Record progress</a>` : ''}${edit ? ` <a href="#" data-rm="plan_goals|${g.id}">Remove</a>` : ''}`)}
+      ${!edit && c.can_write && c.status === 'Active' ? ` <a href="#" data-prog="${g.id}">Record progress</a>` : ''}${edit ? ` <a href="#" data-rm="plan_goals|${g.id}">Remove</a>` : ''}`)}
     <b>Services</b>${li(list(p.services), x => `${esc(x.service)}${x.minutes ? `, ${x.minutes} minutes` : ''}${x.frequency ? `, ${esc(x.frequency)}` : ''}${x.provider ? `, ${esc(x.provider)}` : ''}${x.location ? `, ${esc(x.location)}` : ''}${edit ? ` <a href="#" data-rm="plan_services|${x.id}">Remove</a>` : ''}`)}
     <b>Accommodations</b> <span class="small muted">(teachers of the student's classes see these, and only these)</span>${li(list(p.accommodations), a => `${esc(a.text)} <span class="small muted">${esc(a.applies_to)}</span>${edit ? ` <a href="#" data-rm="plan_accommodations|${a.id}">Remove</a>` : ''}`)}
     <b>Signatures</b>${li(list(p.signatures), x => `${esc(x.name)}, ${esc(x.role)}, ${day(x.on)}${x.agreed ? '' : ' ' + pill('Disagrees', 'warn')}${edit ? ` <a href="#" data-rm="plan_signatures|${x.id}">Remove</a>` : ''}`)}
     ${p.meeting_notes ? `<p><b>Meeting notes.</b> ${esc(p.meeting_notes)}</p>` : ''}
-    ${c.can_write ? sigStrip({ title: `${c.program} plan: ${c.student}`, stack: 'student', kind: 'plan', id: p.id, ref: '#/student_records/special-programs',
+    ${c.can_write && (p.status === 'Draft' || c.status === 'Active') ? sigStrip({ title: `${c.program} plan: ${c.student}`, stack: 'student', kind: 'plan', id: p.id, ref: '#/student_records/special-programs',
         label: 'Send the plan for signature', why: 'Parents and team members sign the plan; when it is sealed, their names are added to the plan\'s signatures.' }) : ''}`;
   openDialog(`${c.student} · ${c.program}`, `<p class="small muted">Grade ${esc(c.grade || '')} · ${status(c.status)} · case manager ${esc(c.case_manager || 'not named')} · opened ${day(c.opened_on)} · this opening was logged</p>
     ${list(c.deadlines).map(d => `<p class="${d.late ? 'notice' : 'small'}"><b>${esc(d.label)}</b> due ${d.due ? day(d.due) : 'when the calendar reaches it'}${d.late ? ' (past due)' : ''}${d.basis ? ` <span class="muted">${esc(d.basis)}</span>` : ''}</p>`).join('')}
@@ -516,14 +526,15 @@ async function openCase(id, again) {
     <p class="small"><b>Team:</b> ${list(c.team).map(t => `${esc(t.name)} (${esc(t.role)})`).join(', ') || 'nobody else'}</p>
     ${draft ? planHtml(draft, c.can_write) : ''}${fin ? planHtml(fin, false) : ''}
     <h3>Timeline</h3>${table(list(c.events), [{ h: 'When', v: e => day(e.on) }, { h: 'Step', v: e => e.kind }, { h: 'Notes', v: e => e.notes || '' }, { h: 'By', v: e => e.by || '' }], { search: false })}
-    <p class="small muted">The district's record. State forms, required committee members, notices and timelines are not built in: Pause and confirm (S-04, S-06 to S-08).</p>
+    <p class="small muted">The district's record. State forms, required committee members, notices and timelines are not built in: ask Student Services.</p>
     <p class="formactions"><button class="ghost" id="cx">Close window</button>${c.can_staff ? '<button class="ghost" id="cteam">Staff the case</button>' : ''}
-      ${c.can_write ? `<button class="ghost" id="cstep">Record a step</button>${['Plan', 'Active'].includes(c.status) ? `<button class="ghost" id="cplan">${draft ? 'Edit the draft' : fin ? 'Start a review' : 'Start the plan'}</button>` : ''}
+      ${c.can_write ? `<button class="ghost" id="cstep">Record a step</button>${['Plan', 'Active'].includes(c.status) ? `<button class="ghost" id="cplan">${draft ? 'Edit the draft' : fin && c.status === 'Active' ? 'Start a review' : 'Start the plan'}</button>` : ''}
       ${draft ? '<button class="ghost" id="citem">Add to the draft</button><button class="primary" id="cfinal">Make the plan final</button>' : ''}` : ''}</p>`, dlg => {
     const on = (sel, fn) => dlg.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => { e.preventDefault(); fn(el); }));
     on('#cx', closeDialog);
     on('#cstep', () => formDialog('Record a step', [{ name: 'kind', label: 'Step', type: 'select', options: STEPS }, { name: 'on', label: 'When', type: 'date', value: today() }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, help: 'Encrypted.' }], 'Record',
-      f => send('add_program_event', { p_case: id, p_kind: f.kind, p_on: f.on, p_notes: f.notes }, 'Recorded', reopen)));
+      f => send('add_program_event', { p_case: id, p_kind: f.kind, p_on: f.on, p_notes: f.notes }, x => x.note || 'Recorded', reopen),
+      c.status === 'Active' ? 'A reevaluation leaves the plan in force. Leaving the program, not eligible, or a parent withdrawing consent closes the case, and teachers stop seeing its accommodations.' : ''));
     on('#cteam', async () => { const o = await rpc('programs_overview'); formDialog('Staff the case', [{ name: 'person', label: 'Person', type: 'select', options: pick(list(o.staff)) },
       { name: 'role', label: 'Role', type: 'select', options: [{ value: 'case_manager', label: 'Case manager' }, { value: 'program_staff', label: 'Program staff' }, { value: 'evaluator', label: 'Evaluator' }, { value: 'administrator', label: 'Administrator' }, { value: 'remove', label: 'Take off the case' }] }], 'Save',
       f => send('set_case_team', { p_case: id, p_person: f.person, p_role: f.role }, 'Saved', reopen), 'People named here can open this case. Nobody else can, apart from the administrators over the campus.'); });
@@ -532,9 +543,10 @@ async function openCase(id, again) {
       { name: 'meeting_notes', label: 'Meeting notes', type: 'textarea', full: true, value: draft?.meeting_notes || '' }], 'Save', f => send('save_plan', { p_case: id, p: f }, 'Saved', reopen), 'Everything typed here is encrypted.'));
     on('#citem', () => formDialog('Add to the draft', [{ name: 'kind', label: 'What', type: 'select', options: [{ value: 'goal', label: 'Goal' }, { value: 'service', label: 'Service' }, { value: 'accommodation', label: 'Accommodation' }, { value: 'signature', label: 'Signature' }] },
       { name: 'text', label: 'Goal, service, accommodation, or the signer\'s name', type: 'textarea', full: true, required: true }, { name: 'a', label: 'Area (goal) · minutes (service) · role (signature)' }, { name: 'b', label: 'How measured (goal) · how often (service)' },
-      { name: 'c', label: 'Baseline (goal) · provider (service) · applies to (accommodation)' }], 'Add', f => {
-        const p = f.kind === 'goal' ? { goal: f.text, area: f.a, measure: f.b, baseline: f.c } : f.kind === 'service' ? { service: f.text, minutes: parseInt(f.a, 10) || null, frequency: f.b, provider: f.c }
-          : f.kind === 'accommodation' ? { text: f.text, applies_to: f.c } : { name: f.text, role: f.a || 'Member' };
+      { name: 'c', label: 'Baseline (goal) · provider (service) · applies to (accommodation)' }, { name: 'where', label: 'Where it is given (service)' },
+      { name: 'agreed', label: 'Agrees with the plan (signature)', type: 'select', options: ['Yes', 'No'], help: 'A parent who disagrees can still sign. The plan shows it.' }], 'Add', f => {
+        const p = f.kind === 'goal' ? { goal: f.text, area: f.a, measure: f.b, baseline: f.c } : f.kind === 'service' ? { service: f.text, minutes: parseInt(f.a, 10) || null, frequency: f.b, provider: f.c, location: f.where }
+          : f.kind === 'accommodation' ? { text: f.text, applies_to: f.c } : { name: f.text, role: f.a || 'Member', agreed: f.agreed !== 'No' };
         send('add_plan_item', { p_plan: draft.id, p_kind: f.kind, p }, 'Added', reopen); }));
     on('[data-rm]', el => { const [t, rid] = el.dataset.rm.split('|'); send('add_plan_item', { p_plan: draft.id, p_kind: 'remove', p: { table: t, id: rid } }, 'Removed', reopen); });
     on('#cfinal', () => send('finalize_plan', { p_plan: draft.id }, 'The plan is final. Teachers now see its accommodations.', reopen));
@@ -567,10 +579,11 @@ async function programsPage() {
     f => send('refer_student', { p_student: f.student, p_program: f.program, p_reason: f.reason }, x => x.note || 'Referred', again), 'You won\'t see the case afterwards unless you are put on it.'));
   bind('[data-case]', 'click', (e, b) => openCase(b.dataset.case, again));
   bind('#newrule', 'click', () => formDialog('Add a deadline clock', [{ name: 'program', label: 'Program', type: 'select', options: PROGRAMS }, { name: 'label', label: 'What is due', required: true },
-    { name: 'from', label: 'Starts at', type: 'select', options: [{ value: 'referral', label: 'Referral' }, ...STEPS.filter(s => s.value !== 'note')] }, { name: 'to', label: 'Stops at', type: 'select', options: STEPS.filter(s => s.value !== 'note') },
+    { name: 'from', label: 'Starts at', type: 'select', options: [{ value: 'referral', label: 'Referral' }, { value: 'plan_final', label: 'Plan made final' }, ...STEPS.filter(s => s.value !== 'note')] }, { name: 'to', label: 'Stops at', type: 'select', options: STEPS.filter(s => s.value !== 'note') },
     { name: 'days', label: 'Days', type: 'number', min: 1, required: true }, { name: 'day_kind', label: 'Counted in', type: 'select', options: [{ value: 'school', label: 'School days' }, { value: 'calendar', label: 'Calendar days' }] },
     { name: 'basis', label: 'Law or policy behind it', full: true }], 'Add',
-    f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again)));
+    f => send('save_program_deadline_rule', { p_program: f.program, p_from: f.from, p_to: f.to, p_days: +f.days, p_day_kind: f.day_kind, p_label: f.label, p_basis: f.basis }, 'Added', again),
+    'For a clock that repeats, like a yearly review, pick the same step for both: each one starts the next. Add a second clock that starts at Plan made final for the first review.'));
 }
 
 const pages = { Enrollment: enrollmentPage, 'Next year': async () => (await import('./next-year.js')).nextYearPage(), Compare: async () => (await import('./next-year.js')).comparePage(), Attendance: () => attendancePage(), Scheduling: () => schedulingPage(), 'Report cards': gradesPage, Discipline: disciplinePage, 'Special programs': programsPage, 'Data protection': protectionPage };

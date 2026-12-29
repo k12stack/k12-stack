@@ -100,6 +100,6 @@ Run: `core/tests/run.sh stacks/elevate/tests/*.test.sql`. Screen answers for the
 `node scripts/elevate-fixtures.mjs <database>`.
 
 ## Not built
-See the work order and the design. Among them: attachments and voice notes, Alternate Domain I, the counselor form,
+See the work order and the design. Among them: Alternate Domain I, the counselor form,
 the T-TESS 2 rules proposed on December 4, 2026, growth results announced by Teaching and Learning, and the format of
 the 150.1008(b) submission.

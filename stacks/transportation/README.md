@@ -252,7 +252,7 @@ district that already has the earlier sample data. It is in its dry run and noth
   (`transportation.special.manage`), with the plan's date. Saving again ends the earlier record and keeps it. The
   note is encrypted with the student records key. None of it is in the rider list, the overview, a run, an event, a
   scenario or the routing worker's job. It opens one rider at a time: for Transportation office staff with a reason,
-  and for the driver and aide of the rider's run that day (My bus), written down each time as "Serving on today's
+  and for the driver and aide of the rider's run that day (My bus, on the website and the iPhone), written down each time as "Serving on today's
   run". The note always asks a reason. Each opening is in `tr_reveals` (`what` Plan-required transportation) and
   `sensitive_access_log`. The plan itself (diagnosis, services, goals) stays in Student Records and is never read
   here. Who reads these records is for counsel to confirm (Educ. Code 29.003 and FERPA were not read in full).

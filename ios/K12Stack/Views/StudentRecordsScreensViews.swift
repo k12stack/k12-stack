@@ -430,7 +430,7 @@ struct StudentRecordsEnrollmentView: View {
                 } header: {
                     Text("Records requests")
                 } footer: {
-                    Text("The due date counts working days from the request (Settings › Enrollment). The transfer file format (TREx) is not built: pause and confirm. \(StudentRecordsScreens.outgoingOnWebsite)")
+                    Text("The due date counts working days from the request (Settings › Enrollment). The transfer file format (TREx) is not built: ask Student Services. \(StudentRecordsScreens.outgoingOnWebsite)")
                 }
                 Section {
                     if e.years.isEmpty { Text("No school year yet.").foregroundStyle(.secondary) }
@@ -1174,7 +1174,7 @@ struct StudentRecordsSchedulingView: View {
                     } header: {
                         Text("Schedule changes")
                     } footer: {
-                        Text("Class-size limits in law, certification for a course and state course codes are not built in: pause and confirm.")
+                        Text("Class-size limits in law, certification for a course and state course codes are not built in: ask Student Services.")
                     }
                 }
             }
@@ -1369,7 +1369,7 @@ struct StudentRecordsNextYearView: View {
         } header: {
             Text("Students")
         } footer: {
-            Text("The first 300 are shown. The rules for keeping a student in a grade, and for who may decide it, come from state law and board policy: pause and confirm.")
+            Text("The first 300 are shown. The rules for keeping a student in a grade, and for who may decide it, come from state law and board policy: ask Student Services.")
         }
     }
 }
@@ -1567,7 +1567,7 @@ struct StudentRecordsReportCardsView: View {
                     } header: {
                         Text("My classes" + (g.openName.map { ": \($0)" } ?? ""))
                     } footer: {
-                        Text("Posting copies each student's current average from your gradebook. You can post again until the period closes.")
+                        Text("Posting copies each student's average for the period's own work from your gradebook, with a comment if you write one. You can post again until the period closes.")
                     }
                 }
                 Section {
@@ -1649,6 +1649,19 @@ struct StudentRecordsReportCardsView: View {
                         Text(StudentRecordsScreens.transcriptOnWebsite)
                     }
                 }
+                if let w = g.weights {
+                    Section {
+                        if w.weighted.isEmpty { Text("No course carries extra points.").foregroundStyle(.secondary) }
+                        ForEach(w.weighted) { c in
+                            StudentRecordsRow(title: c.name, detail: "\(StudentRecordsScreens.figure(c.extra)) extra points", more: c.label ?? "")
+                        }
+                        Button("Set extra points") { ask(SafetyAction(StudentRecordsScreens.courseWeightForm(w))) }
+                    } header: {
+                        Text("Course weights")
+                    } footer: {
+                        Text(w.words)
+                    }
+                }
             }
         }
         .privacySensitive()
@@ -1699,7 +1712,7 @@ private struct StudentRecordsTranscriptView: View {
                 }
             }
             Section {
-                Text("District transcript. The state's Academic Achievement Record format is not built: pause and confirm. \(StudentRecordsScreens.transcriptOnWebsite)")
+                Text("District transcript. The state's Academic Achievement Record format is not built: ask Student Services. \(StudentRecordsScreens.transcriptOnWebsite)")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -1760,7 +1773,7 @@ struct StudentRecordsDisciplineView: View {
                     } header: {
                         Text("Removal watch list")
                     } footer: {
-                        Text("\(StudentRecordsScreens.figure(d.watchDays)) days or more this year (Settings › Discipline). The limits on removing a student with a disability are not built in: pause and confirm.")
+                        Text("\(StudentRecordsScreens.figure(d.watchDays)) days or more this year (Settings › Discipline). The limits on removing a student with a disability are not built in: ask Student Services.")
                     }
                     if !d.byBehavior.isEmpty {
                         Section("By behavior, this year") {
@@ -1785,7 +1798,7 @@ struct StudentRecordsDisciplineView: View {
                     } header: {
                         Text("Restraint and time-out log")
                     } footer: {
-                        Text("What must be documented, and by when the parent must be told, is set by state law and rule that are not in the legal baseline yet. The deadlines are not built in: pause and confirm.")
+                        Text("What must be documented, and by when the parent must be told, is set by state law and rule that are not in the legal baseline yet. The deadlines are not built in: ask Student Services.")
                     }
                 } else {
                     Section {
@@ -2107,6 +2120,9 @@ private struct StudentRecordsCaseView: View {
             if let plan = c.inForce {
                 StudentRecordsPlanSections(plan: plan, editable: false, canProgress: c.canWrite, ask: ask)
             }
+            if let plan = c.lastPlan {
+                StudentRecordsPlanSections(plan: plan, editable: false, canProgress: false, ask: ask)
+            }
             Section {
                 if c.events.isEmpty { Text("Nothing recorded yet.").foregroundStyle(.secondary) }
                 ForEach(c.events) { e in
@@ -2115,7 +2131,7 @@ private struct StudentRecordsCaseView: View {
             } header: {
                 Text("Timeline")
             } footer: {
-                Text("The district's record. State forms, required committee members, notices and timelines are not built in: pause and confirm.")
+                Text("The district's record. State forms, required committee members, notices and timelines are not built in: ask Student Services.")
             }
         }
         .privacySensitive()
@@ -2375,10 +2391,15 @@ struct StudentRecordsAthleticsView: View {
                 Section("Teams") {
                     if a.teams.isEmpty { Text(a.canManage ? "No teams yet." : "You are not on a team yet. A campus leader adds coaches.").foregroundStyle(.secondary) }
                     ForEach(a.teams) { t in
-                        NavigationLink {
-                            StudentRecordsTeamView(id: t.id)
-                        } label: {
-                            StudentRecordsRow(title: t.name, detail: t.line, more: t.readyWords)
+                        VStack(alignment: .leading, spacing: 6) {
+                            NavigationLink {
+                                StudentRecordsTeamView(id: t.id)
+                            } label: {
+                                StudentRecordsRow(title: t.name, detail: t.line, more: t.status == "Closed" ? "Closed" : t.readyWords)
+                            }
+                            if a.canManage {
+                                Button("Change the team") { ask(SafetyAction(StudentRecordsScreens.changeTeamForm(t))) }.buttonStyle(.borderless).font(.footnote)
+                            }
                         }
                     }
                     if a.canManage {
@@ -2387,7 +2408,14 @@ struct StudentRecordsAthleticsView: View {
                 }
                 Section {
                     Text("Physical")
-                    ForEach(a.forms, id: \.self) { f in Text(f) }
+                    ForEach(a.forms) { f in
+                        VStack(alignment: .leading, spacing: 6) {
+                            StudentRecordsRow(title: f.label, detail: f.line)
+                            if a.canManage {
+                                Button("Change the form") { ask(SafetyAction(StudentRecordsScreens.changeAthleticForm(f))) }.buttonStyle(.borderless).font(.footnote)
+                            }
+                        }
+                    }
                     if a.canManage {
                         Button("Add a form") { ask(SafetyAction(StudentRecordsScreens.athleticFormForm())) }
                     }

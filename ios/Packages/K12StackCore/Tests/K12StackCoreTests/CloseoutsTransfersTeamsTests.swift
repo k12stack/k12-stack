@@ -102,6 +102,25 @@ final class CloseoutsTransfersTeamsTests: XCTestCase {
 
     // MARK: Athletics
 
+    func testATeamIsRenamedOrClosedAndAFormIsRetired() {
+        let a = StudentRecordsScreens.AthleticsScreen(json: json(#"""
+        {"allowed": true, "can_manage": true, "physical_days": 365, "campuses": [], "years": [],
+         "forms": [{"key": "travel_card", "label": "Travel card", "days": 0, "active": true}, {"key": "old", "label": "Old form", "days": 30, "active": false}],
+         "teams": [{"id": "t1", "name": "Runing club", "sport": "Running", "campus": "Riverbend", "campus_id": "c1", "year": "2026-27", "year_id": "y1", "status": "Active", "coaches": [], "players": 3, "ready": 1}]}
+        """#))
+        guard let team = a.teams.first, let form = a.forms.first else { return XCTFail("the screen does not read") }
+        let closed = step(StudentRecordsScreens.changeTeamForm(team), ["sport": "Running", "name": "Running club", "status": "Closed"])
+        XCTAssertEqual(closed?.call, .save_athletic_team)
+        XCTAssertEqual(closed?.args["p_id"]?.string, "t1")
+        XCTAssertEqual(closed?.args["p_campus"]?.string, "c1")
+        XCTAssertEqual(closed?.args["p_year"]?.string, "y1")
+        XCTAssertEqual(closed?.args["p_status"]?.string, "Closed")
+        XCTAssertEqual(a.forms.map(\.line), ["No end set", "Counts for 30 days · no longer asked for"])
+        let retired = step(StudentRecordsScreens.changeAthleticForm(form), ["label": "Travel card", "days": "0", "active": "No longer"])
+        XCTAssertEqual(retired?.args["p_key"]?.string, "travel_card")
+        XCTAssertEqual(retired?.args["p_active"]?.bool, false)
+    }
+
     func testACoachSeesAChecklistWithoutDatesOrGrades() {
         let t = StudentRecordsScreens.TeamScreen(json: json(#"""
         {"allowed": true, "id": "t1", "name": "Running club", "sport": "Running", "campus": "Riverbend", "year": "2026-27", "can_manage": false, "coaches": [{"id": "p1", "name": "Demo Teacher"}],

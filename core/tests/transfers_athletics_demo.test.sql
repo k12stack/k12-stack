@@ -158,6 +158,13 @@ select ta_as('campus_counselor');
 select t_ok(not t_allowed(athletics_overview()), 'they see none again');
 select ta_as('student_records_director');
 select t_ok(t_allowed(save_athletic_form(null, 'Travel card', 0)) and jsonb_array_length(athletics_overview() -> 'teams') = 2, 'Student Services adds a form and sees every team');
+-- 0785: the screens can rename and close a team, and change or retire a form
+select t ->> 'id' as cteam, t ->> 'campus_id' as cc, t ->> 'year_id' as cy, t ->> 'sport' as cs from jsonb_array_elements(athletics_overview() -> 'teams') t limit 1 \gset
+select t_ok(t_allowed(save_athletic_team(:'cteam', :'cc', :'cy', :'cs', 'Renamed team', 'Closed')), 'A team is renamed and closed');
+select t_ok(exists (select 1 from jsonb_array_elements(athletics_overview() -> 'teams') t where t ->> 'name' = 'Renamed team' and t ->> 'status' = 'Closed'), 'and stays on the list as closed');
+select t_ok(t_allowed(save_athletic_form('travel_card', 'Travel form', 30, false)), 'A form is renamed and no longer asked for');
+select t_ok((select count(*) from jsonb_array_elements(athletics_overview() -> 'forms') f where f ->> 'key' = 'travel_card' and f ->> 'label' = 'Travel form' and f ->> 'active' = 'false') = 1
+  and athletic_team(:'cteam')::text not like '%Travel form%', 'It stays on the district''s list and comes off the checklists');
 reset role;
 select t_ok((select count(*) from information_schema.columns where table_name = 'athletic_on_file') = 6, 'A physical has no column for a finding');
 select t_ok(true, 'Transfers and teams: done');

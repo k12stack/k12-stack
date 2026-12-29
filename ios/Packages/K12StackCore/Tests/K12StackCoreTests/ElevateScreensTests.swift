@@ -21,6 +21,15 @@ final class ElevateScreensTests: XCTestCase {
                   "goals_to_agree": 1, "to_acknowledge": null}}
     """#
 
+    func testTheCoachingPromiseFollowsTheDistrictsSetting() {
+        let kept = ElevateScreens.Overview(json: json(teacherHome))
+        XCTAssertEqual(kept.coachWords, "What you discuss with your coach stays between you.")
+        XCTAssertTrue(kept.coachingWords.hasSuffix("the appraiser does not see your visits."))
+        let shared = ElevateScreens.Overview(json: json(teacherHome.replacingOccurrences(of: "\"target_days\": 5,", with: "\"target_days\": 5, \"coach_visits_to_appraiser\": true,")))
+        XCTAssertEqual(shared.coachWords, "Your district lets your appraiser read your coach's visits.")
+        XCTAssertFalse(shared.coachingWords.contains("stays between you"))
+    }
+
     func testATeachersOverviewListsWhatIsTheirsToDo() {
         let o = ElevateScreens.Overview(json: json(teacherHome))
         XCTAssertTrue(o.allowed)

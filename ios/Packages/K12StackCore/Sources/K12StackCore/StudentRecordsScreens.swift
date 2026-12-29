@@ -1106,6 +1106,8 @@ public enum StudentRecordsScreens {
         public var posted: Int
         public var teacher: String?
         public var campus: String?
+        /// The class list during the open period, with each comment already written.
+        public var kids: [EnterClass.Student] = []
         public var postedWords: String {
             posted >= students && students > 0 ? "All posted" : posted > 0 ? "\(posted) of \(students) posted" : "Not posted"
         }
@@ -1145,10 +1147,12 @@ public enum StudentRecordsScreens {
         public var courses: [Option]
         /// Each student by the district's own number, which enter_period_grade takes.
         public var studentNumbers: [Option]
+        /// Each course's extra points in the weighted average, for whoever sets them.
+        public var weights: CourseWeights?
 
         public static func == (a: GradesScreen, b: GradesScreen) -> Bool {
             a.periods == b.periods && a.myClasses == b.myClasses && a.failing == b.failing && a.openID == b.openID && a.canManage == b.canManage
-                && a.toEnter == b.toEnter
+                && a.toEnter == b.toEnter && a.weights == b.weights
         }
 
         public init(json: JSONValue) {
@@ -1169,7 +1173,8 @@ public enum StudentRecordsScreens {
             myClasses = StudentRecordsScreens.rows(json["my_classes"]).compactMap { c in
                 guard let id = StudentRecordsScreens.id(c["id"]) else { return nil }
                 return GradeClass(id: id, name: StudentRecordsScreens.text(c["name"]) ?? "Class", students: StudentRecordsScreens.int(c["students"]),
-                                  posted: StudentRecordsScreens.int(c["posted"]), teacher: nil, campus: nil)
+                                  posted: StudentRecordsScreens.int(c["posted"]), teacher: nil, campus: nil,
+                                  kids: EnterClass.students(c["kids"]))
             }
             classes = StudentRecordsScreens.rows(json["classes"]).enumerated().map { n, c in
                 GradeClass(id: "\(n)", name: StudentRecordsScreens.text(c["name"]) ?? "Class", students: StudentRecordsScreens.int(c["students"]),
@@ -1202,6 +1207,7 @@ public enum StudentRecordsScreens {
             gradebook = json["gradebook"]?.bool ?? true
             toEnter = StudentRecordsScreens.rows(json["to_enter"]).compactMap(EnterClass.init(json:))
             courses = StudentRecordsScreens.picks(json["courses"])
+            weights = json["weights"].flatMap(CourseWeights.init(json:))
             studentNumbers = StudentRecordsScreens.rows(json["students"]).compactMap { s in
                 StudentRecordsScreens.text(s["number"]).map { Option($0, StudentRecordsScreens.text(s["name"]) ?? $0) }
             }
@@ -1229,10 +1235,20 @@ public enum StudentRecordsScreens {
 
     public static func postForm(_ c: GradeClass, _ g: GradesScreen) -> Form? {
         guard let open = g.openID else { return nil }
+        let comments: [Field] = c.kids.map { (s: EnterClass.Student) -> Field in
+            let posted: String = s.grade.map { ", posted \(figure($0))" } ?? ""
+            return Field(s.id, s.name + posted, .longText, value: s.comment ?? "")
+        }
         return Form(c.posted > 0 ? "Post again: \(c.name)" : "Post grades: \(c.name)",
-                    intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes.",
+                    intro: "Posting copies each student's average for the work due in \(g.openName ?? "the open period") from your gradebook. You can post again until the period closes. A comment is up to you: families read it on the report card.",
+                    fields: comments,
                     submit: c.posted > 0 ? "Post again" : "Post grades",
-                    steps: one(.post_class_grades, ["p_class": str(c.id), "p_period": str(open)]),
+                    steps: { v in
+                        // every comment is sent as it stands, so one that is cleared comes off the report card
+                        var said: [String: JSONValue] = [:]
+                        for s in c.kids { said[s.id] = .string(answer(v, s.id) ?? "") }
+                        return [Step(.post_class_grades, .object(["p_class": str(c.id), "p_period": str(open), "p_comments": .object(said)]))]
+                    },
                     done: { reply in
                         let ungraded = int(reply["ungraded"])
                         return "\(int(reply["posted"])) posted" + (ungraded > 0 ? ", \(ungraded) with no grade yet." : ".")
@@ -1792,8 +1808,9 @@ public enum StudentRecordsScreens {
     }
 
     public static func clockForm() -> Form {
-        let from = [Option("referral", "Referral")] + caseSteps.filter { $0.value != "note" }
+        let from = [Option("referral", "Referral"), Option("plan_final", "Plan made final")] + caseSteps.filter { $0.value != "note" }
         return Form("Add a deadline clock",
+                    intro: "For a clock that repeats, like a yearly review, pick the same step for both: each one starts the next. Add a second clock that starts at Plan made final for the first review.",
                     fields: [Field("program", "Program", .choice(programs), required: true), Field("label", "What is due", required: true),
                              Field("from", "Starts at", .choice(from), required: true), Field("to", "Stops at", .choice(caseSteps.filter { $0.value != "note" }), required: true),
                              Field("days", "Days", .number, required: true),
@@ -1855,11 +1872,13 @@ public enum StudentRecordsScreens {
         public var services: [PlanItem]
         public var accommodations: [PlanItem]
         public var signatures: [PlanItem]
+        /// The case has closed since: the plan stays on file and nobody works under it.
+        public var ended: Bool = false
         public var isDraft: Bool { status == "Draft" }
 
         /// "Draft plan · version 2 · Jan 5, 2027 to Jan 4, 2028 · meeting Jan 5, 2027".
         public var heading: String {
-            var out = [isDraft ? "Draft plan" : "Plan in force", "version \(version)"]
+            var out = [isDraft ? "Draft plan" : ended ? "Last plan, no longer in force" : "Plan in force", "version \(version)"]
             if let startsOn { out.append("\(StudentRecordsScreens.day(startsOn)) to \(StudentRecordsScreens.day(endsOn))") }
             if let meetingDate { out.append("meeting \(StudentRecordsScreens.day(meetingDate))") }
             return out.joined(separator: " · ")
@@ -1929,6 +1948,7 @@ public enum StudentRecordsScreens {
                 CaseEvent(kind: StudentRecordsScreens.text(e["kind"]) ?? "", on: StudentRecordsScreens.text(e["on"]),
                           notes: StudentRecordsScreens.text(e["notes"]), by: StudentRecordsScreens.text(e["by"]))
             }
+            let active = status == "Active"
             plans = StudentRecordsScreens.rows(json["plans"]).compactMap { p in
                 guard let id = StudentRecordsScreens.id(p["id"]) else { return nil }
                 let goals: [Goal] = StudentRecordsScreens.rows(p["goals"]).compactMap { g in
@@ -1961,12 +1981,15 @@ public enum StudentRecordsScreens {
                             startsOn: StudentRecordsScreens.text(p["starts_on"]), endsOn: StudentRecordsScreens.text(p["ends_on"]),
                             meetingDate: StudentRecordsScreens.text(p["meeting_date"]), presentLevels: StudentRecordsScreens.text(p["present_levels"]),
                             meetingNotes: StudentRecordsScreens.text(p["meeting_notes"]), goals: goals, services: services,
-                            accommodations: accommodations, signatures: signatures)
+                            accommodations: accommodations, signatures: signatures,
+                            ended: StudentRecordsScreens.text(p["status"]) == "Final" && !active)
             }
         }
 
         public var draft: Plan? { plans.first(where: \.isDraft) }
-        public var inForce: Plan? { plans.first { $0.status == "Final" } }
+        public var inForce: Plan? { plans.first { $0.status == "Final" && !$0.ended } }
+        /// The plan a closed case ended with.
+        public var lastPlan: Plan? { plans.first(where: \.ended) }
         public var canPlan: Bool { canWrite && ["Plan", "Active"].contains(status) }
 
         /// "Grade 3 · Evaluation · case manager Pat Doe · opened Sep 2, 2026 · this opening was logged".
@@ -1978,13 +2001,15 @@ public enum StudentRecordsScreens {
         public var planButton: String { draft != nil ? "Edit the draft" : inForce != nil ? "Start a review" : "Start the plan" }
     }
 
+    static let stepRule = "A reevaluation leaves the plan in force. Leaving the program, not eligible, or a parent withdrawing consent closes the case, and teachers stop seeing its accommodations."
+
     public static func stepForm(_ c: CaseDetail, today: String) -> Form {
-        Form("Record a step", intro: "\(c.student), \(c.program).",
+        Form("Record a step", intro: "\(c.student), \(c.program)." + (c.inForce == nil ? "" : " \(stepRule)"),
              fields: [Field("kind", "Step", .choice(caseSteps), required: true), Field("on", "When", .date, required: true, value: today),
                       Field("notes", "Notes", .longText, help: "Encrypted.")],
              submit: "Record",
              steps: { v in [Step(.add_program_event, .object(["p_case": str(c.id), "p_kind": opt(v, "kind"), "p_on": opt(v, "on"), "p_notes": opt(v, "notes")]))] },
-             done: { _ in "Recorded." })
+             done: { reply in text(reply["note"]) ?? "Recorded." })
     }
 
     public static func teamForm(_ c: CaseDetail, staff: [Option]) -> Form {
@@ -2017,7 +2042,10 @@ public enum StudentRecordsScreens {
                       Field("text", "Goal, service, accommodation, or the signer's name", .longText, required: true),
                       Field("a", "Area (goal) · minutes (service) · role (signature)"),
                       Field("b", "How measured (goal) · how often (service)"),
-                      Field("c", "Baseline (goal) · provider (service) · applies to (accommodation)")],
+                      Field("c", "Baseline (goal) · provider (service) · applies to (accommodation)"),
+                      Field("where", "Where it is given (service)"),
+                      Field("agreed", "Agrees with the plan (signature)", .choice([Option("Yes"), Option("No")]),
+                            help: "A parent who disagrees can still sign. The plan shows it.", value: "Yes")],
              submit: "Add",
              steps: { v in
                  guard let kind = answer(v, "kind"), let words = answer(v, "text") else { return nil }
@@ -2026,9 +2054,9 @@ public enum StudentRecordsScreens {
                  case "goal": p = ["goal": .string(words), "area": opt(v, "a"), "measure": opt(v, "b"), "baseline": opt(v, "c")]
                  case "service":
                      p = ["service": .string(words), "minutes": SafetyScreens.wholeNumber(answer(v, "a")).map { JSONValue.number(Double($0)) } ?? JSONValue.null,
-                          "frequency": opt(v, "b"), "provider": opt(v, "c")]
+                          "frequency": opt(v, "b"), "provider": opt(v, "c"), "location": opt(v, "where")]
                  case "accommodation": p = ["text": .string(words), "applies_to": opt(v, "c")]
-                 default: p = ["name": .string(words), "role": .string(answer(v, "a") ?? "Member")]
+                 default: p = ["name": .string(words), "role": .string(answer(v, "a") ?? "Member"), "agreed": .bool(answer(v, "agreed") != "No")]
                  }
                  return [Step(.add_plan_item, .object(["p_plan": str(draft.id), "p_kind": .string(kind), "p": .object(p)]))]
              }, done: { _ in "Added." })

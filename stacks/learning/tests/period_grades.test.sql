@@ -38,3 +38,8 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', :'PRIN')::text
 select t_ok((select string_agg(x ->> 'name', ';') from jsonb_array_elements(eligibility_watch('a5000000-0000-0000-0000-000000000781') -> 'students') x) = 'Sample, Ava'
             and (select string_agg(x ->> 'name', ';') from jsonb_array_elements(eligibility_watch('a5000000-0000-0000-0000-000000000782') -> 'students') x) = 'Other, Cal',
             'The extracurricular watch reads the period it was asked about: Ava in the first, Cal in the second');
+-- 0785: the gradebook says how the district counts missing work and how many mastery levels it uses
+select set_config('request.jwt.claims', jsonb_build_object('sub', :'TCH')::text, false) \g /dev/null
+select t_ok(class_gradebook(:'CLS') ->> 'missing_zero' = 'false' and class_gradebook(:'CLS') ->> 'levels' = '4', 'Missing work counts for nothing and there are four levels until the district says otherwise');
+reset role; update settings set value = 'true' where key = 'lms_missing_as_zero'; update settings set value = '5' where key = 'lms_mastery_levels'; set role authenticated;
+select t_ok(class_gradebook(:'CLS') ->> 'missing_zero' = 'true' and class_gradebook(:'CLS') ->> 'levels' = '5', 'then the gradebook says the district''s own');

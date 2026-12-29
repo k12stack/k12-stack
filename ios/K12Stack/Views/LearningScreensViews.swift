@@ -637,6 +637,17 @@ struct LearningLibraryView: View {
                         Text("TEC 21.4045: you can't be required to use planning time to create or select materials that first cover the TEKS unless you sign an agreement like this. You may always choose to share your own work.")
                     }
                 }
+                if !r.running.isEmpty {
+                    Section("Supplemental agreements") {
+                        ForEach(r.running) { a in
+                            VStack(alignment: .leading, spacing: 4) {
+                                LERow(title: a.description, detail: a.detailWords,
+                                      more: "\(a.teacher) · \(a.status == "active" ? "signed" : "waiting for the teacher")")
+                                Button("End it") { ask(SafetyAction(LearningScreens.endAgreementForm(a))) }.buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                }
                 if !r.toApprove.isEmpty {
                     Section("Waiting for your approval (\(r.toApprove.count))") {
                         ForEach(r.toApprove) { i in
@@ -740,6 +751,9 @@ private struct LELibraryItemView: View {
                     if i.canApprove {
                         Button("Approve") { ask(SafetyAction(LearningScreens.approveForm(i))) }
                         Button("Return to the author") { ask(SafetyAction(LearningScreens.returnForm(i))) }
+                    }
+                    if i.canRetire {
+                        Button("Take it off the list", role: .destructive) { ask(SafetyAction(LearningScreens.retireForm(i))) }
                     }
                     if i.mayEdit { LEOnWebsite(text: LearningScreens.attachOnWebsite) }
                 }
