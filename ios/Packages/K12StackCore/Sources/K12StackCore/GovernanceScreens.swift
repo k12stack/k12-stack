@@ -118,6 +118,8 @@ public enum GovernanceScreens {
         .record_contract_notice, .record_departure_notice, .record_paper_contract, .record_registry_check,
         .remove_service_year, .request_position, .review_contracts, .save_contract_words, .save_job_description,
         .save_pay_plan, .save_pay_plan_line, .save_pay_stipend, .save_service_request, .save_service_year,
+        .training_pick_add, .training_pick_remove, .training_status_file, .training_session_save, .training_session_cancel, .training_sign_up, .training_give_up,
+        .training_sign_in, .training_mark_here, .training_session_finish, .training_transcript_paper, .training_roster_paper,
         .record_training, .screen_application, .send_contracts, .send_resignation, .service_record_paper, .set_retiree,
         .sign_my_job_description, .submit_pay_plan, .take_back_position_request, .take_back_resignation,
         .verify_service_years,
@@ -143,6 +145,8 @@ public enum GovernanceScreens {
         .lti_begin_launch, .join_class_meeting, .save_class_meeting, .stop_class_meeting, .ask_for_tool, .answer_tool_request, .approve_lti_tool,
         .stop_lti_tool, .set_lti_tool_status, .set_lti_tool_more, .save_lti_tool, .set_lms_connection, .request_lti_deletion, .mark_video_captions,
         .set_outside_check,
+        // The district's own walkthrough forms (0833)
+        .elevate_walk_form_save, .elevate_walk_question_save, .elevate_walk_question_move, .elevate_walk_question_remove, .elevate_walk_form_status,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -188,7 +192,8 @@ public enum GovernanceScreens {
                      "Outside tools", "Live class"],
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
-        "campus": ["My job", "My benefits", "Shop", "Staffing"],
+        "elevate": ["Walkthrough forms"],
+        "campus": ["My job", "My benefits", "Shop", "Training", "Staffing"],
     ]
 
     /// The arguments for a screen: its record (ref) and a search (q), when there are any. A shared screen names its

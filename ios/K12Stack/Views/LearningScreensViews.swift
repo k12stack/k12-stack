@@ -1,4 +1,5 @@
 import K12StackCore
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -259,9 +260,13 @@ struct LearningGradebookView: View {
                             LabeledContent("Missing work", value: "\(g.missingCount)")
                         }
                     }
+                    if !g.students.isEmpty {
+                        Section { LEGradebookFile(classID: g.classID) } footer: { Text("Opens as a spreadsheet you can share or save. Scores in it are what counts after lateness. Each file is recorded.") }
+                    }
                     if g.isTeacher {
                         Section {
                             Button("New assignment") { ask(SafetyAction(LearningScreens.newAssignmentForm(g, standards: both.standards))) }
+                            NavigationLink("Categories and weights") { LEWeightsView(classID: g.classID) }
                             if g.categories.contains(where: { $0.id != nil }) {
                                 Button("Leave out lowest scores") { ask(SafetyAction(LearningScreens.dropForm(g))) }
                             }
@@ -317,6 +322,76 @@ struct LearningGradebookView: View {
     }
 }
 
+/// The gradebook as a spreadsheet file (0832), written by the server. The copy on the phone lasts only while it is open.
+private struct LEGradebookFile: View {
+    let classID: String
+    @State private var file: URL?
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        Button { Task { await get() } } label: {
+            if working { ProgressView() } else { Label("Download the gradebook", systemImage: "square.and.arrow.down") }
+        }
+        .disabled(working)
+        .quickLookPreview($file)
+        .onChange(of: file) { old, new in
+            if new == nil, let old { try? FileManager.default.removeItem(at: old.deletingLastPathComponent()) }
+        }
+        if let problem { Text(schoolWords(problem)).font(.footnote).foregroundStyle(Color.orange) }
+    }
+
+    private func get() async {
+        working = true
+        defer { working = false }
+        do {
+            let reply = try await leCall(.gradebook_file, .object(["p_class": .string(classID)]))
+            if let refused = LearningScreens.refusal(reply) {
+                problem = refused
+                return
+            }
+            guard let written = GovernanceScreens.Action.written(reply) else { throw ServerError.unreadable }
+            let place = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            let made = place.appendingPathComponent(written.name)
+            try Data(written.words.utf8).write(to: made, options: [.atomic, .completeFileProtection])
+            problem = nil
+            file = made
+        } catch {
+            problem = Assistant.message(error)
+        }
+    }
+}
+
+/// The class's grading categories and what percent of the average each is (0831).
+private struct LEWeightsView: View {
+    let classID: String
+
+    var body: some View {
+        SafetyPage("Categories and weights", closed: "Only the class's teachers change how it is graded.", load: { () async throws -> LearningScreens.Weights? in
+            let w = LearningScreens.Weights(json: try await leCall(.class_categories, .object(["p_class": .string(classID)])))
+            return w.allowed ? w : nil
+        }) { w, ask in
+            Section {
+                ForEach(w.rows, id: \.id) { r in
+                    LERow(title: r.name, detail: "\(LearningScreens.figure(r.weight))%", more: "Assignments: \(r.work)")
+                }
+                if !w.locked { Button("Change the categories") { ask(SafetyAction(LearningScreens.categoriesForm(w, classID: classID))) } }
+            } footer: {
+                if w.locked { Text("Your district sets these for every class.") } else { Text("Each student's average is made of these. Work you haven't graded never counts, and a category with no grades yet is left out until it has some.") }
+            }
+            if w.noCategory > 0 {
+                Section { Text(schoolWords("Work with no category: \(w.noCategory). It counts in no average until you choose one for it.")).font(.footnote) }
+            }
+            Section {
+                if !w.same { Button("Use the district's categories") { ask(SafetyAction(LearningScreens.districtCategoriesForm(w, classID: classID))) } }
+            } footer: {
+                Text(schoolWords("The district's categories: \(w.districtWords)."))
+            }
+        }
+    }
+}
+
 /// The students below passing, as the website's dialog lists them.
 private struct LEBelowPassingView: View {
     let book: LearningScreens.Gradebook
@@ -364,6 +439,13 @@ private struct LEMissingWorkView: View {
     }
 }
 
+/// The gradebook an assignment is in, and, for its teacher, what may be changed (0830).
+private struct LEAssignmentPage: Sendable {
+    var book: LearningScreens.Gradebook
+    var editor: LearningScreens.WorkEditor?
+    var standards: [LearningScreens.Standard] = []
+}
+
 /// One assignment: every student's work, graded from here by the class's teacher (grade_work).
 private struct LEAssignmentView: View {
     let classID: String
@@ -375,10 +457,10 @@ private struct LEAssignmentView: View {
     @State private var turn = 0
 
     var body: some View {
-        SafetyPage(title, key: "\(turn)", closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LearningScreens.Gradebook? in
-            let g = LearningScreens.Gradebook(json: try await leCall(.class_gradebook, .object(["p_class": .string(classID)])))
-            return g.allowed && g.assignments.contains(where: { $0.id == assignmentID }) ? g : nil
-        }) { g, ask in
+        SafetyPage(title, key: "\(turn)", closed: "This assignment isn't in the gradebook any more.", load: { () async throws -> LEAssignmentPage? in
+            try await load()
+        }) { page, ask in
+            let g: LearningScreens.Gradebook = page.book
             if let a = g.assignments.first(where: { $0.id == assignmentID }) {
                 Section {
                     LERow(title: a.dueWords, detail: a.detailWords, more: a.teks.isEmpty ? "" : "TEKS: \(a.teks.joined(separator: ", "))")
@@ -393,6 +475,7 @@ private struct LEAssignmentView: View {
                         if a.isDraft { Button("Post to students") { ask(SafetyAction(LearningScreens.publishForm(a))) } }
                         if !a.released { Button("Release grades to students and families") { ask(SafetyAction(LearningScreens.releaseForm(a))) } }
                     }
+                    if let e = page.editor { changes(e, page.standards, ask) }
                 }
                 Section {
                     ForEach(g.students) { s in
@@ -430,6 +513,44 @@ private struct LEAssignmentView: View {
                 CLGroupsView(assignment: g.id, title: g.title) { _ in
                     groups = nil
                     turn += 1
+                }
+            }
+        }
+    }
+}
+
+/// The steps that change an assignment after it was saved.
+extension LEAssignmentView {
+    private func load() async throws -> LEAssignmentPage? {
+        let g = LearningScreens.Gradebook(json: try await leCall(.class_gradebook, .object(["p_class": .string(classID)])))
+        guard g.allowed, g.assignments.contains(where: { $0.id == assignmentID }) else { return nil }
+        var page = LEAssignmentPage(book: g)
+        if g.isTeacher, let reply = try? await leCall(.assignment_editor, .object(["p_id": .string(assignmentID)])) {
+            let e = LearningScreens.WorkEditor(json: reply)
+            if e.allowed, e.locked == nil { page.editor = e }
+            if page.editor != nil, !e.isQuiz { page.standards = LearningScreens.Teks(json: (try? await leCall(.learning_app_teks)) ?? .null).standards }
+        }
+        return page
+    }
+
+    @ViewBuilder private func changes(_ e: LearningScreens.WorkEditor, _ standards: [LearningScreens.Standard], _ ask: @escaping (SafetyAction) -> Void) -> some View {
+        Section {
+            if !e.isQuiz { Button("Change it") { ask(SafetyAction(LearningScreens.changeForm(e, standards: standards))) } }
+            if e.stopped { Button("Give it again") { ask(SafetyAction(LearningScreens.giveAgainForm(e))) } }
+            Button("Another due date for one student") { ask(SafetyAction(LearningScreens.studentDateForm(e))) }
+            Button("Copy it") { ask(SafetyAction(LearningScreens.copyWorkForm(e))) }
+            if let form = LearningScreens.takeBackForm(e) {
+                Button(e.canDelete ? "Delete it" : "Stop giving it", role: .destructive) { ask(SafetyAction(form)) }
+            }
+        }
+        if !e.ownDates.isEmpty {
+            Section("Dates you have given") {
+                ForEach(e.ownDates) { s in
+                    HStack {
+                        LERow(title: s.name, detail: "Due \(LearningScreens.day(s.dueOn))")
+                        Spacer()
+                        Button("Take it back") { ask(SafetyAction(LearningScreens.dateBackForm(e, s))) }.buttonStyle(.borderless)
+                    }
                 }
             }
         }

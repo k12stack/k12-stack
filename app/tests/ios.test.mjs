@@ -95,7 +95,7 @@ const MAY_CALL = [
   'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
   // Elevate appraisal steps (0191): an appraisal, a visit and my own, then Elevate's functions for goals, conferences,
   // feedback, ratings, the summative, an answer, a second appraisal and acknowledging. Each checks again who may.
-  'elevate_my', 'elevate_evaluation', 'elevate_observation', 'elevate_goal_save', 'elevate_conference_save', 'elevate_observation_save', 'elevate_observation_share', 'elevate_rate', 'elevate_summative_share', 'elevate_respond', 'elevate_second_request', 'elevate_acknowledge',
+  'elevate_my', 'elevate_evaluation', 'elevate_observation', 'elevate_goal_save', 'elevate_conference_save', 'elevate_observation_save', 'elevate_walk_kit', 'elevate_walk_save', 'elevate_visit_file_path', 'elevate_visit_file_add', 'elevate_visit_file_remove', 'elevate_walk_form_save', 'elevate_walk_question_save', 'elevate_walk_question_move', 'elevate_walk_question_remove', 'elevate_walk_form_status', 'elevate_observation_share', 'elevate_rate', 'elevate_summative_share', 'elevate_respond', 'elevate_second_request', 'elevate_acknowledge',
   // IT tickets (0253, 0025): my tickets and one ticket's card, then the Technology Stack's own functions for status,
   // note, priority and assignment, the timer, logged minutes and supplies. Each checks again who may.
   'my_it_tickets', 'it_ticket_card', 'update_it_ticket', 'start_it_timer', 'stop_it_timer', 'log_it_time', 'use_it_supply',
@@ -229,6 +229,8 @@ const MAY_CALL = [
   'retire_question_bank', 'save_questions', 'retire_question',
   // Everyday grading (0590 to 0592): chosen students, next steps, lateness, lowest scores, voice comments and drawings
   'set_assignment_students', 'set_next_step', 'who_waits', 'let_student_on', 'waive_late', 'set_drop_lowest', 'voice_comment_path',
+  // Changing work after it was saved (0830)
+  'assignment_editor', 'change_assignment', 'delete_assignment', 'stop_assignment', 'give_student_date', 'copy_assignment', 'class_categories', 'save_categories', 'gradebook_file',
   'add_voice_comment', 'save_work_marks', 'family_work_detail', 'mark_item_done',
   // Group work (0685)
   'set_assignment_groups', 'assignment_groups_of', 'suggest_groups', 'save_group_work', 'grade_group',
@@ -306,8 +308,9 @@ const MAY_CALL = [
   'note_item_outcome', 'open_closed_record', 'place_agenda_item', 'preview_audience', 'publish_agenda', 'publish_board_packet',
   'raise_policy_finding', 'record_item_review', 'record_minutes_approval', 'record_motion', 'record_policy_action', 'record_policy_review',
   'record_trustee_training', 'reopen_agenda', 'run_policy_audit', 'save_agenda_item', 'save_agenda_section', 'save_board_meeting',
-  'save_board_member', 'save_impact', 'save_law_change', 'save_mark', 'save_message_version', 'approve_message_version', 'save_alert_template', 'save_comm_audience', 'remove_comm_audience', 'save_non_business_day',
-  'save_obligation', 'save_policy', 'save_policy_revision', 'save_recording', 'save_training_requirement', 'record_training', 'send_alert',
+  'save_board_member', 'save_impact', 'save_law_change', 'save_mark', 'save_message_version', 'approve_message_version', 'save_alert_template', 'save_comm_audience', 'remove_comm_audience', 'save_non_business_day', 'save_obligation', 'save_policy',
+  'save_policy_revision', 'save_recording', 'save_training_requirement', 'record_training', 'send_alert', 'training_pick_add', 'training_pick_remove', 'training_status_file', 'training_session_save', 'training_session_cancel', 'training_sign_up', 'training_give_up',
+  'training_sign_in', 'training_mark_here', 'training_session_finish', 'training_transcript_paper', 'training_roster_paper',
   'send_revision_to_board', 'set_aside_law_change', 'set_impact_policy', 'set_minutes_status', 'set_trustee_access', 'strike_mark',
   'strike_motion', 'strike_trustee_training', 'submit_message', 'verify_law_change', 'withdraw_agenda_item', 'withdraw_board_packet', 'hold_meeting',
   // Planning and Funding and Public Information screens (0300): the two readers and the website's own functions for each step

@@ -122,7 +122,7 @@ public enum EverydayFinder {
         ("grades|gradebook|grading", ["learning/Gradebook", "learning/Grade work"]),
         ("class|classes|roster|lesson", ["learning/My classes", "learning/Course pages"]),
         ("phone number|email address|staff list|coworker|who is|directory|extension", ["campus/Directory"]),
-        ("training|professional development|pd|course|certificate", ["campus/My courses"]),
+        ("training|professional development|pd|course|certificate|session|workshop|transcript|credit hours", ["campus/Training", "campus/My courses"]),
         ("insurance|benefits|health plan|enrollment", ["campus/My benefits"]),
         ("policy|policies|handbook|rules", ["campus/District policies"]),
         ("form|forms|paperwork", ["campus/Forms"]),

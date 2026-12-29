@@ -149,6 +149,7 @@ struct HomeView: View {
                 case let .myAppraisal(id): AppraisalView(id: id, mine: true)
                 case let .appraisal(id): AppraisalView(id: id, mine: false)
                 case let .visitFeedback(id): VisitFeedbackView(id: id)
+                case let .walkthrough(visit): WalkthroughView(visit: visit)
                 case let .elevateConference(item): ConferenceView(item: item)
                 case .dashboard: DashboardView()
                 case let .measure(id): MeasureDetailView(id: id)

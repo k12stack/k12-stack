@@ -6077,6 +6077,487 @@ export const SCREENS = {
    }
   ]
  },
+ "campus/Training": {
+  "ref": null,
+  "intro": "Training sessions to go to, what you have finished, and your credit hours.",
+  "stack": "campus",
+  "tiles": [
+   {
+    "label": "Credit hours this year",
+    "value": "0",
+    "detail": "Since August 1"
+   },
+   {
+    "tone": "warn",
+    "label": "Required training to finish",
+    "value": "2",
+    "detail": "It is on My day and in My courses"
+   }
+  ],
+  "screen": "Training",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_id": null
+    },
+    "call": "training_session_save",
+    "done": "It is on everyone's Training screen.",
+    "label": "Offer a session",
+    "fields": [
+     {
+      "arg": "p_title",
+      "kind": "text",
+      "name": "p_title",
+      "label": "What it is called",
+      "required": true
+     },
+     {
+      "as": "iso",
+      "arg": "p_starts",
+      "kind": "datetime",
+      "name": "p_starts",
+      "label": "When it begins",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_minutes",
+      "kind": "number",
+      "name": "p_minutes",
+      "label": "Minutes it lasts",
+      "value": "60",
+      "required": true
+     },
+     {
+      "arg": "p_place",
+      "help": "A room, or online and how to join.",
+      "kind": "text",
+      "name": "p_place",
+      "label": "Where",
+      "required": true
+     },
+     {
+      "as": "int",
+      "arg": "p_seats",
+      "help": "Leave it empty for no limit. Past it, people wait in line.",
+      "kind": "number",
+      "name": "p_seats",
+      "label": "Seats",
+      "required": false
+     },
+     {
+      "as": "number",
+      "arg": "p_hours",
+      "kind": "number",
+      "name": "p_hours",
+      "label": "Credit hours",
+      "required": false
+     },
+     {
+      "arg": "p_about",
+      "kind": "long",
+      "name": "p_about",
+      "label": "What it covers",
+      "required": false
+     },
+     {
+      "arg": "p_leader_email",
+      "help": "Leave it empty if you do.",
+      "kind": "email",
+      "name": "p_leader_email",
+      "label": "Email of who leads it",
+      "required": false
+     }
+    ]
+   },
+   {
+    "id": "print-training_transcript_paper",
+    "args": {},
+    "call": "training_transcript_paper",
+    "kind": "print",
+    "label": "Print my transcript",
+    "fields": []
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "dc400000-0000-0000-0000-000000000002",
+      "open": {
+       "ref": "dc400000-0000-0000-0000-000000000002",
+       "screen": "Training"
+      },
+      "tone": "ok",
+      "title": "Bleeding control, hands on",
+      "value": "2 hours",
+      "detail": "Tuesday, January 12, 9:00 AM to 11:00 AM · Central office, training room",
+      "status": "You have a seat"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "You are going to"
+   },
+   {
+    "rows": [
+     {
+      "id": "dc400000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "dc400000-0000-0000-0000-000000000001",
+       "screen": "Training"
+      },
+      "title": "Small-group reading, in practice",
+      "value": "1.5 hours",
+      "detail": "Tuesday, January 5, 3:45 PM to 5:15 PM · Riverbend Elementary, library",
+      "status": "10 seats left",
+      "actions": [
+       {
+        "id": "up",
+        "args": {
+         "p_session": "dc400000-0000-0000-0000-000000000001"
+        },
+        "call": "training_sign_up",
+        "done": "{say}",
+        "label": "Sign up",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "No session is planned right now.",
+    "title": "Sessions to sign up for"
+   },
+   {
+    "rows": [
+     {
+      "id": "ldc400000-0000-0000-0000-000000000001",
+      "open": {
+       "ref": "dc400000-0000-0000-0000-000000000001",
+       "screen": "Training"
+      },
+      "title": "Small-group reading, in practice",
+      "value": "2 signed up",
+      "detail": "Tuesday, January 5, 3:45 PM to 5:15 PM · Riverbend Elementary, library"
+     },
+     {
+      "id": "ldc400000-0000-0000-0000-000000000003",
+      "open": {
+       "ref": "dc400000-0000-0000-0000-000000000003",
+       "screen": "Training"
+      },
+      "title": "Number talks",
+      "value": "2 signed up",
+      "detail": "Tuesday, December 15, 3:45 PM to 4:45 PM · Online",
+      "status": "Finished"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "Sessions you offer"
+   },
+   {
+    "rows": [
+     {
+      "id": "sd2000000-0000-0000-0000-000000000005",
+      "tone": "bad",
+      "title": "Bettye Morales",
+      "detail": "Suicide prevention, due Oct 1, 2026 · Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000005"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd2000000-0000-0000-0000-000000000001",
+      "tone": "bad",
+      "title": "Carmen Ruiz",
+      "detail": "Bloodborne pathogens, due Oct 15, 2026 · Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000001"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd2000000-0000-0000-0000-000000000002",
+      "tone": "bad",
+      "title": "Dana Whitfield",
+      "detail": "Bloodborne pathogens, due Oct 15, 2026 · Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000002"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd0000000-0000-0000-0000-000000000013",
+      "tone": "bad",
+      "title": "Demo Instructional Aide",
+      "detail": "Title IX: sexual harassment, due Nov 1, 2026 · Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d0000000-0000-0000-0000-000000000013"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd1000000-0000-0000-0000-000000000004",
+      "tone": "bad",
+      "title": "Jordan Patel",
+      "detail": "Suicide prevention, due Oct 1, 2026 · Lifting and ladders, due Mar 1, 2027 · Dyslexia and related disorders, due Jun 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000004"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd1000000-0000-0000-0000-000000000005",
+      "tone": "bad",
+      "title": "Lena Ortiz",
+      "detail": "Suicide prevention, due Oct 1, 2026 · Lifting and ladders, due Mar 1, 2027 · Dyslexia and related disorders, due Jun 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000005"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd1000000-0000-0000-0000-000000000006",
+      "tone": "bad",
+      "title": "Sam Rivera",
+      "detail": "Child abuse, trafficking and maltreatment prevention, due Oct 1, 2026 · Lifting and ladders, due Mar 1, 2027 · Dyslexia and related disorders, due Jun 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Past due",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000006"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd0000000-0000-0000-0000-000000000012",
+      "tone": "warn",
+      "title": "Demo Teacher",
+      "detail": "Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Still to finish",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d0000000-0000-0000-0000-000000000012"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd2000000-0000-0000-0000-000000000003",
+      "tone": "warn",
+      "title": "Gloria Pham",
+      "detail": "Lifting and ladders, due Mar 1, 2027",
+      "status": "Still to finish",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d2000000-0000-0000-0000-000000000003"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "sd1000000-0000-0000-0000-000000000015",
+      "tone": "warn",
+      "title": "Rosa Mendez",
+      "detail": "Lifting and ladders, due Mar 1, 2027 · Cybersecurity awareness, due Jun 14, 2027",
+      "status": "Still to finish",
+      "actions": [
+       {
+        "id": "print-training_transcript_paper",
+        "args": {
+         "p_person": "d1000000-0000-0000-0000-000000000015"
+        },
+        "call": "training_transcript_paper",
+        "kind": "print",
+        "label": "Print their transcript",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Everyone who reports to you is up to date.",
+    "title": "Your staff who still owe a training"
+   },
+   {
+    "rows": [
+     {
+      "id": "d1",
+      "title": "Bloodborne pathogens",
+      "detail": "Sep 20, 2026 · K12 Stack"
+     },
+     {
+      "id": "d2",
+      "title": "Suicide prevention",
+      "detail": "Sep 20, 2026 · K12 Stack"
+     },
+     {
+      "id": "d3",
+      "title": "Child abuse, trafficking and maltreatment prevention",
+      "detail": "Sep 10, 2026 · Demo training system"
+     },
+     {
+      "id": "d4",
+      "title": "Title IX: sexual harassment",
+      "detail": "Sep 10, 2026 · Demo training system"
+     },
+     {
+      "id": "d5",
+      "title": "Cybersecurity awareness",
+      "detail": "Jul 22, 2026 · Demo training system"
+     }
+    ],
+    "empty": "Nothing yet.",
+    "title": "What you have finished",
+    "footer": "The newest 40. Your transcript has everything. Took one somewhere else? Send Human Resources the certificate."
+   }
+  ]
+ },
+ "elevate/Walkthrough forms": {
+  "ref": null,
+  "intro": "Short forms your district writes for a walkthrough: what to look for, in your own words. An answer is never a rating and never counts toward one.",
+  "stack": "elevate",
+  "title": "Walkthrough forms",
+  "screen": "Walkthrough forms",
+  "actions": [
+   {
+    "id": "new",
+    "args": {
+     "p_id": null
+    },
+    "call": "elevate_walk_form_save",
+    "done": "Saved as a draft. Open it to add questions.",
+    "label": "Write a form",
+    "style": "primary",
+    "fields": [
+     {
+      "arg": "p_name",
+      "kind": "text",
+      "name": "p_name",
+      "label": "Name of the form",
+      "required": true
+     },
+     {
+      "arg": "p_purpose",
+      "kind": "long",
+      "name": "p_purpose",
+      "label": "What it is for",
+      "required": false
+     },
+     {
+      "arg": "p_framework",
+      "help": "Changing it clears the dimensions on the questions.",
+      "kind": "choice",
+      "name": "p_framework",
+      "none": "None",
+      "label": "Framework its questions look at",
+      "options": [
+       {
+        "label": "T-TESS",
+        "value": "T-TESS"
+       }
+      ],
+      "required": false
+     }
+    ]
+   }
+  ],
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "0a904c69-2a11-40ee-82fb-a3cf077196a3",
+      "open": {
+       "ref": "0a904c69-2a11-40ee-82fb-a3cf077196a3",
+       "screen": "Walkthrough forms"
+      },
+      "tone": "ok",
+      "title": "Ten-minute walkthrough",
+      "detail": "T-TESS · 4 questions",
+      "status": "In use"
+     }
+    ],
+    "empty": "No form yet. Write one, add a few questions, then start using it.",
+    "title": "Forms"
+   }
+  ]
+ },
  "hr/Benefits": {
   "ref": null,
   "intro": "February 2027 to January 2028: what each plan costs, and what employees chose.",
@@ -9601,6 +10082,29 @@ export const SCREENS = {
  },
  "hr/Required training": {
   "ref": null,
+  "pick": {
+   "ref": null,
+   "none": "All campuses",
+   "label": "Campus",
+   "options": [
+    {
+     "label": "Founders High (demo)",
+     "value": "@61afef02-4915-48c5-aa1b-7d74cf5cedc2"
+    },
+    {
+     "label": "Lakeview Middle (demo)",
+     "value": "@3adc3dfc-6570-4bf5-8d81-0298fe595b63"
+    },
+    {
+     "label": "Riverbend Elementary (demo)",
+     "value": "@99b8139e-73d3-42da-9d3d-615b1e4ee5e5"
+    },
+    {
+     "label": "No campus",
+     "value": "@none"
+    }
+   ]
+  },
   "intro": "Who still owes a required training, and the trainings themselves. Finishing a staff course that counts for one clears it here.",
   "stack": "hr",
   "tiles": [
@@ -9653,6 +10157,7 @@ export const SCREENS = {
      },
      {
       "arg": "p_audience",
+      "help": "You can add job titles, positions and people beside any of these once it is saved.",
       "kind": "choice",
       "name": "p_audience",
       "label": "Who takes it",
@@ -9673,6 +10178,10 @@ export const SCREENS = {
        {
         "label": "Hourly",
         "value": "Hourly"
+       },
+       {
+        "label": "Only who you pick",
+        "value": "Only who you pick"
        }
       ],
       "required": true
@@ -9768,6 +10277,14 @@ export const SCREENS = {
       "required": true
      }
     ]
+   },
+   {
+    "id": "file",
+    "args": {},
+    "call": "training_status_file",
+    "kind": "savefile",
+    "label": "Download this list",
+    "fields": []
    }
   ],
   "allowed": true,
@@ -9780,7 +10297,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Aaron Fisher",
       "value": "Due Oct 1, 2026",
-      "detail": "Teacher, Chemistry · Suicide prevention",
+      "detail": "Teacher, Chemistry · Founders High (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -9891,7 +10408,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Bettye Morales",
       "value": "Due Oct 1, 2026",
-      "detail": "Cafeteria Worker, Riverbend Elementary · Suicide prevention",
+      "detail": "Cafeteria Worker, Riverbend Elementary · Riverbend Elementary (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -9928,7 +10445,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Grace Kim",
       "value": "Due Oct 1, 2026",
-      "detail": "Teacher, Math 7 · Suicide prevention",
+      "detail": "Teacher, Math 7 · Lakeview Middle (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -9965,7 +10482,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Jordan Patel",
       "value": "Due Oct 1, 2026",
-      "detail": "Teacher, Grade 4 · Suicide prevention",
+      "detail": "Teacher, Grade 4 · Riverbend Elementary (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -10002,7 +10519,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Lena Ortiz",
       "value": "Due Oct 1, 2026",
-      "detail": "Teacher, Kindergarten · Suicide prevention",
+      "detail": "Teacher, Kindergarten · Riverbend Elementary (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -10039,7 +10556,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Renee Castillo",
       "value": "Due Oct 1, 2026",
-      "detail": "Principal, Founders High · Suicide prevention",
+      "detail": "Principal, Founders High · Founders High (demo) · Suicide prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -10076,7 +10593,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Sam Rivera",
       "value": "Due Oct 1, 2026",
-      "detail": "Teacher, Special Education · Child abuse, trafficking and maltreatment prevention",
+      "detail": "Teacher, Special Education · Riverbend Elementary (demo) · Child abuse, trafficking and maltreatment prevention",
       "status": "Overdue",
       "actions": [
        {
@@ -10113,7 +10630,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Carmen Ruiz",
       "value": "Due Oct 15, 2026",
-      "detail": "Assistant Principal, Riverbend Elementary · Bloodborne pathogens",
+      "detail": "Assistant Principal, Riverbend Elementary · Riverbend Elementary (demo) · Bloodborne pathogens",
       "status": "Overdue",
       "actions": [
        {
@@ -10150,7 +10667,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Dana Whitfield",
       "value": "Due Oct 15, 2026",
-      "detail": "Counselor, Riverbend Elementary · Bloodborne pathogens",
+      "detail": "Counselor, Riverbend Elementary · Riverbend Elementary (demo) · Bloodborne pathogens",
       "status": "Overdue",
       "actions": [
        {
@@ -10187,7 +10704,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Renee Castillo",
       "value": "Due Oct 15, 2026",
-      "detail": "Principal, Founders High · Bloodborne pathogens",
+      "detail": "Principal, Founders High · Founders High (demo) · Bloodborne pathogens",
       "status": "Overdue",
       "actions": [
        {
@@ -10224,7 +10741,7 @@ export const SCREENS = {
       "tone": "bad",
       "title": "Aaron Fisher",
       "value": "Due Nov 1, 2026",
-      "detail": "Teacher, Chemistry · Title IX: sexual harassment",
+      "detail": "Teacher, Chemistry · Founders High (demo) · Title IX: sexual harassment",
       "status": "Overdue",
       "actions": [
        {
@@ -10301,6 +10818,56 @@ export const SCREENS = {
    {
     "rows": [
      {
+      "id": "61afef02-4915-48c5-aa1b-7d74cf5cedc2",
+      "open": {
+       "ref": "@61afef02-4915-48c5-aa1b-7d74cf5cedc2",
+       "screen": "Required training"
+      },
+      "tone": "bad",
+      "title": "Founders High (demo)",
+      "value": "11 of 27 done",
+      "status": "3 people past due"
+     },
+     {
+      "id": "3adc3dfc-6570-4bf5-8d81-0298fe595b63",
+      "open": {
+       "ref": "@3adc3dfc-6570-4bf5-8d81-0298fe595b63",
+       "screen": "Required training"
+      },
+      "tone": "bad",
+      "title": "Lakeview Middle (demo)",
+      "value": "27 of 47 done",
+      "status": "1 person past due"
+     },
+     {
+      "id": "none",
+      "open": {
+       "ref": "@none",
+       "screen": "Required training"
+      },
+      "tone": "bad",
+      "title": "No campus",
+      "value": "21 of 56 done",
+      "status": "5 people past due"
+     },
+     {
+      "id": "99b8139e-73d3-42da-9d3d-615b1e4ee5e5",
+      "open": {
+       "ref": "@99b8139e-73d3-42da-9d3d-615b1e4ee5e5",
+       "screen": "Required training"
+      },
+      "tone": "bad",
+      "title": "Riverbend Elementary (demo)",
+      "value": "43 of 76 done",
+      "status": "7 people past due"
+     }
+    ],
+    "empty": "Nothing here.",
+    "title": "By campus"
+   },
+   {
+    "rows": [
+     {
       "id": "CHILD-ABUSE",
       "open": {
        "ref": "CHILD-ABUSE",
@@ -10344,6 +10911,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -10364,6 +10932,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -10515,6 +11087,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -10535,6 +11108,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -10686,6 +11263,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -10706,6 +11284,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -10857,6 +11439,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -10877,6 +11460,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -11028,6 +11615,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -11048,6 +11636,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -11199,6 +11791,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -11219,6 +11812,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true
@@ -11370,6 +11967,7 @@ export const SCREENS = {
          },
          {
           "arg": "p_audience",
+          "help": "You can add job titles, positions and people beside any of these once it is saved.",
           "kind": "choice",
           "name": "p_audience",
           "label": "Who takes it",
@@ -11390,6 +11988,10 @@ export const SCREENS = {
            {
             "label": "Hourly",
             "value": "Hourly"
+           },
+           {
+            "label": "Only who you pick",
+            "value": "Only who you pick"
            }
           ],
           "required": true

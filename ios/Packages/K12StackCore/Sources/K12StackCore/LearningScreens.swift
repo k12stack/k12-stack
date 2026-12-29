@@ -249,10 +249,13 @@ public enum LearningScreens {
         /// Done in groups that share one piece of work (0685).
         public var groupWork: Bool
         public var isQuiz: Bool
+        /// The teacher stopped giving it: only the students who had started keep it (0830).
+        public var stopped: Bool
 
         init?(json: JSONValue) {
             guard let id = LearningScreens.id(json["id"]) else { return nil }
             self.id = id
+            stopped = LearningScreens.flag(json["stopped"])
             groupWork = LearningScreens.flag(json["group_work"])
             isQuiz = json["kind"]?.string == "quiz"
             onlySome = LearningScreens.flag(json["only_some"])
@@ -282,7 +285,8 @@ public enum LearningScreens {
             if !turnedIn.isEmpty { parts.append(turnedIn) }
             if isDraft { parts.append("Draft") }
             if groupWork { parts.append("In groups") }
-            if onlySome { parts.append("For \(LearningScreens.count(chosen.count, "student", "students"))") }
+            if stopped { parts.append("Stopped") }
+            if onlySome, !stopped { parts.append("For \(LearningScreens.count(chosen.count, "student", "students"))") }
             return parts.joined(separator: " · ")
         }
     }

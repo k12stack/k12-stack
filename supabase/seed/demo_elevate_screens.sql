@@ -39,3 +39,20 @@ begin
      'Acknowledged', 'Recommended on the growth data and the appraisal (demo).',
      'Designated', 'Acknowledged', make_date(sy, 6, 15), make_date(sy + 5, 8, 31), dir, dir, make_date(sy - 1, 11, 1), dir, true, t);
 end $seed$;
+
+-- One of the demo district's own walkthrough forms (0833): what to look for, in made-up words. An answer is never a rating.
+do $seed$
+declare t uuid := 'a0000000-0000-0000-0000-000000000001'; dir uuid := 'e1e00000-0000-0000-0000-000000000001'; fw elv_frameworks; codes_ text[]; f uuid;
+begin
+  if to_regclass('public.elv_walk_forms') is null then return; end if;
+  perform set_config('k12.org', t::text, true);
+  if not exists (select 1 from people where id = dir) or exists (select 1 from elv_walk_forms where org_id = t) then return; end if;   -- run once
+  select * into fw from elv_frameworks where org_id = t and status = 'Active' order by (select count(*) from elv_evaluations e where e.framework = elv_frameworks.id) desc limit 1;
+  select array_agg(i.code order by d.sort, i.sort, i.code) into codes_ from elv_framework_items i join elv_framework_items d on d.framework = i.framework and d.code = i.parent where i.framework = fw.id and i.kind = 'dimension';
+  insert into elv_walk_forms (name, purpose, framework_short, status, created_by, org_id) values ('Ten-minute walkthrough', 'Four things to look for on a short visit (demo).', fw.short, 'In use', dir, t) returning id into f;
+  insert into elv_walk_questions (form, position, ask, kind, answers, codes, required, org_id) values
+    (f, 1, 'Students can say what they are learning', 'scale', '{Not yet,Some,Most,All}', coalesce(codes_[1:1], '{}'), true, t),
+    (f, 2, 'Students explain their thinking to each other', 'scale', '{Not yet,Some,Most,All}', coalesce(codes_[5:5], '{}'), false, t),
+    (f, 3, 'The learning goal is where students can see it', 'yesno', '{}', '{}', false, t),
+    (f, 4, 'One thing that worked, in a sentence', 'words', '{}', coalesce(codes_[6:6], '{}'), false, t);
+end $seed$;

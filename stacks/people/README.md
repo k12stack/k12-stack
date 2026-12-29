@@ -202,6 +202,17 @@ of workweeks still divides workdays by five, which is wrong for someone who work
 course's list all read it. A due date is the same day each year for everyone. Someone new has `hr_training_new_hire_days` (30) from the first day, or
 until everyone's date if that is later. A clerk records a finish; a Specialist adds or changes what is asked for.
 
+Who takes a training (0834) is a group, or only who is picked, and `training_picks` beside it: a job title, a position (whoever holds it) or one person. Someone
+picked has the days a new hire has. The screen stands by campus, finds anybody by name, and gives the list as a spreadsheet file (`training_status_file`), when the
+district allows downloading lists. **The trainings Texas requires are not loaded**: that waits on counsel, and a district writes its own.
+
+## Training sessions (0835)
+Employee Stack, **Training** (`people_training_screen`), on the website and the phone. Human Resources, and anyone who supervises people, offers a session. A full one has a
+wait list, and a seat that opens goes to whoever waited longest (`_fill_session`). On the day people sign in with a 6-digit code read out in the room, or whoever leads it marks
+them here. Finishing the session gives the hours, and records the finish of a required training when Human Resources said it counts for one (`_credit_session`, which also
+takes it back when a mistake is put right). The transcript is for the person, their supervisor and Human Resources. **Hours are the district's own count**: no screen says
+they renew a certificate.
+
 ## People leaving (0350)
 - **Two dates.** Notice and the last day are kept apart. Recording notice changes nothing about sign-in, the clock, pay or
   the position. After the last day the position opens, and roles, classes and delegations end.

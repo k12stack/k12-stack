@@ -391,6 +391,47 @@ public struct VisitFeedback: Sendable, Equatable {
     public var notes: [String]
     public var evidence: Int
     public var targetDays: Int?
+    /// What was written down, each under its dimensions (0833).
+    public var seen: [Evidence]
+    public var files: [VisitFile]
+    /// The district's own form on this visit, and the ones it may still be given.
+    public var form: Walkthrough.Form?
+    public var forms: [Walkthrough.Form]
+    public var dimensions: [Walkthrough.Dimension]
+
+    public struct Evidence: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var body: String
+        public var source: String
+        public var codes: [String]
+
+        /// "2.1, 3.2 · Student work". What was seen in the room needs no source said.
+        public var detail: String {
+            let from = source == "Direct observation" ? "" : source
+            return [codes.joined(separator: ", "), from].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+    }
+
+    public struct VisitFile: Sendable, Equatable, Identifiable {
+        public var id: String
+        public var name: String
+        public var kind: String
+        public var seconds: Int?
+        /// Nil for a made-up one, which has no file stored.
+        public var stored: StoredFile?
+        public var isVoice: Bool { kind == "Voice note" }
+
+        init?(json: JSONValue) {
+            guard let id = json["id"]?.text else { return nil }
+            self.id = id
+            name = json["name"]?.string ?? ""
+            kind = json["kind"]?.string ?? ""
+            seconds = json["seconds"]?.number.map { Int($0) }
+            let sample = json["sample"]?.bool ?? false
+            let place = StoredFile(bucket: StoredFile.visitBucket, path: json["path"]?.string ?? "", title: name)
+            stored = !sample && place.isStored ? place : nil
+        }
+    }
 
     public init(json: JSONValue) {
         allowed = json["allowed"]?.bool ?? false
@@ -412,9 +453,24 @@ public struct VisitFeedback: Sendable, Equatable {
         notes = (json["notes"]?.array ?? []).compactMap(\.string)
         evidence = json["evidence"]?.array?.count ?? 0
         targetDays = json["target_days"]?.number.map { Int($0) }
+        seen = (json["evidence"]?.array ?? []).compactMap { e in
+            guard let id = e["id"]?.text, let body = e["body"]?.string else { return nil }
+            return Evidence(id: id, body: body, source: e["source"]?.string ?? "", codes: (e["codes"]?.array ?? []).compactMap(\.string))
+        }
+        files = (json["files"]?.array ?? []).compactMap(VisitFile.init(json:))
+        form = Walkthrough.Form(json: json["form"])
+        forms = (json["forms"]?.array ?? []).compactMap { Walkthrough.Form(json: $0) }
+        dimensions = Walkthrough.dimensions(json["dimensions"])
     }
 
     public var isDraft: Bool { status == "Draft" }
+    /// The form's answers that were given.
+    public var answered: [Walkthrough.Question] {
+        (form?.questions ?? []).filter { !$0.answer.isEmpty || !$0.words.isEmpty }
+    }
+    /// Notes and files may still be added after sharing. The form and the feedback may not.
+    public var mayAdd: Bool { mine && status != "Discarded" }
+    public static func removeFileArgs(_ id: String) -> JSONValue { .object(["p_id": .string(id)]) }
     public var mayShare: Bool { mine && isDraft }
 
     public var next: WhoIsNext {
@@ -436,9 +492,9 @@ public struct VisitFeedback: Sendable, Equatable {
             "observed": text(observed), "working": text(working), "improve": text(improve), "matters": text(matters)])])])
     }
 
-    /// Elevate shares a visit only when something was recorded: what was observed, or evidence.
+    /// Elevate shares a visit only when something was recorded: what was observed, evidence, or an answer on the form.
     public func shareProblem(observed: String) -> String? {
-        observed.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 && evidence == 0
+        observed.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 && evidence == 0 && answered.isEmpty
             ? String(localized: "There is nothing to share yet. Write what was observed.") : nil
     }
 }

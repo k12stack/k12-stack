@@ -6,6 +6,7 @@ import { sb, main, esc, rpc, toast, pill, table, kpis, head, card, openDialog, c
 import { outLink } from './parts.js';
 import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
+import { keepFile } from './csv.js';
 
 if (typeof document !== 'undefined' && document.head && !document.querySelector('link[data-shared]')) {
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/app/shared-screen.css'; l.dataset.shared = '1';
@@ -98,10 +99,6 @@ async function run(a, values, file, after, attach) {
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
   const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); if (a.kind === 'picture_open') return (await import('./class/open.js')).openHere(r);   // a device young children share (0692)
   closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
-}
-/** A file the server wrote as words (0690), saved to this computer. */
-function keepFile(name, text) {
-  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); l.download = String(name || 'file.csv').replace(/[^\w.-]+/g, '-'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000);
 }
 const going = new Set();
 export function step(asked_, after, attach = fileAsStaff) {

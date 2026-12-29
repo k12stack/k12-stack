@@ -578,10 +578,10 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
+      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
-        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses"]
+        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses", "Training"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",
@@ -721,9 +721,9 @@ export default {
       "sort": 28,
       "defaultChief": "cao",
       "inCatalog": true,
-      "modules": ["My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules"],
+      "modules": ["My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Walkthrough forms", "Assignments", "Incentive allotment", "Reports", "Rules"],
       "menus": {
-        "default": ["Overview", "My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Assignments", "Incentive allotment", "Reports", "Rules", "Settings", "Import"]
+        "default": ["Overview", "My appraisal", "Command center", "Visits", "Calendar", "Growth plan", "Resources", "Student growth", "Calibration", "Instruction", "Frameworks", "Walkthrough forms", "Assignments", "Incentive allotment", "Reports", "Rules", "Settings", "Import"]
       },
       "menuRoles": "elevate_roles",
       "menuNeeds": {
@@ -736,6 +736,7 @@ export default {
         "Calibration": ["role:office", "role:appraiser", "role:lead"],
         "Instruction": ["role:instruction", "role:lead", "role:office"],
         "Frameworks": ["role:office", "role:instruction"],
+        "Walkthrough forms": ["role:office", "role:instruction"],
         "Assignments": "role:office",
         "Incentive allotment": ["role:office", "role:instruction"],
         "Reports": ["role:office", "role:instruction"],

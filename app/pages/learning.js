@@ -9,6 +9,9 @@ import { parseCasePackage, parseCaseCsv } from '../teks.js';
 import { parseCSV } from '/stacks/rentals/index.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, kpis, day, when, bind, formDialog, openDialog, closeDialog, toast, tabs, problem } from '../ui.js';
 import { part } from '../parts.js';
+import { keepFile } from '../csv.js';
+import { categoriesDialog } from '../class-weights.js';
+import { changeWork, takeBack, giveAgain, studentDates, copyWork } from '../class-change.js';
 
 const list = v => Array.isArray(v) ? v : [];
 const strip = s => String(s || '').replace(/ \((demo|synthetic)\)/g, '');
@@ -74,14 +77,14 @@ async function gradebook() {
   const overdue = as.filter(a => a.overdue).length;
   main().innerHTML = head('Gradebook', `${esc(strip(g.class.course))} · ${esc(strip(g.class.campus))}${g.class.period ? ` · Period ${esc(g.class.period)}` : ''}${teacher ? '' : ' · <b>read-only, logged</b>'}`,
       `<select id="pick" aria-label="Class">${all.map(x => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(strip(x.name))}</option>`).join('')}</select>
-       ${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
+       ${st.length ? '<button class="ghost" id="gbfile">Download</button> ' : ''}${due.here ? '<button class="ghost" id="post">Post grades</button> ' : ''}${teacher ? '<button class="ghost" id="cats">Categories and weights</button> ' : ''}${teacher && list(g.categories).length ? '<button class="ghost" id="drops">Lowest scores</button> ' : ''}${teacher ? '<button class="primary" id="new">New assignment</button>' : ''}`) +
     (noPosting ? problem(noPosting) : '') + (overdue ? `<div class="alertbar high"><b>${overdue} assignment${overdue === 1 ? '' : 's'} with work waiting more than ${g.window_days} days for a grade.</b> Ungraded work isn't in any average.</div>` : '') +
     kpis([{ label: 'Students', value: st.length }, { label: 'Assignments', value: as.length },
           { label: 'Below passing', value: `<a href="#" id="low">${st.filter(s => s.average != null && s.average < g.passing).length}</a>`, sub: `under ${g.passing}` },
           { label: 'Missing work', value: `<a href="#" id="miss">${st.reduce((n, s) => n + (+s.missing || 0), 0)}</a>` }]) +
     `<div class="tablewrap gbwrap" tabindex="0" role="region" aria-label="Gradebook"><table class="gb"><thead><tr><th class="sticky">Student</th><th class="num">Average</th>
       ${as.map(a => `<th class="${a.overdue ? 'overdue' : ''}" title="${esc(a.category || '')} · ${a.points ?? ''} pts · ${esc(TURNED_IN[a.submission_type] || '')}">
-        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}${a.only_some ? ` · for ${list(a.for).length} student${list(a.for).length === 1 ? '' : 's'}` : ''}${a.group_work ? ' · in groups' : ''}</div>
+        ${teacher ? `<a href="#" data-asg="${esc(a.id)}">${esc(a.title)}</a>` : esc(a.title)}<div class="small">${a.due_at ? 'Due ' + short(a.due_at) : 'No due date'}${a.points != null ? ` · ${Number(a.points)} pts` : ''}${a.status === 'draft' ? ' · draft' : ''}${a.stopped ? ' · stopped' : ''}${a.only_some && !a.stopped ? ` · for ${list(a.for).length} student${list(a.for).length === 1 ? '' : 's'}` : ''}${a.group_work ? ' · in groups' : ''}</div>
         ${list(a.teks).length ? `<div class="small teks">${list(a.teks).map(esc).join(', ')}</div>` : ''}${a.overdue ? '<div class="small bad">Grading overdue</div>' : ''}</th>`).join('')}</tr></thead>
     <tbody>${st.map(s => `<tr><th scope="row" class="sticky">${esc(s.name)}${s.missing ? ` <span class="small bad">${s.missing} missing</span>` : ''}</th>
       <td class="num ${s.average != null && s.average < g.passing ? 'bad' : ''}">${s.average != null ? `<b>${s.average}%</b>${s.letter ? ` ${esc(s.letter)}` : ''}` : '<span class="small muted">no grades yet</span>'}</td>
@@ -97,8 +100,9 @@ async function gradebook() {
   bind('#low', 'click', () => openDialog('Below passing', table(st.filter(s => s.average != null && s.average < g.passing), [{ h: 'Student', v: s => s.name }, { h: 'Average', num: true, v: s => s.average }])));
   bind('#miss', 'click', () => openDialog('Missing work', table(st.flatMap(s => as.filter(a => s.work?.[a.id]?.state === 'missing').map(a => ({ s: s.name, a: a.title, d: a.due_at }))),
     [{ h: 'Student', k: 's' }, { h: 'Assignment', k: 'a' }, { h: 'Due', v: r => day(r.d) }])));
+  bind('#gbfile', 'click', async () => { try { const r = await rpc('gradebook_file', { p_class: g.class.id }); keepFile(r.name, r.text); toast('The file is saved. Scores in it are what counts after lateness. This download was recorded.', 'ok'); } catch (e) { toast(e.message, 'bad'); } });
   if (!teacher) return;
-  bind('#new', 'click', () => newAssignment(g)); bind('#drops', 'click', () => dropDialog(g));
+  bind('#new', 'click', () => newAssignment(g)); bind('#drops', 'click', () => dropDialog(g)); bind('#cats', 'click', () => categoriesDialog(g.class.id));
   bind('#post', 'click', () => formDialog('Post grades for a grading period', [{ name: 'p', label: 'Grading period', type: 'select', required: true, options: list(due.periods).map(x => ({ value: x.id,
       label: x.name + (x.posted_at ? `, posted ${day(x.posted_at)}` : '') })) }], 'Post', async f => { if (!f.p) return toast('Load School year and grading periods on Import first.', 'bad');
     const r = await rpc('post_class_grades', { p_class: current, p_period: f.p }); closeDialog(); toast(`${r.posted} posted${r.ungraded ? `, ${r.ungraded} with no grade yet` : ''}.`, 'ok'); gradebook(); },
@@ -147,8 +151,9 @@ function assignmentMenu(g, a) {
     ${list(a.teks).length ? `<p class="small">TEKS: ${list(a.teks).map(esc).join(', ')}</p>` : ''}
     <p class="formactions">${a.status === 'draft' ? '<button class="primary" id="pub">Post to students</button>' : ''}
       <a class="btn ghost" href="#/learning/${a.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(a.id)}">${a.kind === 'quiz' ? 'Open the quiz' : 'Grade the work'}</a>${a.kind === 'quiz' ? '' : '<button class="ghost" id="files">Files and rubric</button>'}
-      <button class="ghost" id="who4">Who gets it</button>${a.kind === 'quiz' ? '' : '<button class="ghost" id="groups4">Groups</button>'}${a.kind !== 'quiz' && a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : ''}
-      ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}</p>`, d => {
+      <button class="ghost" id="change4">Change it</button>${a.stopped ? '<button class="ghost" id="again4">Give it again</button>' : ''}<button class="ghost" id="who4">Who gets it</button><button class="ghost" id="date4">Another due date for one student</button><button class="ghost" id="copy4">Copy it</button>${a.kind === 'quiz' ? '' : '<button class="ghost" id="groups4">Groups</button>'}${a.kind !== 'quiz' && a.submission_type === 'online' ? '<button class="ghost" id="copies4">A copy for each student</button>' : ''}
+      ${!a.released ? '<button class="ghost" id="rel">Release grades to students and families</button>' : ''}${a.stopped ? '' : '<button class="ghost danger" id="gone4">Delete or stop giving it</button>'}</p>`, d => {
+    for (const [k, f] of [['change4', changeWork], ['again4', giveAgain], ['date4', studentDates], ['copy4', copyWork], ['gone4', takeBack]]) d.querySelector('#' + k)?.addEventListener('click', () => f(a.id));
     d.querySelector('a.btn').addEventListener('click', closeDialog);
     d.querySelector('#files')?.addEventListener('click', async () => (await import('./classroom.js')).setUpWork(a.id));
     d.querySelector('#who4').addEventListener('click', async () => (await import('../class-steps.js')).whoGets({ id: a.id, title: a.title, class: g.class.id }));

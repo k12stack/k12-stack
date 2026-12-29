@@ -13,6 +13,7 @@ import { recorder, sendVoice, listenButton, bindListen } from '../voice-note.js'
 import { saidLine } from '../work-keep.js';
 import { draftRubric, draftFeedback, aiPill, AI_NOTE } from '../ai-draft.js';
 import { whoGets, stepDialog, stepNote } from '../class-steps.js';
+import { offDays } from '../class-change.js';
 import { easyCheck } from '../easy-check.js';
 import { groupsDialog, deskGroup, gradeFor, addedBy } from '../class-groups.js';
 import { copiesDialog, deskCopy, comeBack } from '../class-copies.js';
@@ -53,7 +54,7 @@ async function coursePages() {
     files.push(...list(i.files));
     const w = i.work, open = w ? w.status !== 'draft' : i.open;
     const tools = edit ? `<div class="tools">${k > 0 ? `<button class="ghost sm" data-move="${esc(i.id)}|-1" aria-label="Move ${esc(i.title)} up">Up</button>` : ''}${k < of - 1 ? `<button class="ghost sm" data-move="${esc(i.id)}|1" aria-label="Move ${esc(i.title)} down">Down</button>` : ''}
-      ${w ? master ? '' : `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>` : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
+      ${w ? (w.kind === 'quiz' ? '' : `<button class="ghost sm" data-change="${esc(w.id)}" aria-label="Change ${esc(i.title)}">Change</button>`) + (master ? '' : `<button class="ghost sm" data-who="${esc(w.id)}" aria-label="Who gets ${esc(i.title)}">Who gets it</button>`) : `<button class="ghost sm" data-edit="${esc(i.id)}">Edit</button>`}${i.kind === 'heading' ? '' : `<button class="ghost sm" data-step="${esc(i.id)}" aria-label="What ${esc(i.title)} waits for">Opens after</button>`}<button class="ghost sm" data-off="${esc(i.id)}" aria-label="Take ${esc(i.title)} off the page">Take off</button></div>` : '';
     const body = i.kind === 'heading' ? `<h3>${esc(i.title)}</h3>`
       : i.kind === 'work' ? `<h3>${teacher ? `<a href="#/learning/${w?.kind === 'quiz' ? 'quizzes' : 'grade-work'}/${esc(w?.id)}">${esc(i.title)}</a>` : esc(i.title)}</h3><p class="small muted">${w?.kind === 'quiz' ? 'Quiz' : 'Work'} · ${dueLine(w?.due_at)}${w?.points != null ? ` · ${+w.points} points` : ''}</p>`
       : i.kind === 'material' ? `<h3>${esc(i.title)}</h3><p class="small muted">From the library</p>${i.material?.summary ? `<p>${esc(i.material.summary)}</p>` : ''}${linkList(i.material?.links)}`
@@ -91,6 +92,7 @@ async function coursePages() {
   bind('[data-uadd]', 'click', (e, b) => itemForm(p, null, b.dataset.uadd));
   bind('[data-uedit]', 'click', (e, b) => unitForm(p.class, p.units.find(u => u.id === b.dataset.uedit)));
   bind('[data-who]', 'click', (e, b) => { const w = every.find(i => i.work?.id === b.dataset.who).work; whoGets({ id: w.id, title: every.find(i => i.work === w).title, class: id }); });
+  bind('[data-change]', 'click', async (e, b) => (await import('../class-change.js')).changeWork(b.dataset.change));
   bind('[data-step]', 'click', (e, b) => stepDialog(p, { item: find(b.dataset.step) })); bind('[data-ustep]', 'click', (e, b) => stepDialog(p, { unit: p.units.find(u => u.id === b.dataset.ustep) }));
   bind('[data-upost]', 'click', (e, b) => postUnit(p.units.find(u => u.id === b.dataset.upost)));
   bind('[data-edit]', 'click', (e, b) => itemForm(p, find(b.dataset.edit)));
@@ -170,16 +172,18 @@ async function bringCourse(c) {
   const src = list(r.sources), tally = x => [['units', 'unit'], ['pages', 'page'], ['work', 'assignment'], ['quizzes', 'quiz', 'quizzes'], ['banks', 'question bank']].filter(([k]) => +x?.[k]).map(([k, a, b]) => n1(+x[k], a, b)).join(', ') || 'nothing yet';
   openDialog('Bring in a course', `<h3>Copy one of your classes</h3><p class="small muted">Units, pages, assignments, quizzes and rubrics come across as drafts. Students, work and grades never do.</p>
     ${src.length ? `<form id="cp" class="grid2"><label class="full">From<select name="from">${src.map(s => `<option value="${esc(s.id)}">${esc(strip(s.name))}, ${esc(s.session)} (${esc(tally(s))})</option>`).join('')}</select></label>
-      <label>First day of that class<input type="date" name="a" value="${esc(src[0].starts_on || '')}"></label><label>First day of this one<input type="date" name="b"></label><p class="full small muted">With both days, every due date moves by the days between them. Leave the second one empty to bring the work in with no due dates.</p>
+      <label>First day of that class<input type="date" name="a" value="${esc(src[0].starts_on || '')}"></label><label>First day of this one<input type="date" name="b"></label><label>Move every due date by this many days<input type="number" name="n" step="1" min="-1500" max="1500"></label><p class="full small muted">Choose both first days and the days between them are filled in, or type your own number. Leave it empty to bring the work in with no due dates.</p>
       <div class="full formactions"><button class="primary">Copy it</button></div></form>` : '<p>You have no other class to copy yet.</p>'}
     <h3>Bring in a course from Schoology or another system</h3><p class="small">In Schoology, save the course to a collection in <b>Resources</b>, then choose <b>Export</b> there and <b>Common Cartridge</b>. Canvas, Moodle and Blackboard export the same kind of file. Then choose it here.</p>
     <p class="gatherbar"><label class="btn ghost filebtn">Choose the course file<input type="file" id="cc" accept=".imscc,.zip,.cc"></label><span class="small muted" id="ccsay" role="status">It is read on this computer first, and you see what came out before anything is saved.</span></p><div id="ccbox"></div>
     ${list(r.imports).length ? `<h3>Brought in before</h3>${table(r.imports, [{ h: 'When', v: i => day(i.at) }, { h: 'From', v: i => strip(i.source) }, { h: 'What', v: i => i.undone ? 'Undone' : tally(i.counts) + (i.finished ? '' : ', not finished') },
       { h: '', html: i => i.undone || i.kind === 'copy' ? '' : `<button class="ghost sm" data-undo="${esc(i.id)}">Undo</button>` }], { search: false })}` : ''}`, d => {
     const cp = d.querySelector('#cp');
-    cp?.from.addEventListener('change', () => { cp.a.value = src.find(s => s.id === cp.from.value)?.starts_on || ''; });
+    cp?.from.addEventListener('change', () => { cp.a.value = src.find(s => s.id === cp.from.value)?.starts_on || ''; days(); });
+    const days = () => { if (cp.a.value && cp.b.value) cp.n.value = Math.round((new Date(cp.b.value) - new Date(cp.a.value)) / 864e5); };
+    cp?.a.addEventListener('change', days); cp?.b.addEventListener('change', days);
     cp?.addEventListener('submit', async e => { e.preventDefault(); const go = cp.querySelector('.primary'); go.disabled = true;
-      await act('copy_class', { p_from: cp.from.value, p_to: c.id, p_shift_days: cp.a.value && cp.b.value ? Math.round((new Date(cp.b.value) - new Date(cp.a.value)) / 864e5) : null }, x => `Copied ${tally(x)}. It is all still a draft.`); go.disabled = false; });
+      await act('copy_class', { p_from: cp.from.value, p_to: c.id, p_shift_days: cp.n.value === '' ? null : Math.round(+cp.n.value) }, x => `Copied ${tally(x)}. It is all still a draft.${+x.no_category ? ` ${n1(+x.no_category, 'assignment')} came in with no category. Choose one in the gradebook, or it counts in no average.` : ''}${offDays(x)}`); go.disabled = false; });
     d.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => dialogForm('Take this import back out?', '<p class="full">The pages, work, quizzes and question banks it brought in are deleted. Anything a student has started, and anything you have posted or changed since, stays.</p>', 'Take it out', () => act('undo_course_import', { p_import: b.dataset.undo }, x => x.work_kept ? `Taken out. ${n1(x.work_kept, 'assignment')} stayed, because you have posted or changed them, or students have started them.` : 'Taken out'))));
     d.querySelector('#cc').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const say = d.querySelector('#ccsay'); say.textContent = 'Reading the file…';
       try { const { importScreen } = await import('../course-import.js'); await importScreen(f, c, d.querySelector('#ccbox'), t => { say.textContent = t; }, () => { closeDialog(); coursePages(); }); }

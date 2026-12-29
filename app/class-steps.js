@@ -14,9 +14,11 @@ export async function whoGets(work, then) {
     <label class="check"><input type="radio" name="who" value="some" ${a.only_some ? 'checked' : ''}> Only the students I choose</label>
     <fieldset id="whol" ${a.only_some ? '' : 'hidden'}><legend>Students</legend>${list(g.students).map(s => `<label class="check"><input type="checkbox" name="s" value="${esc(s.id)}" ${on.has(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('')}</fieldset>
     <p class="small muted">The others never see it. It is never missing for them and never counts in their average. Nobody is told who else has it.</p>
+    <p><button type="button" class="linkbtn" data-dates>Another due date for one student</button></p>
     <div class="formactions"><button type="button" class="ghost" data-cancel>Cancel</button><button class="primary">Save</button></div></form>`, d => {
     const f = d.querySelector('#whof'), box = f.querySelector('#whol');
     f.addEventListener('change', () => { box.hidden = f.who.value !== 'some'; });
+    f.querySelector('[data-dates]').addEventListener('click', async () => (await import('./class-change.js')).studentDates(work.id));
     f.querySelector('[data-cancel]').addEventListener('click', closeDialog);
     f.addEventListener('submit', async e => { e.preventDefault(); const some = f.who.value === 'some', ids = [...f.querySelectorAll('[name=s]:checked')].map(x => x.value);
       if (some && !ids.length) return toast('Choose at least one student, or give it to everyone.', 'bad');

@@ -9,6 +9,7 @@ import Foundation
 //
 // A job site has the same trouble, so a daily report and a site item may wait too (0460): each carries its own client
 // reference, which the server uses to do it once. The report or item is never signed or closed while offline.
+// An observer's walkthrough may wait the same way (0833), as a draft only they can see. Sharing it needs a signal.
 //
 // Of everything else, only work order changes may wait. Starting, holding, noting and closing a work order sets its status and note, so
 // sending the same change twice leaves it the same; a new work order carries its own client reference, which the
@@ -59,6 +60,10 @@ public enum Outbox {
         case .save_field_report, .save_field_item:
             guard let ref = args["p_client"]?.text, !ref.isEmpty else { return false }
             return true
+        case .elevate_walk_save:
+            // A walkthrough carries its own mark, and each note in it another, so the server keeps it once (0833)
+            guard let ref = args["p_client"]?.text, ref.count >= 8 else { return false }
+            return true
         default:
             return false
         }
@@ -105,6 +110,8 @@ public enum Outbox {
     public enum Sent: Equatable, Sendable {
         /// Done, or already done: it leaves the list.
         case done
+        /// Saved, but for a part the server could not keep. It leaves the list, and the person is told which part.
+        case partly(String)
         /// The server said no. It leaves the list, and the person is told why.
         case refused(String)
         /// Still no signal. It stays, with everything after it, so they go in the order they were made.
@@ -117,6 +124,7 @@ public enum Outbox {
         switch change.serverCall {
         case .save_field_report: wrote = change.args["p_fields"]?["work"]?.string
         case .save_field_item: wrote = [change.args["p_title"]?.string, change.args["p_detail"]?.string].compactMap { $0 }.joined(separator: ". ")
+        case .elevate_walk_save: wrote = Walkthrough.words(in: change.args)
         default: wrote = nil
         }
         guard let wrote, !wrote.isEmpty else { return why }
@@ -125,7 +133,11 @@ public enum Outbox {
 
     /// Reads the server's answer to a change that was sent again.
     public static func sent(_ change: PendingChange, reply: JSONValue) -> Sent {
-        guard reply["allowed"]?.bool == false else { return .done }
+        guard reply["allowed"]?.bool == false else {
+            let left = Walkthrough.problems(reply)
+            if change.serverCall == .elevate_walk_save, !left.isEmpty { return .partly("Your walkthrough was saved, except: " + left.joined(separator: " ")) }
+            return .done
+        }
         let reason = reply["reason"]?.string ?? "K12 Stack did not allow it."
         // Closing a work order someone else closed first leaves it closed, which is what the person wanted.
         if change.args["p_status"]?.string == "Completed", reason.hasSuffix("is completed.") { return .done }
@@ -133,6 +145,7 @@ public enum Outbox {
         switch change.serverCall {
         case .save_field_report: what = "Your daily report was not saved: "
         case .save_field_item: what = "Your site item was not saved: "
+        case .elevate_walk_save: what = "Your walkthrough was not saved: "
         default: what = change.workOrder.map { "Your change to \($0) was not saved: " } ?? "Your new work order was not saved: "
         }
         return .refused(what + reason)

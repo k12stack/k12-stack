@@ -13,3 +13,7 @@ export function saveCsv(name, cols, rows) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvText(cols.map(c => c[0]), rows.map(r => cols.map(c => c[1](r))))], { type: 'text/csv' })); a.download = name; a.click();
   toast(`${rows.length} row${rows.length === 1 ? '' : 's'} saved to ${name}`, 'ok');
 }
+/** A file the server wrote as words (0690, 0832), saved to this computer. */
+export function keepFile(name, text) {
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); l.download = String(name || 'file.csv').replace(/[^\w.-]+/g, '-'); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000);
+}

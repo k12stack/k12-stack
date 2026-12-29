@@ -14021,6 +14021,146 @@
           }
         }
       }
+    },
+    "Change it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiarla"
+          }
+        }
+      }
+    },
+    "Give it again": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a darlo"
+          }
+        }
+      }
+    },
+    "Another due date for one student": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra fecha de entrega para un estudiante"
+          }
+        }
+      }
+    },
+    "Copy it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiarla"
+          }
+        }
+      }
+    },
+    "Dates you have given": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fechas que has dado"
+          }
+        }
+      }
+    },
+    "Delete it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrarlo"
+          }
+        }
+      }
+    },
+    "Stop giving it": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de darlo"
+          }
+        }
+      }
+    },
+    "Categories and weights": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categorías y su peso"
+          }
+        }
+      }
+    },
+    "Change the categories": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar las categorías"
+          }
+        }
+      }
+    },
+    "Your district sets these for every class.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu distrito las establece para todas las clases."
+          }
+        }
+      }
+    },
+    "Each student's average is made of these. Work you haven't graded never counts, and a category with no grades yet is left out until it has some.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El promedio de cada estudiante se forma con estas. Lo que no has calificado nunca cuenta, y una categoría sin calificaciones se deja fuera hasta que tenga alguna."
+          }
+        }
+      }
+    },
+    "Use the district's categories": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar las categorías del distrito"
+          }
+        }
+      }
+    },
+    "Opens as a spreadsheet you can share or save. Scores in it are what counts after lateness. Each file is recorded.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abre como una hoja de cálculo que puedes compartir o guardar. Las puntuaciones son las que cuentan después del descuento por entrega tardía. Cada archivo queda registrado."
+          }
+        }
+      }
+    },
+    "Download the gradebook": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar el libro de calificaciones"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

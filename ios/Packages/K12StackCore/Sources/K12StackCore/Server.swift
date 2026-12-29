@@ -124,6 +124,17 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case elevate_goal_save
     case elevate_conference_save
     case elevate_observation_save
+    // A whole walkthrough at once, its files, and the district's own forms (0833)
+    case elevate_walk_kit
+    case elevate_walk_save
+    case elevate_visit_file_path
+    case elevate_visit_file_add
+    case elevate_visit_file_remove
+    case elevate_walk_form_save
+    case elevate_walk_question_save
+    case elevate_walk_question_move
+    case elevate_walk_question_remove
+    case elevate_walk_form_status
     case elevate_observation_share
     case elevate_rate
     case elevate_summative_share
@@ -761,6 +772,17 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case let_student_on
     case waive_late
     case set_drop_lowest
+    // Changing work after it was saved, another due date for one student, and a copy of one piece (0830)
+    case assignment_editor
+    case change_assignment
+    case delete_assignment
+    case stop_assignment
+    case give_student_date
+    case copy_assignment
+    // A class's grading categories and weights (0831)
+    case class_categories
+    case save_categories
+    case gradebook_file
     case voice_comment_path
     case add_voice_comment
     case save_work_marks
@@ -1264,6 +1286,19 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case save_recording
     case save_training_requirement
     case record_training
+    // Who a required training is for, the list as a file, and training sessions (0834, 0835)
+    case training_pick_add
+    case training_pick_remove
+    case training_status_file
+    case training_session_save
+    case training_session_cancel
+    case training_sign_up
+    case training_give_up
+    case training_sign_in
+    case training_mark_here
+    case training_session_finish
+    case training_transcript_paper
+    case training_roster_paper
     case send_alert
     case send_revision_to_board
     case set_aside_law_change
