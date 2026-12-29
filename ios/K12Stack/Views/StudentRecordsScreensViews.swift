@@ -2391,10 +2391,15 @@ struct StudentRecordsAthleticsView: View {
                 Section("Teams") {
                     if a.teams.isEmpty { Text(a.canManage ? "No teams yet." : "You are not on a team yet. A campus leader adds coaches.").foregroundStyle(.secondary) }
                     ForEach(a.teams) { t in
-                        NavigationLink {
-                            StudentRecordsTeamView(id: t.id)
-                        } label: {
-                            StudentRecordsRow(title: t.name, detail: t.line, more: t.readyWords)
+                        VStack(alignment: .leading, spacing: 6) {
+                            NavigationLink {
+                                StudentRecordsTeamView(id: t.id)
+                            } label: {
+                                StudentRecordsRow(title: t.name, detail: t.line, more: t.status == "Closed" ? "Closed" : t.readyWords)
+                            }
+                            if a.canManage {
+                                Button("Change the team") { ask(SafetyAction(StudentRecordsScreens.changeTeamForm(t))) }.buttonStyle(.borderless).font(.footnote)
+                            }
                         }
                     }
                     if a.canManage {
@@ -2403,7 +2408,14 @@ struct StudentRecordsAthleticsView: View {
                 }
                 Section {
                     Text("Physical")
-                    ForEach(a.forms, id: \.self) { f in Text(f) }
+                    ForEach(a.forms) { f in
+                        VStack(alignment: .leading, spacing: 6) {
+                            StudentRecordsRow(title: f.label, detail: f.line)
+                            if a.canManage {
+                                Button("Change the form") { ask(SafetyAction(StudentRecordsScreens.changeAthleticForm(f))) }.buttonStyle(.borderless).font(.footnote)
+                            }
+                        }
+                    }
                     if a.canManage {
                         Button("Add a form") { ask(SafetyAction(StudentRecordsScreens.athleticFormForm())) }
                     }

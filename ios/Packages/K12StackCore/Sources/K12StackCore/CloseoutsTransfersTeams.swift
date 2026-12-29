@@ -425,9 +425,21 @@ extension StudentRecordsScreens {
         public var coaches: [String]
         public var players: Int
         public var ready: Int
+        public var campusID: String? = nil
+        public var yearID: String? = nil
 
         public var line: String { [sport, campus, year].filter { !$0.isEmpty }.joined(separator: " · ") }
         public var readyWords: String { "\(ready) of \(players) with a complete checklist" }
+    }
+
+    /// A form the district asks for. One it no longer asks for stays on the list and comes off every checklist.
+    public struct AthleticForm: Sendable, Equatable, Identifiable {
+        public var key: String
+        public var label: String
+        public var days: Int
+        public var active: Bool
+        public var id: String { key }
+        public var line: String { (days > 0 ? "Counts for \(days) days" : "No end set") + (active ? "" : " · no longer asked for") }
     }
 
     public struct AthleticsScreen: Sendable, Equatable {
@@ -435,7 +447,7 @@ extension StudentRecordsScreens {
         public var reason: String?
         public var canManage: Bool
         public var physicalDays: Int
-        public var forms: [String]
+        public var forms: [AthleticForm]
         public var teams: [Team]
         public var campuses: [Option]
         public var years: [Option]
@@ -445,13 +457,18 @@ extension StudentRecordsScreens {
             reason = StudentRecordsScreens.text(json["reason"])
             canManage = StudentRecordsScreens.flag(json["can_manage"])
             physicalDays = StudentRecordsScreens.int(json["physical_days"])
-            forms = StudentRecordsScreens.rows(json["forms"]).filter { StudentRecordsScreens.flag($0["active"]) }.compactMap { StudentRecordsScreens.text($0["label"]) }
+            forms = StudentRecordsScreens.rows(json["forms"]).compactMap { f in
+                guard let key = StudentRecordsScreens.text(f["key"]) else { return nil }
+                return AthleticForm(key: key, label: StudentRecordsScreens.text(f["label"]) ?? key, days: StudentRecordsScreens.int(f["days"]),
+                                    active: StudentRecordsScreens.flag(f["active"]))
+            }
             teams = StudentRecordsScreens.rows(json["teams"]).compactMap { t in
                 guard let id = StudentRecordsScreens.id(t["id"]) else { return nil }
                 return Team(id: id, name: StudentRecordsScreens.text(t["name"]) ?? "Team", sport: StudentRecordsScreens.text(t["sport"]) ?? "",
                             campus: StudentRecordsScreens.text(t["campus"]) ?? "", year: StudentRecordsScreens.text(t["year"]) ?? "",
                             status: StudentRecordsScreens.text(t["status"]) ?? "", coaches: StudentRecordsScreens.rows(t["coaches"]).compactMap { StudentRecordsScreens.text($0) },
-                            players: StudentRecordsScreens.int(t["players"]), ready: StudentRecordsScreens.int(t["ready"]))
+                            players: StudentRecordsScreens.int(t["players"]), ready: StudentRecordsScreens.int(t["ready"]),
+                            campusID: StudentRecordsScreens.id(t["campus_id"]), yearID: StudentRecordsScreens.id(t["year_id"]))
             }
             campuses = StudentRecordsScreens.picks(json["campuses"])
             years = StudentRecordsScreens.picks(json["years"])
@@ -542,6 +559,28 @@ extension StudentRecordsScreens {
              steps: { v in
                  [Step(.save_athletic_team, .object(["p_id": .null, "p_campus": opt(v, "campus"), "p_year": opt(v, "year"), "p_sport": opt(v, "sport"), "p_name": opt(v, "name")]))]
              }, done: { _ in "Team added." })
+    }
+
+    /// Rename a team, or close it. Its campus and school year stay.
+    public static func changeTeamForm(_ t: Team) -> Form {
+        Form("Change a team", intro: "\(t.campus), \(t.year). A closed team keeps its roster, and it can be opened again.",
+             fields: [Field("sport", "Sport or activity", required: true, value: t.sport), Field("name", "Team name", required: true, value: t.name),
+                      Field("status", "Status", .choice([Option("Active"), Option("Closed")]), required: true, value: t.status)],
+             steps: { v in
+                 [Step(.save_athletic_team, .object(["p_id": str(t.id), "p_campus": SafetyScreens.opt(t.campusID), "p_year": SafetyScreens.opt(t.yearID),
+                                                     "p_sport": opt(v, "sport"), "p_name": opt(v, "name"), "p_status": opt(v, "status")]))]
+             })
+    }
+
+    public static func changeAthleticForm(_ f: AthleticForm) -> Form {
+        Form("Change a form", intro: "A form no longer asked for comes off every checklist. The dates already recorded stay.",
+             fields: [Field("label", "What the form is", required: true, value: f.label),
+                      Field("days", "Days it counts for", .number, help: "0 means it does not run out.", value: "\(f.days)"),
+                      Field("active", "Asked for", .choice([Option("Yes"), Option("No longer")]), required: true, value: f.active ? "Yes" : "No longer")],
+             steps: { v in
+                 [Step(.save_athletic_form, .object(["p_key": str(f.key), "p_label": opt(v, "label"), "p_days": whole(v, "days"),
+                                                     "p_active": .bool(answer(v, "active") != "No longer")]))]
+             })
     }
 
     public static func athleticFormForm() -> Form {
