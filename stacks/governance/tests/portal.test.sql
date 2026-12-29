@@ -252,6 +252,12 @@ select t_ok((select count(*) = 1 from jsonb_array_elements(:'pb'::jsonb -> 'meet
 select t_ok((select (m -> 'recordings' -> 0 ->> 'url') = 'https://video.example/m3' from jsonb_array_elements(:'pb'::jsonb -> 'meetings') m where m ->> 'id' = 'aa000000-0000-0000-0000-000000000003'), 'A recording a person filed as online is linked');
 select t_ok(not exists (select 1 from jsonb_array_elements(:'pb'::jsonb -> 'meetings') m where m ->> 'id' = 'aa000000-0000-0000-0000-000000000002'), 'A planned meeting with no published agenda is not listed');
 select t_ok(not (public_board('no-such-district') ->> 'found')::boolean, 'An unknown district finds nothing');
+-- the same page as rows, for the phone (0787)
+select public_board_screen('district', 'Board meetings') as bs, public_board_screen('district', 'Board meetings', 'aa000000-0000-0000-0000-000000000003') as b3, public_board_screen('district', 'Board meetings', 'aa000000-0000-0000-0000-000000000004') as b4 \gset
+select t_ok(jsonb_array_length(:'bs'::jsonb -> 'sections' -> 0 -> 'rows') = 3 and :'bs'::text like '%6:00 PM · Board room%', 'The phone gets the same three meetings, with the time on a 12-hour clock');
+select t_ok(:'b3'::text like '%AGENDA of the meeting a month ago.%' and :'b3'::text like '%APPROVED MINUTES%' and :'b3'::text like '%"link": "https://video.example/m3"%', 'A meeting opens to its agenda, its approved minutes and its recording');
+select t_ok(:'b4'::text like '%Minutes are posted after the Board approves them.%' and (:'bs' || :'b3' || :'b4') !~ 'CLOSEDSECRET|Superintendent evaluation|DRAFT MINUTES|Not online yet|video.example/m4', 'and nothing draft, closed or not yet online');
+select t_ok(public_board_screen('district', 'Board meetings', 'aa000000-0000-0000-0000-000000000002') ->> 'allowed' = 'false', 'A meeting with no published agenda is not there');
 -- The directory is not a public_ function: a visitor reaches it in an anonymous sign-in session, which is the authenticated role.
 reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);
@@ -265,6 +271,7 @@ update settings set value = '"link"' where key = 'governance_public_mode';
 update settings set value = '"http://district.example/board"' where key = 'governance_public_url';
 set role anon;
 select t_ok(not (public_board('district') ->> 'open')::boolean and not (public_board('district') ? 'meetings') and public_board('district') ->> 'url' is null, 'Set to link with an address that is not https, the page stays closed and the address is not handed out');
+select t_ok(public_board_screen('district', 'Board meetings')::text not like '%district.example%', 'on the phone either');
 reset role;
 set role authenticated;
 select t_ok(not exists (select 1 from jsonb_array_elements(district_portals('district') -> 'portals') p where p ->> 'key' = 'board' and (p ->> 'open')::boolean), 'and the directory does not list it');
@@ -274,4 +281,12 @@ reset role;
 update settings set value = '"https://district.example/board"' where key = 'governance_public_url';
 set role anon;
 select t_ok((public_board('district') ->> 'open')::boolean and public_board('district') ->> 'url' = 'https://district.example/board' and not (public_board('district') ? 'meetings'), 'Set to link, it sends visitors to the district''s own page and holds nothing here');
+select t_ok(public_board_screen('district', 'Board meetings')::text like '%"link": "https://district.example/board"%' and public_board_screen('district', 'Board meetings')::text not like '%AGENDA%', 'and so does the phone');
 reset role;
+
+-- ===== a long section goes on past Z (0787) =====
+insert into agenda_sections (id, meeting, kind, title, position) values ('ab000000-0000-0000-0000-000000000009', 'aa000000-0000-0000-0000-000000000002', 'consent', 'Consent agenda', 1);
+insert into agenda_items (title, action_type, meeting, section, position, status) select 'Long consent item ' || n, 'consent', 'aa000000-0000-0000-0000-000000000002', 'ab000000-0000-0000-0000-000000000009', n, 'Ready' from generate_series(1, 28) n;
+select _gov_agenda_text('aa000000-0000-0000-0000-000000000002') as long_agenda \gset
+select t_ok(:'long_agenda' like '%   A. Long consent item 1' || E'\n' || '%' and :'long_agenda' like '%   Z. Long consent item 26%' and :'long_agenda' like '%   AA. Long consent item 27%' and :'long_agenda' like '%   AB. Long consent item 28%', 'Item 27 of a section is AA and item 28 is AB');
+select t_ok(_agenda_letter(52) = 'AZ' and _agenda_letter(53) = 'BA' and _agenda_letter(702) = 'ZZ' and _agenda_letter(703) = 'AAA', 'and the letters keep going');

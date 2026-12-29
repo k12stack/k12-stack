@@ -93,7 +93,7 @@ export async function signRoute(token, { logo, themeBtn }) {
   const mine = (v.fields || []).filter(f => f.mine);
   app.innerHTML = shell(`${intro}<div class="sigbar"><span id="progress" class="small"></span><span class="grow"></span>${dl}
       <button class="linkbtn" id="decline">Decline</button><button class="primary" id="finish" disabled>Finish</button></div>
-    <p class="small muted">Click each highlighted box. Your signature goes where it is asked for; the date fills itself in.</p>
+    <p class="small muted">Click each highlighted box. Your signature goes where it is asked for; the date fills itself in. To change your signature or initials before you finish, click them again.</p>
     <div id="doc" class="sigdoc"></div>`);
   bindDownload(token, v); bindDecline(token, again);
   const state = { signature: null, initials: null, method: null, typed: null, values: {} };
@@ -114,11 +114,12 @@ export async function signRoute(token, { logo, themeBtn }) {
     if (f.kind === 'Checkbox') el.addEventListener('click', () => { const on = el.getAttribute('aria-checked') !== 'true'; el.setAttribute('aria-checked', String(on)); el.textContent = on ? '✓' : ''; state.values[f.id] = on ? 'true' : ''; progress(); });
     if (f.kind === 'Signature' || f.kind === 'Initials') el.addEventListener('click', async () => {
       const key = f.kind === 'Signature' ? 'signature' : 'initials';
-      const got = state[key] ? { png: state[key] } : await adopt({ name: v.me.name, initials: key === 'initials' });
+      // One press fills every box of its kind, so a press on a filled one is a change of mind: ask again, and keep the old one if they close it
+      const got = await adopt({ name: (key === 'signature' && state.typed) || v.me.name, initials: key === 'initials', again: !!state[key] });
       if (!got) return;
       state[key] = got.png; if (got.method && key === 'signature') { state.method = got.method; state.typed = got.text; }
       if (got.method && key === 'initials' && !state.method) state.method = got.method;
-      for (const g of mine.filter(x => x.kind === f.kind)) { const b = els[g.id]; b.innerHTML = `<img alt="Your ${key}" src="${got.png}">`; b.classList.add('done'); }
+      for (const g of mine.filter(x => x.kind === f.kind)) { const b = els[g.id]; b.innerHTML = `<img alt="Your ${key}. Press to change it." src="${got.png}">`; b.classList.add('done'); }
       progress();
     });
   }

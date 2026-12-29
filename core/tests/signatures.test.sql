@@ -247,6 +247,7 @@ update sig_envelopes set expires_at = now() - interval '1 minute' where id = cur
 select _sig_sweep();
 select set_config('k12.org', :'ORG', false);
 select t_ok((select status from sig_envelopes where id = current_setting('test.e3')::uuid) = 'Expired', 'The hourly sweep expires an envelope past its deadline');
+select t_ok((select close_reason from sig_envelopes where id = current_setting('test.e3')::uuid) = 'No one signed before the link expired.', 'and says so when nobody signed');
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
 select t_ok(public_signature_open(t_link('sam@slow.example')) ->> 'state' = 'closed', 'and its link no longer opens it for signing');
@@ -265,6 +266,9 @@ insert into sig_envelopes (id, org_id, created_by, title, status, link_days, rem
   ('b9000000-0000-0000-0000-0000000000e4', :'ORGB', 'b9000000-0000-0000-0000-0000000000a1', 'Sample form still open', 'Sent', 14, 3, now() - interval '5 days', now() + interval '9 days', true, 'sample:x.pdf', t_sha('x'));
 insert into sig_recipients (org_id, envelope, role, name, email, status, notified_at) values
   (:'ORGB', 'b9000000-0000-0000-0000-0000000000e1', 'Signer', 'Bea Second', 'bea@second.example', 'Notified', now() - interval '5 days'),
+  (:'ORGB', 'b9000000-0000-0000-0000-0000000000e2', 'Signer', 'Ann Early', 'ann@second.example', 'Signed', now() - interval '15 days'),
+  (:'ORGB', 'b9000000-0000-0000-0000-0000000000e2', 'Signer', 'Lee Late', 'lee@second.example', 'Notified', now() - interval '15 days'),
+  (:'ORGB', 'b9000000-0000-0000-0000-0000000000e2', 'Copy', 'Cy Copy', 'cy@second.example', 'Waiting', null),
   (:'ORGB', 'b9000000-0000-0000-0000-0000000000e4', 'Signer', 'Pat Sample', 'pat@sample.example', 'Notified', now() - interval '5 days');
 select set_config('k12.org', :'ORG', false);
 \set first_wait 'b9000000-0000-0000-0000-0000000000e5'
@@ -278,6 +282,7 @@ select t_ok((select count(*) from sig_events where envelope = 'b9000000-0000-000
             'and the second district''s signer is reminded in their own district');
 select t_ok((select count(*) from email_outbox where to_email = 'bea@second.example' and org_id = :'ORGB') = 1, 'with one email, logged there');
 select t_ok((select status from sig_envelopes where id = 'b9000000-0000-0000-0000-0000000000e2') = 'Expired', 'Its late form expires');
+select t_ok((select close_reason from sig_envelopes where id = 'b9000000-0000-0000-0000-0000000000e2') = '1 of 2 people signed before the link expired.', 'and says how many had signed, not counting who gets a copy');
 select t_ok((select count(*) from sig_envelopes where sample and org_id = :'ORGB' and status = 'Sent') = 2
             and not exists (select 1 from email_outbox where to_email = 'pat@sample.example'), 'Sample papers stay open and remind nobody');
 select _sig_sweep();

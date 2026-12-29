@@ -93,12 +93,12 @@ function trim(c) {
   return o.toDataURL('image/png');
 }
 
-/** Ask the signer to type or draw. Resolves {png, method} or null if they close it. */
-export function adopt({ name, initials = false }) {
+/** Ask the signer to type or draw. Resolves {png, method} or null if they close it. again: they have one, and want another. */
+export function adopt({ name, initials = false, again = false }) {
   const guess = initials ? String(name || '').split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase()).join('') : name || '';
   return new Promise(resolve => {
     let done = false;
-    openDialog(initials ? 'Add your initials' : 'Add your signature', `
+    openDialog(`${again ? 'Change' : 'Add'} your ${initials ? 'initials' : 'signature'}`, `
       <div class="tabs" role="tablist"><button class="on" data-mode="typed">Type</button><button data-mode="drawn">Draw</button></div>
       <div data-pane="typed"><label class="full">${initials ? 'Your initials' : 'Your full name'}<input id="sigtext" value="${esc(guess)}" maxlength="${initials ? 6 : 80}" autocomplete="name"></label>
         <div class="sigpreview" id="sigprev" aria-live="polite"></div></div>
