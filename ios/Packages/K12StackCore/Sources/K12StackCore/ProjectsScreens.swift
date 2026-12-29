@@ -419,8 +419,11 @@ public enum ProjectsScreens {
         public var decidedBy: String?
         public var decidedOn: String?
         public var next: String
+        /// The newest email to the contractor about it, or why none went (0806).
+        public var told: String?
 
         init(json row: JSONValue) {
+            told = ProjectsScreens.text(row["told"])
             id = row["id"]?.text ?? ""
             number = ProjectsScreens.int(row["number"])
             cc = row["cc"]?.text ?? ""
@@ -491,8 +494,11 @@ public enum ProjectsScreens {
         public var decide: WorkItem?
         public var files: [RecordFile]
         public var mayAdd: Bool
+        /// The newest email to the contractor about it, or why none went (0806).
+        public var told: String?
 
         init(json row: JSONValue) {
+            told = ProjectsScreens.text(row["told"])
             files = RecordFile.list(row["files"])
             mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""
@@ -576,8 +582,11 @@ public enum ProjectsScreens {
         public var answeredOn: String?
         public var files: [RecordFile]
         public var mayAdd: Bool
+        /// The newest email to the contractor about it, or why none went (0806).
+        public var told: String?
 
         init(json row: JSONValue) {
+            told = ProjectsScreens.text(row["told"])
             files = RecordFile.list(row["files"])
             mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""
@@ -635,8 +644,11 @@ public enum ProjectsScreens {
         public var reviewedBy: String?
         public var files: [RecordFile]
         public var mayAdd: Bool
+        /// The newest email to the contractor about it, or why none went (0806).
+        public var told: String?
 
         init(json row: JSONValue) {
+            told = ProjectsScreens.text(row["told"])
             files = RecordFile.list(row["files"])
             mayAdd = row["may_add"]?.bool ?? false
             id = row["id"]?.text ?? ""

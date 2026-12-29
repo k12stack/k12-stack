@@ -1627,6 +1627,12 @@ await shot('board-report');
   ok(await page.locator('#dlg [data-pick]').count() === 1 && /1 more needs a look/.test(await page.textContent('#dlg')), 'Accounts payable: bills that agree with their order are entered in a stack, and the odd one is named');
   await page.click('#dlg [data-all]'); await page.click('#dlg [data-go]'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'enter_inbox_invoices')); await settled();
   await page.goto(base + '/#/business_office/purchase-orders'); await page.waitForSelector('#rcvstack'); ok(true, 'Purchase orders: orders that came in whole are received in a stack');
+  // The order goes to the vendor, and the vendor's page needs no sign-in (0805)
+  await page.locator('[data-send]').first().click(); await page.waitForSelector('#dlg form [name="e"]');
+  ok(await page.inputValue('#dlg [name="e"]') === 'orders@coastal.example' && /Opened Dec 21, 2026/.test(await page.textContent('#dlg')), 'Purchase orders: the vendor\'s order contact is filled in, and each time it was sent is shown');
+  await page.click('#dlg form button.primary'); await page.waitForFunction(() => window.__calls.some(c => c.fn === 'send_order_to_vendor')); await page.waitForSelector('#dlg a[href^="/#/d/demo/vendor/order/"]');
+  await page.goto(base + '/#/d/demo/vendor/order/a0000000-0000-0000-0000-000000000001.' + 'f'.repeat(64)); await page.waitForSelector('#oprint');
+  ok(/PO-9001/.test(await page.textContent('.hero h1')) && /Air filter 20 x 25 x 2/.test(await page.textContent('#app')) && /Total \$192\.50/.test(await page.textContent('#app')), 'A vendor\'s link opens the order, ready to print'); await shot('vendor-order');
   await page.goto(base + '/#/business_office/price-lists'); await settled();
   ok(/Lone Star School Supply/.test(await page.textContent('main')) && /Vendors' own sites/.test(await page.textContent('main')), 'Price lists: each vendor\'s list, and its own site switched off'); await shot('price-lists');
   await page.goto(base + '/#/business_office/vendor-sign-ins'); await settled();

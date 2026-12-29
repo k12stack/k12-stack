@@ -14,7 +14,7 @@
 //   #/d/<district>/plans      the improvement plans a person put in public; plans/plan/<id> is one of them
 //   #/d/<district>/trustee/packet/<id>   one published packet
 //   #/d/<district>/contractor a firm's own contract: pay applications, questions, submittals and daily reports
-//   #/d/<district>/vendor     a vendor's own orders, invoices and payments
+//   #/d/<district>/vendor     a vendor's own orders, invoices and payments; /vendor/order/<token> is one order, opened from the district's email
 //   #/d/<district>/bids       what is out for bid, its package, and a firm's sealed bids
 // Welcome and invitation emails link to #/d/<district>/family/welcome/<token> and #/d/<district>/family/invite/<token>.
 // Every decision is made by a server function; this file only shows and asks.
@@ -96,7 +96,7 @@ function wireSignIn(again, ways = null) {
 // ---------------------------------------------------------------- router
 export async function portalRoute(helpers) {
   H = { ...H, ...helpers };
-  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet|plan|delivery|work|quiz|class)\/([0-9a-f.-]+))?/);
+  const m = location.hash.match(/^#\/d\/([a-z0-9-]+)(?:\/([a-z]+))?(?:\/(welcome|invite|packet|plan|delivery|order|work|quiz|class)\/([0-9a-f.-]+))?/);
   if (!m) return notFound();
   const [, slug, portal, action, token] = m;
   let d;
@@ -117,6 +117,7 @@ export async function portalRoute(helpers) {
   // Turned off, a person still reads the grievances they filed: the server says what is left to show
   if (portal === 'grievance' || (portal === 'policies' && open(portal))) return boardScreen(d, portal);
   if (portal === 'records' && action === 'delivery') return (await import('./portal-records.js')).recordsPortal({ d, shell, action, token });   // a link already sent works whether or not the page is open
+  if (portal === 'vendor' && action === 'order') return (await import('./portal-order.js')).orderPage(d, { shell, token });   // so does an order: most vendors have no sign-in
   if (!open(portal)) return shell(d, `<section class="hero"><h1>This portal isn't open</h1><p>${esc(d.district)} doesn't offer it yet. <a href="#/d/${esc(slug)}">See every portal</a>.</p></section>`);
   if (portal === 'family') return family(d, action, token);
   if (portal === 'student') return studentPortal(d, ['work', 'quiz', 'class'].includes(action) ? action : null, token);

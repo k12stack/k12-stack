@@ -74,7 +74,8 @@ Work that is worth doing and is not in the current work order. One line each. No
 - Put 40 CFR 763.84, 763.85, 763.92, 763.93 and 763.95, and 4 TAC 7.146, 7.201, 7.202 and 7.204, into the legal baseline by GOVERNANCE.md.
 
 ## Facility Rental
-- Paying online, the renter's insurance certificate as a file, and emails to renters when a request is decided or an event is closed out.
+- Paying online, and the renter's insurance certificate as a file.
+- Emails to renters (0804), left for later: a comment from staff on a booking, a changed booking, and a way for the renter to say which ones they want.
 - Counsel: how long a deposit may be held (0373).
 - District events on the same calendar as rentals.
 
@@ -404,7 +405,7 @@ One line each; none is built or promised. Each becomes a work order only when th
   statements each entry belongs in. A count of a whole campus from one list.
 - Old checks (0370): letters to owners and the State's report file, once counsel confirms Texas Property Code chapters 72 to 76.
 - Rentals (0783): a cancellation schedule the district publishes, so the refund amount is worked out instead of typed.
-- Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order; printing an order or sending it to the vendor.
+- Purchasing with lines (0379): an order across two funds; lines for a construction project's requisition and for a scanned quote; picking a stocked item for a line; restock orders billed in parts; sharing freight or a discount over lines; cancelling a whole order.
 - Accounts Payable: an order with one amount leaves what was not billed set aside when its invoice is paid for less (`release_payment_run`, 0003). Orders with lines let it go. Decide whether the old kind should too.
 - Goal dashboards (0380 to 0384), left for later: setting many targets from a file; payments corrected, beside days to
   pay; meals served, once a food service stack exists; a person choosing to share a number with their supervisor; a
@@ -423,6 +424,6 @@ One line each; none is built or promised. Each becomes a work order only when th
 - Timed jobs that go through every district (found Dec 24): `comm_send_due`, `sub_sweep_all`, `elevate_digest_all`, `governance_morning_all`, `energy_detect_all`, `pir_sweep_all`, `federal_reminder_sweep`, `submit_tracked_mileage_all`, `purge_staff_locations_all`, `sync_auto_apply`, `close_sis_access_reviews` and `report_check_all` list the districts as k12_app, which sees none before one is chosen, so on their timers they do nothing. The classroom's three are fixed (0680, 0684, 0686: the listing function runs as the timer). The others wait for the owner: fixing them starts messages, digests and reminders that have never gone out.
 - Payroll: days docked while someone was on a salary stay open after they move to hourly pay (0612); nothing says so. Decide whether the last salaried check takes them or a person settles it.
 - Benefits and the 1095-C (0617, 0618), left for later: spreading a year's premium over fewer checks for people paid ten months; files to an insurance carrier; measuring hours over a period for people whose hours vary; the W-2 pay method for the 1095-C; taking deductions on 24 of 26 checks.
-- Vendors (0619, 0620), left for later: a vendor sending its own new price list for Purchasing to accept; a vendor saying an order is on its way; sending the order itself to the vendor's system (cXML OrderRequest); a quote asked for and answered on the vendor's page; one trip to a vendor's website with a real vendor.
+- Vendors (0619, 0620), left for later: a vendor sending its own new price list for Purchasing to accept; a vendor saying an order is on its way; sending the order itself to the vendor's system (cXML OrderRequest; 0805 sends a link by email); a column for each vendor's order contact on the Vendors import sheet; the vendor pressing that it got the order; a quote asked for and answered on the vendor's page; one trip to a vendor's website with a real vendor.
 - Deleting a visitor's demo copy (found Dec 24): 7 seconds locally and up to 2 minutes on the small live server, because each of the copy's 97 people and 587 events is looked for in every table that points at one, and most of those columns have no index. Deleting table by table would take most of it away. Nothing more is planned here: one shared demo is to replace the copies (Thomas, Dec 24).
 - The live database (412 MB on Dec 24, plan limit 500): 86 MB for the shared demo and empty tables, about 8 MB for each visitor's copy, 62 MB for Postgres's own lists, 83 MB for the log of timed jobs until 0721.

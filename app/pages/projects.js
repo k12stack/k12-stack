@@ -19,7 +19,7 @@ async function projectDetail(id) {
     sel('pay_apps', '*', q => q.order('submitted_at', { ascending: false })), sel('invoices', 'id,status', q => q.eq('category', 'Construction pay application')),
     sel('rfis', '*', q => q.eq('project', id).order('created_at', { ascending: false })), sel('submittals', '*', q => q.eq('project', id).order('created_at', { ascending: false }))]);
   const pas = pasAll.filter(x => ccs.some(c => c.id === x.cc));
-  const F = /Pay app|RFIs/.test(detailTab) ? await paperFiles() : { files: {} };
+  const F = /Pay app|RFIs|Change/.test(detailTab) ? await paperFiles() : { files: {} };
   const C = Object.fromEntries(codes.map(c => [c.code, c]));
   const B = lines.reduce((a, l) => a + +l.budget, 0), K = lines.reduce((a, l) => a + +l.committed, 0), S = lines.reduce((a, l) => a + +l.spent, 0);
   main().innerHTML = head(`${p.id} · ${p.name}`, `${esc(strip(R.$name(p.location)))} · ${esc(p.delivery_method)} · managed by ${esc(P[p.manager] || '—')} · substantial completion ${day(p.substantial_completion)}`,
@@ -41,7 +41,7 @@ async function projectDetail(id) {
           { h: 'Original', num: true, v: c => money(c.original_amount) }, { h: 'Changes', num: true, v: c => money(c.approved_changes) }, { h: 'Revised', num: true, v: c => money(c.revised_amount) },
           { h: 'Billed', html: c => `${bar(c.billed_to_date, c.revised_amount, 101)}<span class="small">${c.pct_complete ?? 0}%</span>` }, { h: 'Retainage held', num: true, v: c => money(c.retainage_held) },
           { h: '', html: c => status(c.status) }], { empty: 'No construction contracts set up for this project yet.' })),
-      'Change orders': () => changeOrderTable(cos, ccs, P, { project: false }),
+      'Change orders': () => changeOrderTable(cos, ccs, P, { project: false, files: F }),
       'Pay applications': () => payAppTable(pas, ccs, inv, P, { project: false, files: F }),
       'RFIs and submittals': () => `<div class="cols">` + card('RFIs', table(rfis, [{ h: 'RFI', k: 'id' }, { h: 'Subject', k: 'subject' }, { h: 'Ball in court', k: 'ball_in_court' }, { h: 'Due', v: r => day(r.due_on) }, { h: 'Files', html: r => filesCell(F, 'question', r.id) }, { h: '', html: r => status(r.status) }], { empty: 'No RFIs.' })) +
         card('Submittals', table(subs, [{ h: 'Spec', k: 'spec_section' }, { h: 'Item', k: 'title' }, { h: 'Rev', k: 'revision', num: true }, { h: 'Files', html: s => filesCell(F, 'submittal', s.id) }, { h: '', html: s => status(s.status) }], { empty: 'No submittals.' })) + `</div>`,

@@ -15,7 +15,7 @@ final class BusinessScreensTests: XCTestCase {
        {"id": "REQ-1", "title": "HVAC filters (demo)", "detail": "REQ-1 · Coastal HVAC Supply (demo)", "value": "$1,200.00",
         "status": "Pending approval", "tone": "warn", "next": "Waiting on you: approve it in Waiting on you.",
         "todo": "finance.needs_me|Approve a requisition:REQ-1",
-        "facts": [["Amount", "$1,200.00"], ["Vendor", "Coastal HVAC Supply (demo)"], ["Contract", null]]},
+        "facts": [["Amount", "$1,200.00"], ["Vendor", "Coastal HVAC Supply (demo)"], ["Contract", null], ["Sent to the vendor", "Sent to orders@coastal.example on Dec 21, 2026"]]},
        {"id": "REQ-2", "title": "Library books", "value": "$300.00", "status": "Needs coding", "tone": "warn",
         "next": "Next step: Accounts Payable chooses the account on the K12 Stack website. No coding rule covers it.",
         "facts": [["Amount", "$300.00"]]}]}]}
@@ -36,7 +36,8 @@ final class BusinessScreensTests: XCTestCase {
 
     func testAFactWithNoValueIsLeftOut() {
         let row = BusinessScreens.Screen(json: json(requisitions)).sections[0].rows[0]
-        XCTAssertEqual(row.facts.map(\.label), ["Amount", "Vendor"])
+        XCTAssertEqual(row.facts.map(\.label), ["Amount", "Vendor", "Sent to the vendor"])
+        XCTAssertEqual(row.facts[2].value, "Sent to orders@coastal.example on Dec 21, 2026", "when the order went (0805); sending stays on the website")
         XCTAssertEqual(row.facts[1].value, "Coastal HVAC Supply")
     }
 

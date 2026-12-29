@@ -1,6 +1,12 @@
 // Answers of the server functions behind orders made of lines (0379), recorded from the demo district and given numbers no
 // demo record has. core/tests/order_lines_demo.test.sql and stacks/procurement/tests/order-lines.test.sql check the server side.
 export const ORDER_LINES = {
+ // Sending an order to its vendor (0805), and the page the vendor's link opens
+ order_sends: { allowed: true, may: true, contact: { name: 'Lee Tran', email: 'orders@coastal.example' }, sent: { 'PO-2304': { on: '2026-12-21', ok: true, opened: true, words: 'Sent to orders@coastal.example on Dec 21, 2026 by Demo Purchasing Specialist. Opened Dec 21, 2026' } },
+  history: [{ on: '2026-12-21', ok: true, opened: true, words: 'Sent to orders@coastal.example on Dec 21, 2026 by Demo Purchasing Specialist. Opened Dec 21, 2026' }] },
+ send_order_to_vendor: { allowed: true, sent: true, id: 'PO-2304', demo_link: 'https://app.k12stack.org/#/d/demo/vendor/order/a0000000-0000-0000-0000-000000000001.' + 'f'.repeat(64) },
+ public_order_open: { allowed: true, district: 'Demo ISD', id: 'PO-9001', issued: '2026-12-18', issued_by: 'Demo Purchasing Manager', vendor: 'Coastal HVAC Supply (demo)', vendor_key: 'V-COASTAL', department: 'Maintenance', title: 'Filters and belts', amount: 192.5, state: 'open',
+  changed: '2026-12-20', works_until: '2027-03-18', lines: [{ line_no: 1, name: 'Air filter 20 x 25 x 2', qty: 24, unit: 'each', unit_price: 6.25, amount: 150, deliver_to: 'Riverbend Elementary (demo)' }, { line_no: 2, name: 'Fan belt', qty: 10, unit: 'each', unit_price: 4.25, amount: 42.5 }] },
  "order_lines#PO-9001": {
   "id": "PO-9001",
   "can": {

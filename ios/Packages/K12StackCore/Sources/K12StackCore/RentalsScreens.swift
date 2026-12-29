@@ -104,6 +104,8 @@ public enum RentalsScreens {
         public var paid: Double
         public var status: String
         public var statusReason: String?
+        /// The last email to the renter about it, or why none went (0804).
+        public var toldWords: String?
         public var past: Bool
         public var checks: Checks?
 
@@ -136,6 +138,7 @@ public enum RentalsScreens {
             paid = json["paid"]?.number ?? 0
             status = json["status"]?.string ?? "Requested"
             statusReason = RentalsScreens.filled(json["status_reason"]?.string)
+            toldWords = RentalsScreens.filled(json["told"]?["words"]?.string)
             past = json["past"]?.bool ?? false
             checks = Checks(json: json["checks"])
         }

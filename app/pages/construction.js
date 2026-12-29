@@ -22,6 +22,8 @@ export const dueTag = (p, invStatus) => {
 export const paperFiles = async () => { try { const f = await rpc('project_paper_files'); return f?.allowed ? f : { files: {} }; } catch { return { files: {} }; } };
 export const filesCell = (F, about, id) => (F.files?.[`${about}:${id}`] || []).map((f, i) => `<button type="button" class="linkbtn" data-pf="${esc(about)}:${esc(id)}" data-i="${i}" title="From ${esc(f.by)}">${esc(f.title)}</button>`).join('<br>') +
   (F.may_add ? ` <button type="button" class="ghost sm" data-addf="${esc(about)}" data-ref="${esc(id)}" aria-label="Add a file to ${esc(id)}">Add a file</button>` : '');
+// The newest email to the contractor about it, or why none went (0806)
+export const toldCell = (F, about, id) => F?.told?.[`${about}:${id}`] ? `<div class="small muted">${esc(F.told[`${about}:${id}`])}</div>` : '';
 export function bindFiles(F) {
   bind('[data-pf]', 'click', async (e, b) => (await import('../shared-screen.js')).openFile(F.files[b.dataset.pf][+b.dataset.i]));
   bind('[data-addf]', 'click', (e, b) => formDialog(`Add a file to ${b.dataset.ref}`, [{ name: 'f', label: 'PDF, photo or Office file', type: 'file', required: true, full: true }, { name: 'c', label: 'What it is', full: true }], 'Add it',
@@ -55,13 +57,13 @@ export function bindChangeOrderActions() {
   bind('[data-cor]', 'click', (e, b) => formDialog(`Reject ${b.dataset.cor}`, [{ name: 'why', label: 'Reason', required: true, full: true }], 'Reject',
     f => act('reject_change_order', { p_id: b.dataset.cor, p_reason: f.why }, 'Rejected')));
 }
-export function changeOrderTable(cos, ccs, P, { project = true } = {}) {
+export function changeOrderTable(cos, ccs, P, { project = true, files = null } = {}) {
   const C = Object.fromEntries(ccs.map(c => [c.id, c]));
   return table(cos, [{ h: 'CO', html: c => `<b>${esc(c.id)}</b><div class="small muted">#${c.number} on ${esc(c.cc)}</div>` },
     ...(project ? [{ h: 'Project', k: 'project' }] : []),
     { h: 'Change', html: c => `<b>${esc(c.title)}</b><div class="small muted">${esc(c.reason)}${c.days ? ` · ${c.days} days` : ''} · ${esc(C[c.cc]?.vendor || '')}</div>` },
     { h: 'Amount', num: true, v: c => +c.amount ? money(c.amount) : 'Days only' }, { h: 'Entered', v: c => `${day(c.submitted_at)} · ${P[c.submitted_by] || ''}` },
-    { h: 'Status', html: c => status(c.status) + (c.board_action ? `<div class="small muted">Board: ${esc(c.board_action)}</div>` : '') + (c.note ? `<div class="small muted">${esc(c.note)}</div>` : '') },
+    { h: 'Status', html: c => status(c.status) + (c.board_action ? `<div class="small muted">Board: ${esc(c.board_action)}</div>` : '') + (c.note ? `<div class="small muted">${esc(c.note)}</div>` : '') + toldCell(files, 'change_order', c.id) },
     { h: '', html: c => /Pending|Needs board/.test(c.status) ? `<button class="ghost sm" data-coa="${c.id}" data-board="${c.status === 'Needs board approval'}" data-ba="${esc(c.board_action || '')}"${+c.amount ? '' : ' data-days="1"'}>Approve</button> <button class="ghost sm" data-cor="${c.id}">Reject</button>` : '' }],
     { empty: 'No change orders.' });
 }
@@ -110,7 +112,7 @@ export function payAppTable(pas, ccs, inv, P, { project = true, files = null } =
     { h: 'Work to date', num: true, v: p => p.kind === 'Progress' ? money(+p.work_to_date + +p.stored_to_date) : '' },
     { h: 'Retainage', num: true, v: p => p.kind === 'Progress' ? money(p.retainage_to_date) : '' },
     { h: 'Due', num: true, html: p => `<b>${money(p.amount_due, true)}</b>` },
-    { h: 'Status', html: p => status(p.status) + (p.invoice ? `<div class="small muted">${esc(p.invoice)}: ${esc(I[p.invoice]?.status || '')}</div>` : '') + (p.note && p.status === 'Returned' ? `<div class="small muted">${esc(p.note)}</div>` : '') },
+    { h: 'Status', html: p => status(p.status) + (p.invoice ? `<div class="small muted">${esc(p.invoice)}: ${esc(I[p.invoice]?.status || '')}</div>` : '') + (p.note && p.status === 'Returned' ? `<div class="small muted">${esc(p.note)}</div>` : '') + toldCell(files, 'pay_app', p.id) },
     { h: 'Prompt pay', html: p => dueTag(p, I[p.invoice]?.status) },
     ...(files ? [{ h: 'Files', html: p => filesCell(files, 'pay_app', p.id) }] : []),
     { h: '', html: p => p.status === 'Submitted' ? `<button class="ghost sm" data-pac="${p.id}">Certify</button> <button class="ghost sm" data-par="${p.id}">Return</button>`
@@ -188,7 +190,7 @@ export async function contractDialog(id, after) {
 // ---------- pages ----------
 export const constructionPages = {
   async 'Change orders'() {
-    const [cos, ccs, codes, P] = await Promise.all([sel('change_orders', '*', q => q.order('submitted_at', { ascending: false })), contracts(), sel('cost_codes', 'code,name'), peopleNames()]);
+    const [cos, ccs, codes, P, F] = await Promise.all([sel('change_orders', '*', q => q.order('submitted_at', { ascending: false })), contracts(), sel('cost_codes', 'code,name'), peopleNames(), paperFiles()]);
     const waiting = cos.filter(c => /Pending|Needs board/.test(c.status));
     main().innerHTML = head('Change orders', 'Approved administratively when the project stays within its Board-approved budget; anything that raises the budget needs the Board first (CV(LOCAL)). On contracts of $1 million or more, change orders can add at most 25 percent (Tex. Educ. Code 44.0411). One that change orders bring to $1 million gets the limit from there on.',
         '<button class="primary" id="new">New change order</button>') +
@@ -199,7 +201,7 @@ export const constructionPages = {
       card('By contract', table(ccs, [{ h: 'Contract', html: c => `<b>${esc(c.id)}</b> ${esc(c.vendor)}<div class="small muted">${esc(c.project)} · ${esc(c.contract_key)}</div>` },
         { h: 'Original', num: true, v: c => money(c.original_amount) }, { h: 'Approved', num: true, v: c => money(c.approved_changes) }, { h: 'Pending', num: true, v: c => money(c.pending_changes) },
         { h: 'Revised', num: true, v: c => money(c.revised_amount) }, { h: '25% rule', html: capPill }])) +
-      changeOrderTable(cos, ccs, P);
+      changeOrderTable(cos, ccs, P, { files: F });
     bind('#new', 'click', () => newChangeOrder(ccs, codes));
     bindChangeOrderActions();
   },
@@ -240,11 +242,11 @@ export const constructionPages = {
         { h: 'Question', html: r => `<b>${esc(r.subject)}</b><div class="small">${esc(r.question)}</div>${r.answer ? `<div class="small muted">Answer: ${esc(r.answer)}</div>` : ''}` },
         { h: 'Ball in court', k: 'ball_in_court' }, { h: 'Due', html: r => `${day(r.due_on)}${r.status === 'Open' && late(r.due_on) ? ' ' + pill('Overdue', 'bad') : ''}` },
         { h: 'Impact', html: r => (r.cost_impact ? pill('Cost', 'warn') + ' ' : '') + (r.schedule_impact ? pill('Schedule', 'warn') : '') },
-        { h: 'Files', html: r => filesCell(F, 'question', r.id) }, { h: 'Status', html: r => status(r.status === 'Answered' ? 'Answered' : r.status) }, { h: '', html: r => r.status !== 'Closed' ? `<button class="ghost sm" data-ans="${r.id}">Answer</button>` : '' }], { empty: 'No RFIs.' })) +
+        { h: 'Files', html: r => filesCell(F, 'question', r.id) }, { h: 'Status', html: r => status(r.status === 'Answered' ? 'Answered' : r.status) + toldCell(F, 'question', r.id) }, { h: '', html: r => r.status !== 'Closed' ? `<button class="ghost sm" data-ans="${r.id}">Answer</button>` : '' }], { empty: 'No RFIs.' })) +
       card('Submittals', table(subs, [{ h: 'Submittal', html: s => `<b>${esc(s.id)}</b><div class="small muted">${esc(s.project)}</div>` }, { h: 'Spec', k: 'spec_section' },
         { h: 'Item', html: s => `<b>${esc(s.title)}</b>${s.revision ? ` <span class="muted small">rev ${s.revision}</span>` : ''}${s.note ? `<div class="small muted">${esc(s.note)}</div>` : ''}` },
         { h: 'Ball in court', k: 'ball_in_court' }, { h: 'Due', html: s => `${day(s.due_on)}${s.status === 'Submitted' && late(s.due_on) ? ' ' + pill('Overdue', 'bad') : ''}` },
-        { h: 'Files', html: s => filesCell(F, 'submittal', s.id) }, { h: 'Status', html: s => status(s.status) + (s.sent_by_contact ? '<div class="small muted">From the contractor</div>' : '') },
+        { h: 'Files', html: s => filesCell(F, 'submittal', s.id) }, { h: 'Status', html: s => status(s.status) + (s.sent_by_contact ? '<div class="small muted">From the contractor</div>' : '') + toldCell(F, 'submittal', s.id) },
         { h: '', html: s => s.status === 'Submitted' ? `<button class="ghost sm" data-rev="${s.id}">Review</button>` : /Revise|Rejected/.test(s.status) ? `<button class="ghost sm" data-resub="${s.id}">Resubmitted</button>` : '' }], { empty: 'No submittals.' }));
     bindFiles(F);
     const projOpts = projects.map(p => ({ value: p.id, label: `${p.id} ${p.name}` }));
@@ -255,7 +257,7 @@ export const constructionPages = {
       'Log RFI', f => act('save_rfi', { p_project: f.p, p_subject: f.s, p_question: f.q, p_due_on: f.d || null, p_ball: f.b, p_cc: ccs.find(c => c.project === f.p)?.id || null, p_cost: f.c === 'true', p_schedule: f.h === 'true' }, r => `${r.id} logged`)));
     bind('[data-ans]', 'click', (e, b) => formDialog(`Answer ${b.dataset.ans}`, [{ name: 'a', label: 'Answer', type: 'textarea', required: true, full: true },
       { name: 'c', label: 'Close it?', type: 'select', options: [{ value: 'false', label: 'Answered, keep open' }, { value: 'true', label: 'Close' }] }], 'Save',
-      f => act('answer_rfi', { p_id: b.dataset.ans, p_answer: f.a, p_close: f.c === 'true' }, 'Answer recorded')));
+      f => act('answer_rfi', { p_id: b.dataset.ans, p_answer: f.a, p_close: f.c === 'true' }, 'Answer recorded'), 'A contractor with a sign-in is emailed that the answer is there.'));
     bind('#sub', 'click', () => formDialog('New submittal', [{ name: 'p', label: 'Project', type: 'select', options: projOpts, full: true }, { name: 'sp', label: 'Spec section', required: true, placeholder: '08 71 00' },
       { name: 't', label: 'Item', required: true }, { name: 'd', label: 'Review due', type: 'date' }],
       'Log submittal', f => act('save_submittal', { p_project: f.p, p_spec: f.sp, p_title: f.t, p_due_on: f.d || null, p_cc: ccs.find(c => c.project === f.p)?.id || null }, r => `${r.id} logged`)));
