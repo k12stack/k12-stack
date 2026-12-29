@@ -97,9 +97,9 @@ begin
 end $$;
 create function take_down_budget_book(p_id uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 begin
-  if not finance_chief() then return refuse('finance.budget.publish', 'Only the finance chief takes the budget off the public page.', p_id::text); end if;
+  if not finance_chief() then return refuse('finance.budget.publish', 'Only the finance chief takes the budget off the public page. Ask them to do it.', p_id::text); end if;
   update budget_publications set ended_at = now(), ended_by = current_person_id() where org_id = current_org() and id = p_id and ended_at is null;
-  if not found then return refuse('finance.budget.publish', 'That copy is not on the public page any more.', p_id::text); end if;
+  if not found then return refuse('finance.budget.publish', 'That copy is not on the public page any more. Open the page to see what is there now.', p_id::text); end if;
   perform write_audit('finance.budget.publish', 'Allowed', 'Taken down: ' || p_id);
   return jsonb_build_object('allowed', true);
 end $$;

@@ -19,7 +19,8 @@ create table pf_spending (
 comment on table pf_spending is 'What Finance last said was spent on an account or an award a plan names (0842). award is the award an account''s spending counts on. No spent figure means Finance does not know that account or award.';
 select _org_table('pf_spending');
 alter table pf_spending add primary key (org_id, fiscal_year, kind, ref);
-create policy pf_spending_reads on pf_spending for select to authenticated using ((select finance_staff()) or (select reads_all()));
+create policy pf_spending_reads on pf_spending for select to authenticated using ((select finance_staff()));
+create policy superintendent_reads on pf_spending for select to authenticated using ((select reads_all()));
 
 -- ---------------------------------------------------------------- Finance answers from the general ledger
 create function finance_on_plan_spending_asked(p_event bigint) returns void language plpgsql security definer set search_path = public set jit = off as $$

@@ -102,18 +102,18 @@ begin
   if not (a ->> 'allowed')::boolean then return a; end if;
   select * into e from _budget_open(p_version, 'finance.budget.decide');
   if e.a is not null then return e.a; end if;
-  if coalesce(jsonb_typeof(p_lines), '') <> 'array' or jsonb_array_length(p_lines) not between 1 and 500 then return refuse('finance.budget.decide', 'Choose the lines to decide, up to 500 at once.', p_version); end if;
+  if coalesce(jsonb_typeof(p_lines), '') <> 'array' or jsonb_array_length(p_lines) not between 1 and 500 then return refuse('finance.budget.decide', 'No lines were sent to decide. Choose them, up to 500 at once.', p_version); end if;
   for x in select * from jsonb_array_elements(p_lines) loop
     select * into l from budget_version_lines where version = p_version and account = _budget_account(x ->> 'account');
     amt := case x ->> 'as' when 'asked' then l.asked when 'recommended' then l.recommended when 'starting' then l.starting when 'amount' then nullif(x ->> 'amount', '')::numeric end;
-    if l.account is null then bad := format('%s is not in this budget.', x ->> 'account');
-    elsif me in (l.requested_by, l.recommended_by) then bad := format('You asked for or recommended %s, so someone else decides it.', x ->> 'account');
-    elsif amt is null then bad := format('%s has no figure like that to use. Enter an amount instead.', x ->> 'account');
-    elsif amt < 0 then bad := format('%s can''t be below zero.', x ->> 'account'); end if;
+    if l.account is null then bad := format('%s is not in this budget. Nothing was decided.', x ->> 'account');
+    elsif me in (l.requested_by, l.recommended_by) then bad := format('You asked for or recommended %s, so someone else decides it. Nothing was decided.', x ->> 'account');
+    elsif amt is null then bad := format('%s has no figure like that to use. Enter an amount instead. Nothing was decided.', x ->> 'account');
+    elsif amt < 0 then bad := format('%s can''t be below zero. Nothing was decided.', x ->> 'account'); end if;
     if bad is not null then exit; end if;
     n := n + 1;
   end loop;
-  if bad is not null then return refuse('finance.budget.decide', bad || ' Nothing was decided.', p_version); end if;
+  if bad is not null then return refuse('finance.budget.decide', bad, p_version); end if;
   for x in select * from jsonb_array_elements(p_lines) loop
     update budget_version_lines b set decided = q.amt, amount = q.amt, decided_by = me, decided_at = clock_timestamp(), decide_note = nullif(left(trim(x ->> 'note'), 1000), '')
       from (select case x ->> 'as' when 'asked' then z.asked when 'recommended' then z.recommended when 'starting' then z.starting else (x ->> 'amount')::numeric end as amt from budget_version_lines z where z.version = p_version and z.account = _budget_account(x ->> 'account')) q
@@ -308,7 +308,7 @@ begin
   s := _positions_preview(p_version, p_basis, rest, coalesce(p_how, '{}'));
   if _positions_mark(s) is distinct from p_mark then return refuse('finance.budget.prepare', 'Something changed since you looked, so nothing was put in. Look at the positions again.', p_version); end if;
   if jsonb_path_exists(s, '$.rows[*] ? (@.after < 0)') then return refuse('finance.budget.prepare', 'One of these lines would go below zero. Leave that line alone, or change it by hand first.', p_version); end if;
-  if not jsonb_path_exists(s, '$.rows[*] ? (@.how != "leave")') then return refuse('finance.budget.prepare', 'Every line is set to stay as it is, so there is nothing to put in.', p_version); end if;
+  if not jsonb_path_exists(s, '$.rows[*] ? (@.how != "leave")') then return refuse('finance.budget.prepare', 'Every line is set to stay as it is, so there is nothing to put in. Choose to take the place of, or add beside, what was carried over on at least one line.', p_version); end if;
   insert into budget_version_lines (version, account, organization, amount, starting) select p_version, (x ->> 'id')::uuid, x ->> 'org', (x ->> 'after')::numeric, 0 from jsonb_array_elements(s -> 'rows') x where x ->> 'how' <> 'leave'
     on conflict (org_id, version, account) do update set amount = excluded.amount;
   insert into budget_position_lines (version, account, put, took, pay, benefits, retirement, filled, vacant, new_, fte, was, became)
