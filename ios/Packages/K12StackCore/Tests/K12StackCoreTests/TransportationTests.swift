@@ -34,6 +34,23 @@ final class TransportationTests: XCTestCase {
         XCTAssertEqual(read.checklist[.postTrip]?.first?.critical, true)
     }
 
+    func testARunsNeedsSayWhatToDoAndNeverWhichPlan() {
+        XCTAssertEqual(myBus.runs.first?.words, "14 riders today")
+        let run = MyBus.Run(id: "run-1", name: "Morning", direction: "To school", riders: 1, needs: 1, asAide: true)
+        XCTAssertEqual(run.words, "1 rider today · 1 with needs from a plan · you are the aide")
+        XCTAssertEqual(RunNeeds.args(run: "run-1")["p_run"]?.string, "run-1")
+        let needs = RunNeeds(json: json(#"""
+        {"allowed": true, "run": "run-1", "riders": [{"id": "n1", "rider": "r1", "name": "Abel Meyer", "wheelchair": true, "restraint": "Car seat",
+          "aide": true, "door_to_door": false, "has_note": true, "plan_date": "2026-10-05", "starts_on": "2026-10-06"}]}
+        """#))
+        XCTAssertEqual(needs.riders.first?.need.words, "A wheelchair spot, a car seat and an aide on the bus.")
+        XCTAssertEqual(needs.riders.first?.hasNote, true)
+        XCTAssertNil(needs.riders.first?.need.plan)
+        let refused = RunNeeds(json: json(#"{"allowed": false, "reason": "This opens for the driver and the aide of the run today."}"#))
+        XCTAssertEqual(refused.reason, "This opens for the driver and the aide of the run today.")
+        XCTAssertTrue(refused.riders.isEmpty)
+    }
+
     func testAnInspectionGoesOnlyWhenEveryItemIsAnswered() throws {
         var form = Inspection(vehicle: bus, kind: .preTrip, items: myBus.checklist[.preTrip] ?? [])
         XCTAssertEqual(form.problem, "Pass or fail 2 more items.")

@@ -91,7 +91,7 @@ const MAY_CALL = [
   'release_key_status', 'register_release_key', 'remove_release_key', 'release_challenge',
   // Transportation (0244, 0245): a driver's bus and checklist today, recording an inspection, and approving or
   // denying a trip on the decision card. Each checks again who may.
-  'tr_my_bus', 'tr_submit_inspection', 'tr_decide_trip',
+  'tr_my_bus', 'tr_my_run_needs', 'tr_submit_inspection', 'tr_decide_trip',
   'tr_trip', 'tr_assign_trip', 'tr_incident', 'tr_file_referral', 'tr_close_incident',
   // Elevate appraisal steps (0191): an appraisal, a visit and my own, then Elevate's functions for goals, conferences,
   // feedback, ratings, the summative, an answer, a second appraisal and acknowledging. Each checks again who may.

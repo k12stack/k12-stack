@@ -19,6 +19,7 @@ struct BusInspectionView: View {
         List {
             GlassRows {
                 if let result { UploadOutcome(result: result) }
+                if let bus, bus.allowed { BusRunsSection(runs: bus.runs) }
                 if result?.allowed != true { content }
             }
         }
@@ -80,7 +81,9 @@ struct BusInspectionView: View {
             }
         } else {
             Section {
-                Label(String(localized: "You have no bus to inspect today."), systemImage: "bus")
+                Label(bus?.isDriver == false && bus?.runs.isEmpty == false
+                    ? String(localized: "You are the aide on the runs above. The driver inspects the bus.")
+                    : String(localized: "You have no bus to inspect today."), systemImage: "bus")
             } footer: {
                 Text(bus?.schoolDay == false ? "Today isn't a school day." : "The Transportation office assigns buses to routes.")
             }

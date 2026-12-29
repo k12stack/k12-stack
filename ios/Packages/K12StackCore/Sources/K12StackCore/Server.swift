@@ -105,6 +105,7 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // checklist, recording its pre-trip or post-trip inspection, and approving or denying a trip on the decision card.
     // Who is next on a trip comes through answer_step, and Nudge through nudge_step.
     case tr_my_bus
+    case tr_my_run_needs
     case tr_submit_inspection
     case tr_decide_trip
     // Trips and bus incidents on the phone: Transportation seats a trip, a campus files a bus incident in Student
