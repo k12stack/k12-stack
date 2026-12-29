@@ -54,6 +54,13 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     ok((await asked(page, 'preview'))[0].p_args.mine === true && (await asked(page, 'preview'))[0].p_args.facts.room === 'Room 204' && (await asked(page, 'submit')).length === 0, 'Teacher: and nothing is sent before a yes');
     await check(page, 'Teacher, the one question'); await page.locator('#asst-in').fill('yes'); await page.click('#asst-form button[type=submit]'); await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
     ok((await asked(page, 'submit')).length === 1 && (await asked(page, 'submit'))[0].p_args.facts.room === 'Room 204', 'Teacher: one yes sends it, once');
+    // A place with no campus: theirs is on file, so it isn't asked, and one they name wins (0770)
+    const place = async t => { await page.evaluate(() => { window.__calls.length = 0; }); await page.locator('#asst-in').fill(t); await page.click('#asst-form button[type=submit]'); };
+    await place("There's a leak in the library ceiling"); await page.waitForSelector('#asst-send');
+    { const f = (await asked(page, 'preview'))[0].p_args; ok(f.facts.location_key === 'RBE' && f.facts.room === 'library' && !f.mine && (await asked(page, 'submit')).length === 0, 'Teacher: "a leak in the library ceiling" goes to their own campus, unasked and unsent', JSON.stringify(f)); }
+    await place('cancel'); await place('The toilet is leaking'); await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+    await place('the gym at Lakeview'); await page.waitForSelector('#asst-send');
+    { const f = (await asked(page, 'preview'))[0].p_args.facts; ok(f.location_key === 'LKM' && f.room === 'gym', 'Teacher: a campus they name wins over the one on file', JSON.stringify(f)); } await place('cancel');
     // Search as they type, only what is theirs
     await page.locator('#asst-in').fill('sick days'); await page.waitForSelector('#asst-find [role=option]');
     ok(/Request time off/.test(await page.locator('#asst-find [role=option]').first().innerText()), 'Teacher: "sick days" finds time off');

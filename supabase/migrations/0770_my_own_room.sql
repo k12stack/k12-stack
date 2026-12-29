@@ -34,7 +34,9 @@ $$;
 create function _room_words(p_room text) returns text language sql immutable set search_path = public as $$
   select case when lower(r) ~ '^(classroom|room|rm\.?)\s*#?\s*[a-z]{0,2}-?[0-9]\S*$' or lower(r) ~ '^(room|rm\.?)\s+[a-z]$' then 'room ' || regexp_replace(r, '^(classroom|room|rm\.?)\s*#?\s*', '', 'i')
               when lower(r) ~ '^[a-z]{0,2}-?[0-9]+[a-z]?$' then 'room ' || r
-              when lower(r) in ('gym', 'main gym', 'cafeteria', 'library', 'front office', 'restroom', 'hallway', 'kitchen', 'auditorium') then 'the ' || lower(r)
+              when lower(r) in ('gym', 'main gym', 'cafeteria', 'library', 'front office', 'main office', 'restroom', 'bathroom', 'hallway', 'kitchen', 'auditorium',
+                                'playground', 'parking lot', 'lobby', 'stairwell', 'computer lab', 'science lab', 'band hall', 'locker room', 'weight room', 'workroom', 'boiler room',
+                                'nurse''s office', 'nurse office', 'teachers'' lounge', 'teacher''s lounge', 'teachers lounge', 'staff lounge', 'staff room') then 'the ' || lower(r)
               else r end
     from (select trim(p_room) r) x
 $$;
@@ -93,10 +95,10 @@ declare fn regprocedure; what text; mark text;
 begin
   foreach fn in array array['facilities_request_process(jsonb)', 'technology_request_process(jsonb)']::regprocedure[] loop
     what := case when fn = 'facilities_request_process(jsonb)'::regprocedure then 'a work order' else 'a technology work order' end;
-    -- the room can be looked up, and the person's own campus is marked in the list
+    -- the room can be looked up, and each campus the person is assigned to is marked in the list
     perform pg_temp.swap(fn, $x$'ask', 'Which room or area?', 'kind', 'text')$x$, $x$'ask', 'Which room or area?', 'kind', 'text', 'mine', true)$x$);
     perform pg_temp.swap(fn, $x$jsonb_agg(jsonb_build_object('value', key, 'label', name) order by name), '[]') from records where kind = 'location')$x$,
-      $x$jsonb_agg(jsonb_build_object('value', key, 'label', name) || case when id = (select _my_campus()) then '{"mine": true}' else '{}' end::jsonb order by name), '[]') from records where kind = 'location')
+      $x$jsonb_agg(jsonb_build_object('value', key, 'label', name) || case when id in (select location from _my_campuses()) then '{"mine": true}' else '{}' end::jsonb order by name), '[]') from records where kind = 'location')
       when 'room' then _my_room_choices()$x$);
     perform pg_temp.swap(fn, $x$return jsonb_build_object('facts', f, 'missing', to_jsonb(miss),$x$,
       format($x$return jsonb_build_object('facts', f, 'missing', to_jsonb(miss),

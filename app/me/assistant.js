@@ -77,15 +77,25 @@ export function settleRoom(flow) {
   const at = flow.facts.location_key, fit = flow.own.filter(r => !at || !r.location_key || r.location_key === at), places = [...new Set(fit.map(r => r.location_key))];
   flow.choices.room = fit.length > 1 ? fit : [];
   if (fit.length === 1) { flow.facts.room = fit[0].value; flow.mine = true; }
-  if (!at && places.length === 1 && places[0]) flow.facts.location_key = places[0];
+  if (!at && places.length === 1 && places[0]) { flow.facts.location_key = places[0]; flow.onFile = true; }
 }
-// "Room 204" and "rm B" are rooms; the "room" in "my room is cold" is not
-const roomIn = t => { for (const m of t.matchAll(/\b(?:(?:room|rm\.?)\s*([\w-]+)|gym|cafeteria|library|front office|restroom|hallway)\b/gi)) if (!m[1] || /\d/.test(m[1]) || (m[1].length <= 2 && !/^(is|in|at|it|so|on|to|has)$/i.test(m[1]))) return m[0]; return ''; };
+// "Room 204" and "rm B" are rooms; the "room" in "my room is cold" is not, and "in my room by the kitchen" is their room
+const PLACES = "gym|cafeteria|library|front office|main office|restroom|bathroom|hallway|kitchen|auditorium|playground|parking lot|lobby|stairwell|computer lab|science lab|band hall|locker room|weight room|workroom|boiler room|(?:nurse'?s?'?|teachers?'?|staff) (?:office|lounge|room)", IN_MINE = /(^|\b(in|inside|of)\s+)my\s+(classroom|room|office)\b/i;
+const roomIn = s => { const t = s.replace(/\u2019/g, "'"), mine = IN_MINE.test(t); for (const m of t.matchAll(new RegExp(`\\b(?:${PLACES}|(?:room|rm\\.?)\\s*([\\w-]+))\\b`, 'gi'))) if (m[1] ?  /\d/.test(m[1]) || /^[a-hj-z]$/i.test(m[1]) : !mine) return m[0]; return ''; };
+/** The campuses a sentence names: one when it is clear, several when it could be more than one. "The middle of the hall" and "too
+ *  high" name no campus; "the middle school" does. The same as campusesNamed in Understand.swift. */
+export function campusesIn(text, campuses) {
+  const scored = (campuses || []).map(c => { const label = low(c.label).replace(/\s*\((demo|synthetic)\)$/, '');
+    const n = label.split(/[^a-z0-9]+/).filter(w => w.length > 3 && w !== 'school' && w !== 'campus' && (/^(middle|high|central|technology|main|junior|senior)$/.test(w) ? new RegExp(`\\b${w}\\s+(school|campus)\\b`, 'i').test(text) : has(text, w))).length;
+    return { c, n: has(text, label) ? n + 10 : n }; }).filter(x => x.n > 0);
+  const most = Math.max(0, ...scored.map(x => x.n)); return scored.filter(x => x.n === most).map(x => x.c);
+}
 /** The facts already in what the person said, for the facts this process asks for. */
 export function extract(proc, text, choices, today = new Date()) {
   const f = {}, keys = new Set(proc.facts.map(x => x.key)), t = String(text);
   for (const x of proc.facts) {
-    if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || !yesNo(choices[x.key]) && low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
+    if (x.key === 'location_key' && keys.has('room')) { const at = campusesIn(t, choices.location_key); if (at.length === 1) f.location_key = at[0].value; }
+    else if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || !yesNo(choices[x.key]) && low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
       if (hit.length === 1) f[x.key] = hit[0].value; }
     if (x.kind === 'number') { const m = t.match(/\$\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:dollars|bucks)/i); if (m) f[x.key] = (m[1] || m[2]).replace(/,/g, ''); }
   }
@@ -162,12 +172,13 @@ export function mountAssistant(root, ctx) {
     if (!proc.facts.some(x => x.key === 'room' && x.mine)) return [];
     try { return (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'room' } })).answer || []; } catch { return []; }
   }
-  // Their own room and campus, where the sentence points at them (0770). Their campus also goes with a room named without one
+  // Their own room, where the sentence points at it, and their own campus, where it names none ("a leak in the library ceiling").
+  // The question before it is sent names the campus. Someone assigned to several campuses is asked (0770)
   async function ownPlace(f, text) {
     if (!f.proc.facts.some(x => x.key === 'room')) return;
     const mine = saysMyRoom(text); if (mine && !f.facts.room && !f.own.length) f.own = await myRooms(f.proc);
     settleRoom(f);
-    if (!f.facts.location_key && (mine || f.facts.room)) { const c = (f.choices.location_key || []).find(c => c.mine); if (c) f.facts.location_key = c.value; }
+    if (!f.facts.location_key && !campusesIn(text, f.choices.location_key).length) { const c = (f.choices.location_key || []).filter(c => c.mine); if (c.length === 1) { f.facts.location_key = c[0].value; f.onFile = true; } }
   }
   async function start(proc, text, guess) {
     const choices = {};
@@ -178,7 +189,7 @@ export function mountAssistant(root, ctx) {
     // What the words missed, the model may have read: asked only when something needed is still open
     const open = proc.facts.some(x => !x.optional && !facts[x.key] && x.kind !== 'date' && x.key !== 'title');
     const more = settle(proc, guess?.args || (open ? (await model([proc], text, choices))?.args : null), text, choices);
-    flow = { proc, said: text, choices, facts: { ...more, ...facts }, guessed: Object.keys(more).filter(k => !(k in facts)), asking: null, own: f.own, mine: f.mine,
+    flow = { proc, said: text, choices, facts: { ...more, ...facts }, guessed: Object.keys(more).filter(k => !(k in facts)), asking: null, own: f.own, mine: f.mine, onFile: !!f.onFile,
       lead: guess ? `I think this is what you need: ${low(proc.title)}.` : `${sorry(text)}I can help with that: ${low(proc.title)}.` };
     flow.short = guess ? flow.lead : sorry(text).trim();   // what goes before the stack's own question
     // One choice only (a person with one department) needs no question
@@ -256,7 +267,11 @@ export function mountAssistant(root, ctx) {
         if (x.kind === 'choice') { const c = pick(flow.choices[x.key] || [], t); if (!c) return show(t, `I did not find that one. ${esc(x.ask)}${buttons(flow.choices[x.key] || [])}`); v = c.value; }
         if (x.kind === 'number') { const m = t.replace(/,/g, '').match(/\d+(\.\d+)?/); if (!m) return show(t, `I need a number. ${esc(x.ask)}`); v = m[0]; }
         if (x.kind === 'date') { const ds = datesIn(t); if (!ds.length) return show(t, 'I did not catch a date. Try "Friday", "tomorrow" or "December 18".'); v = ds[0]; if (x.key === 'starts' && ds.length > 1) flow.facts.ends = ds[ds.length - 1]; }
-        if (x.key === 'room') { const c = pick(flow.choices.room || [], t); flow.mine = !!c; if (c) v = c.value;
+        // A campus they name always wins over the one on file. One that could be several is asked
+        const at = x.key === 'location_key' || !fact('room') ? [] : campusesIn(t, flow.choices.location_key);
+        if (at.length === 1) flow.facts.location_key = at[0].value; else if (at.length && flow.onFile) delete flow.facts.location_key;
+        if (x.key === 'location_key' || at.length) flow.onFile = false;
+        if (x.key === 'room') { let c = pick(flow.choices.room || [], t); if (at.length) { if (c?.location_key !== flow.facts.location_key) c = null; v = roomIn(t) || v; } flow.mine = !!c; if (c) v = c.value;
           else if (saysMyRoom(t)) { flow.own = await myRooms(flow.proc); settleRoom(flow); return flow.facts.room || flow.choices.room?.length ? next(t) : show(t, `I don't have a room on file for you there. ${esc(x.ask)}`); } }
         // A fuller answer may carry other facts too ("Riverbend, room 204")
         const more = extract(flow.proc, t, flow.choices); delete more.title; flow.facts = { ...more, ...flow.facts, [x.key]: v };

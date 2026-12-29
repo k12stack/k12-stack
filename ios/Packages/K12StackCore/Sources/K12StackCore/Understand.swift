@@ -77,6 +77,24 @@ public enum Understand {
         return scored[0].hits > scored[1].hits ? scored[0].choice : nil
     }
 
+    /// The campuses a sentence names: one when it is clear, several when it could be more than one, none when it names none.
+    /// "The middle of the hall" and "too high" name no campus; "the middle school" does.
+    static func campusesNamed(in text: String, among campuses: [Choice]) -> [Choice] {
+        let scored = campuses.map { campus -> (campus: Choice, hits: Int) in
+            let label = Pattern.replace("\\s*\\((demo|synthetic)\\)$", in: campus.label.lowercased(), with: "")
+            let hits = Words.split(label).filter { word in
+                guard word.count > 3, word != "school", word != "campus" else { return false }
+                if ["middle", "high", "central", "technology", "main", "junior", "senior"].contains(word) {
+                    return Pattern.test("\\b\(word)\\s+(school|campus)\\b", text)
+                }
+                return Words.has(text, word)
+            }.count
+            return (campus, Words.has(text, label) ? hits + 10 : hits)
+        }.filter { $0.hits > 0 }
+        let most = scored.map(\.hits).max() ?? 0
+        return scored.filter { $0.hits == most }.map(\.campus)
+    }
+
     /// The two choices of a yes or no question, when that is what the list is ("Yes, find a sub" and "No sub needed").
     static func yesOrNo(_ choices: [Choice]) -> (yes: Choice, no: Choice)? {
         guard choices.count == 2, let yes = choices.first(where: { $0.valueText.lowercased() == "yes" }),
@@ -126,7 +144,9 @@ public enum Understand {
         for fact in offer.facts {
             if fact.kind == .choice, let list = choices[fact.key], !list.isEmpty {
                 // A yes or no is read out of a sentence only when the whole choice is in it.
-                let named: Choice? = yesOrNo(list) == nil
+                let named: Choice? = fact.key == "location_key" && keys.contains("room")
+                    ? { $0.count == 1 ? $0[0] : nil }(campusesNamed(in: text, among: list))
+                    : yesOrNo(list) == nil
                     ? choiceNamed(in: text, among: list)
                     : list.first { Words.has(text, $0.label.lowercased()) }
                 if let named { facts[fact.key] = named.value }
@@ -198,15 +218,23 @@ public enum Understand {
         return facts.filter { !$0.value.isBlank }
     }
 
-    /// A room or area the sentence names. "Room 204" and "rm B" are rooms; the "room" in "my room today" is not.
+    /// Places people name in a sentence. The website's assistant has the same list (PLACES, app/me/assistant.js).
+    static let places = "gym|cafeteria|library|front office|main office|restroom|bathroom|hallway|kitchen|auditorium|playground|parking lot|lobby|stairwell|computer lab|science lab|band hall|locker room|weight room|workroom|boiler room|(?:nurse'?s?'?|teachers?'?|staff) (?:office|lounge|room)"
+
+    /// A room or area the sentence names. "Room 204" and "rm B" are rooms; the "room" in "my room today" is not, and "in my
+    /// room by the kitchen" is their room.
     static func roomNamed(in text: String) -> String? {
-        let pattern = "\\b(?:(?:room|rm\\.?)\\s*([\\w-]+)|gym|cafeteria|library|front office|restroom|hallway)\\b"
-        for match in Pattern.all(pattern, text) {
+        let text = text.replacingOccurrences(of: "\u{2019}", with: "'")
+        let inMine = Pattern.test("(^|\\b(in|inside|of)\\s+)my\\s+(classroom|room|office)\\b", text)
+        for match in Pattern.all("\\b(?:\(places)|(?:room|rm\\.?)\\s*([\\w-]+))\\b", text) {
             guard let whole = match.first ?? nil else { continue }
-            guard match.count > 1, let name = match[1] else { return whole }
+            guard match.count > 1, let name = match[1] else {
+                if inMine { continue }
+                return whole
+            }
             if name.rangeOfCharacter(from: .decimalDigits) != nil { return whole }
-            // "Room B" is a room; the "room is" of "my room is cold" is not
-            if name.count <= 2, !["is", "in", "at", "it", "so", "on", "to", "has"].contains(name.lowercased()) { return whole }
+            // "Room B" is a room; the "room is" of "my room is cold" is not, nor the "room I" of "the room I'm in"
+            if name.count == 1, name.lowercased() != "i" { return whole }
         }
         return nil
     }

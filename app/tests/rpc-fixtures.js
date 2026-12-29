@@ -120,6 +120,7 @@ export const RPC = {
   // The person's own room (0770): the teacher has one on file, and everybody else has none
   'process_step/choices/room': { allowed: true, answer: [] },
   'process_step/choices/room@campus_teacher': { allowed: true, answer: [{ value: 'Room 204', label: 'Room 204', location_key: 'RBE' }] },
+  'process_step/choices/location_key@campus_teacher': { allowed: true, answer: [{ value: 'RBE', label: 'Riverbend Elementary', mine: true }, { value: 'LKM', label: 'Lakeview Middle' }] },
   'process_step/preview@campus_teacher': { allowed: true, answer: { facts: { title: 'Room is too cold', location_key: 'RBE', room: 'Room 204', category: 'HVAC', priority: 'Medium' }, missing: [],
     ask: 'Would you like me to put in a work order for your room 204?',
     review: { facts: [['Priority', 'Medium']], rec: { verdict: 'Ready to send', tone: 'ok', summary: 'All 3 checks passed.', reasons: [

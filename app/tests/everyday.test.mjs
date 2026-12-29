@@ -112,3 +112,11 @@ test('their own room goes in only where there is one it can be', async () => {
   const proc = { facts: [{ key: 'room', kind: 'text' }] };
   assert.equal(extract(proc, 'my room is cold', {}).room, undefined); assert.equal(extract(proc, 'room 204 is cold', {}).room, 'room 204'); assert.equal(extract(proc, 'rm B is cold', {}).room, 'rm B');
 });
+test('a campus is named, could be several, or is not named at all', async () => {
+  const { campusesIn, extract } = await import('../me/assistant.js');
+  const at = [['LMS', 'Lakeview Middle (demo)'], ['OPM', 'Oak Park Middle (demo)'], ['FHS', 'Founders High (demo)'], ['IT', 'Technology depot (demo)']].map(([value, label]) => ({ value, label }));
+  for (const [t, want] of [["There's a leak in the library ceiling", ''], ['a leak in the middle of the library', ''], ['the shelf is too high and the technology is out', ''], ['a leak at Lakeview Middle', 'LMS'], ['a leak at the high school', 'FHS'], ['a leak at the middle school', 'LMS,OPM']]) assert.equal(campusesIn(t, at).map(c => c.value).join(), want, t);
+  const proc = { facts: [{ key: 'location_key', kind: 'choice' }, { key: 'room', kind: 'text' }] }, f = t => extract(proc, t, { location_key: at });
+  assert.deepEqual(f("There's a leak in the library ceiling"), { room: 'library' }); assert.deepEqual(f('a leak in the gym at Lakeview'), { location_key: 'LMS', room: 'gym' });
+  assert.equal(f("it's cold in my room by the kitchen").room, undefined); assert.equal(f('a leak in the hallway outside my room').room, 'hallway'); assert.equal(f('the sink in the teachers\u2019 lounge drips').room, "teachers' lounge");
+});

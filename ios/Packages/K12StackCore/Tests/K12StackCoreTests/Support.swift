@@ -174,7 +174,7 @@ enum Fixtures {
     }
 
     /// The same server from 0770 on: it knows the person's own rooms and campus, and asks its own one question.
-    static func roomServer(_ rooms: String, campus: String? = "riverbend-es") -> FakeServer {
+    static func roomServer(_ rooms: String, campus: String? = "riverbend-es", alsoAt second: String? = nil) -> FakeServer {
         server { function, args in
             if function == .my_processes {
                 return json(processes.replacingOccurrences(of: #""ask": "Which room or area?", "kind": "text""#, with: #""ask": "Which room or area?", "kind": "text", "mine": true"#))
@@ -184,8 +184,9 @@ enum Fixtures {
             switch (args["p_op"]?.string, args["p_args"]?["fact"]?.string) {
             case ("choices", "room"): return json(#"{"allowed": true, "answer": \#(rooms)}"#)
             case ("choices", "location_key"):
-                guard let campus else { return nil }
-                return json(campuses.replacingOccurrences(of: "\"value\": \"\(campus)\"", with: "\"mine\": true, \"value\": \"\(campus)\""))
+                return json([campus, second].compactMap { $0 }.reduce(campuses) { text, key in
+                    text.replacingOccurrences(of: "\"value\": \"\(key)\"", with: "\"mine\": true, \"value\": \"\(key)\"")
+                })
             case ("preview", _):
                 guard let room = facts?["room"]?.string, let place = facts?["location_key"]?.string, facts?["title"] != nil else { return nil }
                 let own = args["p_args"]?["mine"]?.bool == true

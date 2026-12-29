@@ -17,6 +17,8 @@ public struct Pending: Sendable, Equatable {
     public var ownRooms: [Choice] = []
     /// The room is the person's own, so it is said as "your room 204". It changes the words and nothing else.
     public var inOwnRoom = false
+    /// The campus was filled in from what is on file, not named. One they name later replaces it.
+    public var campusOnFile = false
     /// Opened from a button that says "my room", before the problem is known.
     public var expectsOwnRoom = false
 
@@ -191,8 +193,8 @@ public struct Assistant: Sendable {
     // MARK: The person's own room (0770)
 
     /// Fills in the person's own room and campus where the sentence points at them. The room they typed on this phone
-    /// comes first (Understand.extract); otherwise the stack is asked for the one the district has, only then. Their campus
-    /// also goes with a room they named without one. The question before sending always says which room.
+    /// comes first (Understand.extract); otherwise the stack is asked for the one the district has, only then. Where they
+    /// name no campus ("a leak in the library ceiling"), theirs is used, and the question before sending names it.
     private func placeOwnRoom(_ pending: inout Pending, _ said: String) async {
         guard pending.offer.kind == .process, pending.offer.fact("room") != nil else { return }
         // Opened from "Fix something in my room": theirs, once the problem is said and names no other place.
@@ -210,10 +212,19 @@ public struct Assistant: Sendable {
         }
         if mine, room == nil, pending.ownRooms.isEmpty { pending.ownRooms = await ownRooms(pending.offer) }
         Self.settleRoom(&pending)
-        if pending.facts["location_key"] == nil, mine || pending.facts["room"] != nil,
-           let campus = pending.choices["location_key"]?.first(where: \.mine) {
+        if pending.facts["location_key"] == nil, !said.isEmpty, Understand.campusesNamed(in: said, among: campuses).isEmpty,
+           let campus = ownCampus(campuses) {
             pending.facts["location_key"] = campus.value
+            pending.campusOnFile = true
         }
+    }
+
+    /// The one campus that is theirs: the campus they typed with "My room", or the one they are assigned to. Someone
+    /// assigned to several is asked.
+    private func ownCampus(_ campuses: [Choice]) -> Choice? {
+        let assigned = campuses.filter(\.mine)
+        guard assigned.count <= 1 else { return nil }
+        return campuses.first { $0.valueText == myRoom?.locationKey } ?? assigned.first
     }
 
     /// The rooms the district has for this person. None when the stack doesn't say, and then they are asked.
@@ -236,6 +247,7 @@ public struct Assistant: Sendable {
         }
         if campus == nil, let place = fitting.first?.locationKey, fitting.allSatisfy({ $0.locationKey == place }) {
             pending.facts["location_key"] = .string(place)
+            pending.campusOnFile = true
         }
     }
 
@@ -350,8 +362,18 @@ public struct Assistant: Sendable {
         }
         var pending = pending
         var answer = value
+        // A campus they name always wins over the one on file. One that could be several is asked.
+        let named = fact.key == "location_key" ? [] : Understand.campusesNamed(in: said, among: pending.choices["location_key"] ?? [])
+        if pending.offer.fact("room") != nil, named.count == 1 || (named.count > 1 && pending.campusOnFile) {
+            pending.facts["location_key"] = named.count == 1 ? named[0].value : nil
+        }
+        if fact.key == "location_key" || !named.isEmpty { pending.campusOnFile = false }
         if fact.key == "room" {
-            let own = Understand.pick(list, said)
+            var own = Understand.pick(list, said)
+            if !named.isEmpty {
+                if own?.locationKey != pending.facts["location_key"]?.string { own = nil }
+                if let room = Understand.roomNamed(in: said) { answer = .string(room) }
+            }
             pending.inOwnRoom = own != nil
             if let own {
                 answer = own.value
@@ -393,6 +415,7 @@ public struct Assistant: Sendable {
         pending.facts[key] = nil
         pending.ready = false
         if key == "room" || key == "location_key" { pending.inOwnRoom = false }
+        if key == "location_key" { pending.campusOnFile = false }
         return question(fact, pending, opening: "")
     }
 

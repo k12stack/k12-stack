@@ -9,7 +9,7 @@ create function pg_temp.as_(p uuid) returns void language sql as $$ select set_c
 create function t_rooms(p text default 'facilities.request') returns text language sql as $$
   select coalesce(string_agg((x ->> 'value') || '@' || coalesce(x ->> 'location_key', '?'), ', ' order by o), '') from jsonb_array_elements(process_step(p, 'choices', '{"fact":"room"}') -> 'answer') with ordinality y(x, o) $$;
 create function t_campus() returns text language sql as $$
-  select string_agg(x ->> 'value', ',') from jsonb_array_elements(process_step('facilities.request', 'choices', '{"fact":"location_key"}') -> 'answer') x where (x ->> 'mine')::boolean $$;
+  select string_agg(x ->> 'value', ',' order by x ->> 'value') from jsonb_array_elements(process_step('facilities.request', 'choices', '{"fact":"location_key"}') -> 'answer') x where (x ->> 'mine')::boolean $$;
 create function t_ask(p jsonb, p_key text default 'facilities.request') returns text language sql as $$ select process_step(p_key, 'preview', p) -> 'answer' ->> 'ask' $$;
 create function pg_temp.teach(p_id int, p_campus uuid, p_teacher uuid, p_room text, p_out boolean default true, p_term uuid default null) returns void language sql as $$
   insert into schedule_sections (id, year, campus, course, section, period, teacher, room, status, published_at, term)
@@ -49,7 +49,7 @@ update school_years set status = 'Current' where id = :'YEAR';
 insert into role_assignments (person_id, department_id, role, supervisor) values (:'TCH', 'campus_oak', 'Teacher', :'PRN2');
 delete from schedule_sections;
 insert into staff_contacts (person, room) values (:'TCH', '204');
-select t_ok(t_rooms() = '' and t_campus() is null, 'A room that could be at either of two campuses isn''t guessed');
+select t_ok(t_rooms() = '' and t_campus() = 'OAK,RBE', 'A room that could be at either of two campuses isn''t guessed');
 select pg_temp.teach(6, :'OAK', :'TCH', 'Room 204');
 select t_ok(t_rooms() = 'Room 204@OAK', 'and is known once the schedule says which');
 select pg_temp.teach(7, :'RBE', :'TCH', 'Room 204');
@@ -63,6 +63,8 @@ select t_ok(t_ask('{"facts":{"title":"Lights","location_key":"RBE","room":"Gym"}
 select t_ok(t_ask('{"mine":true,"facts":{"title":"Projector is out","location_key":"RBE","room":"Room 204"}}', 'technology.request') = 'Would you like me to put in a technology work order for your room 204?', 'Technology asks the same way');
 select t_ok(t_ask('{"mine":true,"facts":{"title":"Cold","location_key":"RBE"}}') is null, 'There is no question while something is still missing');
 select t_ok((select count(*) from work_orders) = 0 and (select count(*) from it_tickets) = 0, 'and asking sends nothing');
+
+select t_ok(t_ask('{"facts":{"title":"There''s a leak in the library ceiling","location_key":"RBE","room":"library"}}') = 'Would you like me to put in a work order for the library at Riverbend Elementary?', 'A place with no campus named says which campus it took');
 
 -- ===== Already open =====
 select process_step('facilities.request', 'submit', '{"said":"cold","facts":{"title":"Room is too cold","location_key":"RBE","room":"Rm 204","category":"HVAC"}}') ->> 'id' as wo \gset

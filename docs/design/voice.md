@@ -83,7 +83,8 @@ A spoken answer can be overheard.
 - **"My room" is the room they are assigned, never where they are.** The stack that takes the request answers it from the
   staff directory (0359) and the published class schedule (0155, 0406), and only for the person asking. It is looked up when
   the sentence points at their room, and is not kept on the phone. Several rooms are offered to pick from, none is picked for
-  them, and a room or campus they name wins.
+  them, and a room or campus they name wins. A place named without a campus ("a leak in the library ceiling") goes to the
+  campus on file for them, which the question names. With none on file, or several, Siri asks.
 - A check the stack stops (tone "bad") cannot be sent by voice or by press.
 - If the app cannot tell whether a send arrived, it says so and does not try again by itself.
 - Inside the app, a request goes on a press of Send it, or on a yes typed or dictated into the ask bar while the
