@@ -76,10 +76,10 @@ export const stepsHtml = c => { const k = c.checklist, offer = list(c.procedures
   ${offer.length ? `<form id="putsteps" class="row"><label>${k ? 'Use another procedure' : 'Put a procedure\'s steps on it'}<select name="p">${opts(offer, '', p => p.title, p => p.id)}</select></label><button class="ghost">${k ? 'Change' : 'Add steps'}</button></form>` : ''}`; };
 async function wireSteps(id, d) {
   const box = d.querySelector('#wosteps'); if (!box) return;
-  const send = async (fn, args) => { try { await rpc(fn, { p_id: id, ...args }); box.innerHTML = stepsHtml(await rpc('work_order_card', { p_id: id })); wireSteps(id, d); } catch (e) { toast(e.message, 'bad'); } };
-  box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('change', () => send('set_work_order_step', { p_step: +b.dataset.step, p_state: b.checked ? 'Done' : 'Not done' })));
-  box.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => send('set_work_order_step', { p_step: +b.dataset.skip, p_state: b.dataset.is === 'Does not apply' ? 'Not done' : 'Does not apply' })));
-  box.querySelector('#putsteps')?.addEventListener('submit', e => { e.preventDefault(); send('put_work_order_steps', { p_procedure: formData(e.target).p }); });
+  const send = async (fn, args) => { try { await rpc(fn, args); box.innerHTML = stepsHtml(await rpc('work_order_card', { p_id: id })); wireSteps(id, d); } catch (e) { toast(e.message, 'bad'); } };
+  box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('change', () => send('set_work_order_step', { p_id: id, p_step: +b.dataset.step, p_state: b.checked ? 'Done' : 'Not done' })));
+  box.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => send('set_work_order_step', { p_id: id, p_step: +b.dataset.skip, p_state: b.dataset.is === 'Does not apply' ? 'Not done' : 'Does not apply' })));
+  box.querySelector('#putsteps')?.addEventListener('submit', e => { e.preventDefault(); send('put_work_order_steps', { p_id: id, p_procedure: formData(e.target).p }); });
 }
 
 export const notesHtml = j => list(j.building_notes).map(n => `<div class="notice"><b>${esc(n.kind)}.</b> ${esc(n.words)}</div>`).join('');
