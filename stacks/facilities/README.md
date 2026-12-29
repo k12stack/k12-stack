@@ -24,6 +24,9 @@ Kinds: Corrective, Preventive, Inspection follow-up. Status: Open → Dispatched
 ## Calendar (0823)
 `facilities_calendar_screen` answers a week or a month: jobs with a time, open jobs on the day they are due, upkeep that is coming and inspections. The website draws a grid by technician (`app/wo-calendar.js`), the phone a list for each day. A technician opens on their own week. What is past due with no time set waits below.
 
+## Give out work (0828)
+`facilities_give_out_screen`, for Maintenance managers, on the website and the phone. Several open jobs go to one person, or change how urgent they are, in one step (`update_many_work_orders` calls `update_work_order` for each). A job has one lead (`assigned_to`) and any number of others (`work_order_crew`); `_wo_on_it(w, person)` is the one check for "is it theirs". Two requests for one problem are joined (`join_work_orders`): the other closes as `joined_into` the one that stays, its sender is told then and again when it is done, and it is not counted as a finished job. One with hours, parts, a vendor or an inspection behind it has to be the one that stays.
+
 ## Asbestos and pests (0361)
 `building_registers` answers the screen: places, plans, checks, people, treatments and notices. A due date is counted only from a rule in
 `building_rules` that was read on its official page. The rest say UNVERIFIED — LEGAL REVIEW REQUIRED. No screen says a building complies.

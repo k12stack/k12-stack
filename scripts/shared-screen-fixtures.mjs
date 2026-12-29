@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const db = process.argv[2]; if (!db) { console.error('database name'); process.exit(1); }
 export const WHO = {
-  'work_orders/Procedures': 'wo_director', 'work_orders/Calendar': 'wo_director', 'work_orders/Checklists': 'wo_director', 'work_orders/Assets and PM': 'wo_director', 'technology/Procedures': 'it_director', 'technology/Loaners': 'it_tech', 'technology/Ticket rules': 'it_director',
+  'work_orders/Procedures': 'wo_director', 'work_orders/Calendar': 'wo_director', 'work_orders/Give out work': 'wo_director', 'work_orders/Checklists': 'wo_director', 'work_orders/Assets and PM': 'wo_director', 'technology/Procedures': 'it_director', 'technology/Loaners': 'it_tech', 'technology/Ticket rules': 'it_director',
   'business_office/Forecast': 'bo_ap_manager', 'business_office/Cash flow': 'bo_ap_manager', 'business_office/Similar districts': 'bo_ap_manager', 'business_office/Sealed bids': 'pur_manager',
   'student_records/Enrollment outlook': 'student_records_director', 'student_records/Attendance areas': 'student_records_director', 'projects/Daily reports': 'pm_director', 'projects/Site items': 'pm_director', 'projects/Site meetings': 'pm_director',
   'projects/Materials': 'pm_director', 'projects/Drawings': 'pm_director', 'projects/Contractors': 'pm_director', 'projects/Schedule': 'pm_director', 'projects/Closeout': 'pm_director', 'projects/Project cash': 'pm_director', 'projects/Capital plan': 'pm_director', 'projects/Facility plan': 'pm_director',

@@ -85,6 +85,8 @@ const MAY_CALL = [
   'hand_out_loaner', 'take_back_loaner', 'open_repair_ticket',
   // Rules for who a new tech ticket goes to (0827)
   'save_ticket_rule', 'remove_ticket_rule',
+  // Several people on a job, joining two requests, and many jobs at once (0828)
+  'set_work_order_crew', 'join_work_orders', 'update_many_work_orders',
   // "Your technician is on site" (0236): the technician's own switch; arriving sends only the work order's number
   'arrival_notices', 'set_arrival_notices', 'work_order_arrived',
   // Construction pay applications (0010, 0249): certifying, approving or returning one on the decision card, and

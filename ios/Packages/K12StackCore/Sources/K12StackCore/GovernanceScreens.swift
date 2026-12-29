@@ -153,6 +153,8 @@ public enum GovernanceScreens {
         .hand_out_loaner, .take_back_loaner, .open_repair_ticket,
         // Who a new ticket goes to (0827)
         .save_ticket_rule, .remove_ticket_rule,
+        // Give out work (0828)
+        .set_work_order_crew, .join_work_orders, .update_many_work_orders,
     ]
 
     /// The screens of 0362 to 0364 and 0375 a to-do can open by its website link, with the record it names.
@@ -199,7 +201,7 @@ public enum GovernanceScreens {
         "hr": ["Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms",
                "Required training"],
         "campus": ["My job", "My benefits", "Shop", "Staffing"],
-        "work_orders": ["Calendar", "Assets and PM", "Procedures", "Checklists"],
+        "work_orders": ["Give out work", "Calendar", "Assets and PM", "Procedures", "Checklists"],
         "technology": ["Loaners", "Ticket rules", "Procedures"],
     ]
 

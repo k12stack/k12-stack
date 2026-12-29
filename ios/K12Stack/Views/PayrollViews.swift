@@ -72,6 +72,7 @@ struct AreaScreenView: View {
         case ("safety", "Incidents"): SafetyIncidentsView()
         case ("safety", "Evidence"): SafetyEvidenceView()
         case ("safety", "What the rules ask"): SafetyRulesView()
+        case ("work_orders", "Give out work"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("work_orders", "Calendar"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("work_orders", "Procedures"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("work_orders", "Checklists"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

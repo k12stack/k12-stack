@@ -39,7 +39,8 @@ grant execute on function te6_as(text), te6_screens(), te6_one(text), te6_person
 
 create temp table te6_all (screen text, sort int);
 insert into te6_all values ('Overview', 10), ('Equipment', 40), ('Check-out', 45), ('Supplies', 50), ('Replacement plan', 60), ('Purchasing', 70), ('Network', 80),
-  ('Cybersecurity', 90), ('Team', 100), ('Automations', 110), ('Links', 115);
+  ('Cybersecurity', 90), ('Team', 100), ('Automations', 110), ('Links', 115),
+  ('Loaners', 46), ('Procedures', 105), ('Ticket rules', 106);   -- 0820, 0825, 0827
 grant select on te6_all to authenticated;
 create temp table te6_v (k text primary key, v text);
 grant select, insert, update on te6_v to authenticated;
@@ -48,10 +49,10 @@ grant select, insert, update on te6_v to authenticated;
 
 -- ===================================================================== Registration
 select t_ok((select count(*) from app_screens a join te6_all x on x.screen = a.screen and x.sort = a.sort
-              where a.stack = 'technology' and a.area = 'Technology' and a.may = '_app_menu_may(text,text)'::regprocedure) = 11,
-            'Eleven Technology screens are registered, each shown as the website''s menu shows it');
+              where a.stack = 'technology' and a.area = 'Technology' and a.may = '_app_menu_may(text,text)'::regprocedure) = 14,
+            'Fourteen Technology screens are registered, each shown as the website''s menu shows it');
 select t_ok((select array_agg(screen order by sort) from app_screens where stack = 'technology')
-              = array['Overview', 'Equipment', 'Check-out', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Automations',
+              = array['Overview', 'Equipment', 'Check-out', 'Loaners', 'Supplies', 'Replacement plan', 'Purchasing', 'Network', 'Cybersecurity', 'Team', 'Procedures', 'Ticket rules', 'Automations',
                       'Links', 'Settings', 'Import'],
             'in the website''s menu order, in the same area as Settings (Signatures is in the work list, 0299)');
 select t_ok((select bool_and(exists (select 1 from app_menu_screens m where m.stack = 'technology' and m.screen = x.screen)) from te6_all x),
@@ -87,7 +88,7 @@ set role authenticated;
 
 -- ===================================================================== Who sees which screens
 select te6_as('it_director');
-select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'The Director of Technology gets all eleven screens');
+select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'The Director of Technology gets all fourteen screens');
 select te6_as('it_chief');
 select t_ok(te6_screens() = (select array_agg(screen order by screen collate "C") from te6_all), 'and so does the Chief Technology Officer');
 select te6_as('supt_technology');

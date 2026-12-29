@@ -81,6 +81,9 @@ public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {
     public var mine: Bool
     public var mayUpdate: Bool
     public var mayAssign: Bool
+    /// The others on the job, not the person who leads it (0828), and whether this person leads it.
+    public var crew: [String] = []
+    public var leads = true
 
     public init(id: String, title: String, detail: String = "", room: String = "", priority: String = "Medium",
                 status: String = "Open", kind: String = "Corrective", category: String = "", note: String = "",
@@ -132,7 +135,12 @@ public struct WorkOrder: Sendable, Equatable, Identifiable, Hashable {
         mine = json["mine"]?.bool ?? false
         mayUpdate = json["may_update"]?.bool ?? false
         mayAssign = json["may_assign"]?.bool ?? false
+        crew = (json["crew"]?.array ?? []).compactMap(\.string)
+        leads = json["lead"]?.bool ?? mine
     }
+
+    /// Who else is on it, in a line; nil when nobody is.
+    public var crewWords: String? { crew.isEmpty ? nil : crew.joined(separator: ", ") }
 
     public var isDone: Bool { status == "Completed" }
 

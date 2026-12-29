@@ -75,8 +75,11 @@ struct WorkOrderView: View {
                     if !order.category.isEmpty {
                         LabeledContent("Category", value: order.category)
                     }
-                    if let who = order.assignee, !who.isEmpty, !order.mine {
+                    if let who = order.assignee, !who.isEmpty, !(order.mine && order.leads) {
                         LabeledContent("Assigned to", value: who)
+                    }
+                    if let others = order.crewWords {
+                        LabeledContent("Also on it", value: others)
                     }
                     ReadOutRow(label: "Summarize and read it to me") {
                         await AppleIntelligence.summary(of: order, partsUsed: card.parts.count, language: model.language)
@@ -417,6 +420,11 @@ struct WorkOrderView: View {
                 }
             } label: {
                 Label("Priority: \(order.priority)", systemImage: "flag.fill")
+            }
+            NavigationLink {
+                GovernanceScreenView(stack: "work_orders", screen: "Give out work", title: order.id, ref: order.id)
+            } label: {
+                Label("Add people, or join a request", systemImage: "person.2")
             }
         } header: {
             Text("Assign")

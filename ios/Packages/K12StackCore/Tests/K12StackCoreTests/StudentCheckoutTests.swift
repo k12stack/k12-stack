@@ -42,7 +42,7 @@ final class StudentCheckoutTests: XCTestCase {
         let o = StudentCheckout.Overview(json: json(#"{"allowed": true, "losses": [{"id": "l1", "kind": "Damaged", "name": "Chromebook", "code": "CB-1", "student_name": "Abel Meyer", "ticket": null, "may_repair": true}, {"id": "l2", "kind": "Damaged", "name": "Chromebook", "code": "CB-2", "student_name": "Abel Meyer", "ticket": "IT-7", "may_repair": false}]}"#))
         XCTAssertEqual(o.losses.map(\.mayRepair), [true, false])
         XCTAssertEqual(o.losses.last?.ticket, "IT-7")
-        XCTAssertFalse(StudentCheckout.repairForm(o.losses[0]).intro?.contains("Abel") ?? false)
+        XCTAssertFalse(StudentCheckout.repairForm(o.losses[0]).intro.contains("Abel"))
     }
 
     func testAPersonWithNoCampusIsToldWhy() {

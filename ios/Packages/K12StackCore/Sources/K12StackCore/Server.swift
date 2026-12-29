@@ -100,6 +100,10 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // Rules for who a new tech ticket goes to (0827)
     case save_ticket_rule
     case remove_ticket_rule
+    // Several people on a job, joining two requests, and many jobs at once (0828)
+    case set_work_order_crew
+    case join_work_orders
+    case update_many_work_orders
     // "Your technician is on site" (Facilities 0236): the technician's own switch, and arriving at a campus.
     case arrival_notices
     case set_arrival_notices

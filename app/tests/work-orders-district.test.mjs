@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { WORK_ORDERS as W } from './work-orders-fixtures.js';
-import { hoursText, minutesFrom, costText, jobHtml, photosHtml, stepsHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
+import { hoursText, minutesFrom, costText, jobHtml, photosHtml, joinedHtml, stepsHtml, updatesHtml, costHtml, requestsHtml } from '../wo-job.js';
 import { listHtml } from '../wo-list.js';
 import { stockHtml, linesFrom } from '../wo-stock.js';
 import { calendarHtml, span } from '../wo-calendar.js';
@@ -77,6 +77,13 @@ test('photos on a work order show on the website, and adding one follows the ser
   assert.match(photosHtml(p, {}, 'ticket'), /Open the ticket again/);
   assert.doesNotMatch(photosHtml({ ...p, may_add: false }, {}), /addphoto/);
   assert.equal(photosHtml({ allowed: false }), '');
+});
+
+test('a job says which requests were joined to it, and only a manager is offered to join one (0828)', () => {
+  const html = joinedHtml({ id: 'WO-1', joined: [{ id: 'WO-2', title: '<b>Leak</b>', by: 'Pat Lee' }], may_give_out: true });
+  assert.match(html, /Joined to it: WO-2, &lt;b&gt;Leak&lt;\/b&gt; \(Pat Lee\)/); assert.match(html, /give-out-work\?ref=WO-1/);
+  assert.match(joinedHtml({ id: 'WO-2', joined_into: 'WO-1' }), /joined with WO-1/);
+  assert.equal(joinedHtml({ id: 'WO-3', joined: [] }), '');
 });
 
 test('a job shows its steps, who answered each, and what can still be put on it', () => {

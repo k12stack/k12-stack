@@ -84,12 +84,15 @@ async function wireSteps(id, d) {
 
 export const notesHtml = j => list(j.building_notes).map(n => `<div class="notice"><b>${esc(n.kind)}.</b> ${esc(n.words)}</div>`).join('');
 
+/** Two requests for one problem (0828), and where a manager adds people or joins one. */
+export const joinedHtml = j => `${j.joined_into ? `<div class="notice">This request was joined with ${esc(j.joined_into)}, the same problem.</div>` : ''}${list(j.joined).length ? `<p class="small">Joined to it: ${j.joined.map(x => `${esc(x.id)}, ${esc(x.title)}${x.by ? ` (${esc(x.by)})` : ''}`).join('; ')}.</p>` : ''}${j.may_give_out ? `<p class="small"><a href="#/work_orders/give-out-work?ref=${encodeURIComponent(j.id)}">Add people, or join it with another request</a></p>` : ''}`;
+
 /** The whole dialog for Maintenance: c is work_order_card (the request), j is work_order_job (what is on it). */
 export const jobHtml = (c, j) => `<div class="facts"><div><span>Status</span>${status(c.status)}${j.waiting_on ? `<small>Waiting on ${esc(j.waiting_on.toLowerCase())}</small>` : ''}</div><div><span>Priority</span>${prioPill(c.priority)}</div>
     <div><span>Deadline</span>${c.sla ? status(c.sla) : ''} <small>${c.due_at ? when(c.due_at) : ''}</small></div><div><span>Where</span>${esc(j.place)}${c.room ? ' · ' + esc(c.room) : ''}</div>
-    <div><span>Asset</span>${c.asset ? `<a href="#/work_orders/assets-and-pm?ref=${encodeURIComponent(c.asset.key)}">${esc(c.asset.name)}</a>` : '—'}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}</div>
+    <div><span>Asset</span>${c.asset ? `<a href="#/work_orders/assets-and-pm?ref=${encodeURIComponent(c.asset.key)}">${esc(c.asset.name)}</a>` : '—'}</div><div><span>Kind</span>${esc([c.kind, c.category].filter(Boolean).join(' · '))}</div><div><span>Assigned</span>${esc(c.assignee || 'Not dispatched')}${list(j.crew).length ? `<small>With ${esc(j.crew.join(', '))}</small>` : ''}</div>
     <div><span>Asked for by</span>${esc(j.requester || c.requested_by || '—')} · ${ago(c.created_at)}</div>${j.reopened ? `<div><span>Reopened</span>${num(j.reopened)}</div>` : ''}</div>
-  ${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wosteps">${stepsHtml(c)}</div><div id="wophotos"></div>
+  ${joinedHtml(j)}${notesHtml(j)}${c.detail ? `<p>${esc(c.detail)}</p>` : ''}${c.note ? `<p class="muted">Latest note: ${esc(c.note)}</p>` : ''}<div id="wosteps">${stepsHtml(c)}</div><div id="wophotos"></div>
   ${c.may_update ? `<h3>Update</h3><form class="grid2" id="upd"><label>Status<select name="s">${opts(STATUSES, c.status)}</select></label>${c.may_assign ? `<label>Priority<select name="p">${opts(PRIORITIES, c.priority)}</select></label>
     <label>Assign to<select name="a"><option value="">(no change)</option>${opts(list(j.team), '', t => `${t.name}${t.title ? `, ${t.title}` : ''}`, t => t.id)}</select></label>` : ''}
     <label>Estimated cost<input name="e" type="number" step="1" min="0"></label><label class="full">Note<input name="n" placeholder="What was done or found"></label>

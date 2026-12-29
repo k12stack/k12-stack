@@ -5,7 +5,7 @@
 // not in OFFERED has no Download button, and the server refuses it (_list_download_offered, 0368).
 export const PRIVATE = {
   core: ['Overview', 'People', 'Settings', 'Sign-in', 'Security', 'Backups', 'Reporting', 'Access', 'Integrations', 'Connections', 'Outside tools', 'Portals', 'Signatures', 'Import', 'Audit'],
-  work_orders: ['Calendar', 'Procedures', 'Checklists', 'Asbestos and pests', 'Settings', 'Import'],
+  work_orders: ['Give out work', 'Calendar', 'Procedures', 'Checklists', 'Asbestos and pests', 'Settings', 'Import'],
   facility_rentals: ['Requests', 'Calendar', 'Payments', 'Game tickets', 'Settings', 'Import', 'Book a venue', 'My bookings'],
   projects: ['Daily reports', 'Site items', 'Drawings', 'Site meetings', 'Materials', 'Contractors', 'Schedule', 'Closeout', 'Project cash', 'Capital plan', 'Facility plan', 'Settings', 'Import'],
   energy: ['Equipment', 'Settings', 'Import'],

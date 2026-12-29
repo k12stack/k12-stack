@@ -143,6 +143,8 @@ const pages = {
   // Where the asbestos is, pest treatments, who is trained, and the notices (0361)
   async 'Asbestos and pests'() { await registersScreen(); },
 
+  // Several jobs at once, people on a job, and two requests for one problem (0828)
+  'Give out work': sharedPage('work_orders', 'Give out work'),
   // Who does what when (0823)
   Calendar: sharedPage('work_orders', 'Calendar', { before: calendarHtml }),
 

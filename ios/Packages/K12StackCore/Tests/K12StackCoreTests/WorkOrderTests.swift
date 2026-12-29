@@ -200,6 +200,17 @@ final class WorkOrderTests: XCTestCase {
         XCTAssertNil(WorkOrderCard(json: json(#"{"allowed": true, "id": "WO-2", "checklist": null}"#)).checklist)
     }
 
+    /// Others can be on a job beside the person who leads it (0828).
+    func testAJobSaysWhoElseIsOnIt() throws {
+        let helping = try XCTUnwrap(WorkOrder(json: json(#"{"id": "WO-1", "title": "x", "status": "In progress", "assignee": "Pat Lee", "mine": true, "lead": false, "crew": ["Sam Roy", "Tom Vu"], "may_update": true}"#)))
+        XCTAssertTrue(helping.mine && helping.mayUpdate)
+        XCTAssertFalse(helping.leads)
+        XCTAssertEqual(helping.crewWords, "Sam Roy, Tom Vu")
+        let alone = try XCTUnwrap(WorkOrder(json: json(#"{"id": "WO-2", "title": "x", "mine": true}"#)))
+        XCTAssertTrue(alone.leads)
+        XCTAssertNil(alone.crewWords)
+    }
+
     func testAStepMarkedWithNoSignalWaitsAndShows() throws {
         let args = WorkOrderArgs.step("WO-1", 2, state: "Does not apply", at: Date(timeIntervalSince1970: 0))
         XCTAssertEqual(args["p_at"]?.string, "1970-01-01T00:00:00Z")
