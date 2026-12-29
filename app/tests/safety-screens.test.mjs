@@ -259,6 +259,8 @@ test('the reunification roster stays closed until Student Records turns the shar
   assert.equal(r.roster, null);
   assert.match(X.rosterHtml(r), /not turned on|closed/);
   assert.match(X.rosterHtml({ ...r, roster: [{ student: 's1', name: 'Sample Student', grade: 3, pickup_adults: ['Sample Parent'] }], can_release: true }), /data-release="s1"/);
+  const held = X.rosterHtml({ ...r, roster: [{ student: 's1', name: 'Sample Student', grade: 3, pickup_adults: [], pickup_ask_first: ['Sample Aunt'], pickup_not_allowed: ['Sample Parent'] }], can_release: true });
+  assert.match(held, /No one listed/); assert.match(held, /Ask the office first[^]*Sample Aunt/); assert.match(held, /Not allowed: court order[^]*Sample Parent/);
   assert.match(X.rosterHtml(null), /belongs to the Safety and Security office/);
 });
 

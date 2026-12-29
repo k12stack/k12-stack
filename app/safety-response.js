@@ -136,13 +136,18 @@ export function reunificationsHtml(x) {
       { empty: 'No reunification to show.', search: false });
 }
 
+// Who may take this student, who the office must be asked about, and who a court order bars (0780).
+const pickupHtml = s => [esc((s.pickup_adults || []).join(', ') || 'No one listed'),
+  s.pickup_ask_first?.length ? `${pill('Ask the office first', 'warn')} ${esc(s.pickup_ask_first.join(', '))}` : '',
+  s.pickup_not_allowed?.length ? `${pill('Not allowed: court order', 'bad')} ${esc(s.pickup_not_allowed.join(', '))}` : ''].filter(Boolean).join('<br>');
+
 export function rosterHtml(r) {
   if (!r) return notYours(belongsTo('Safety and Security'));
   const top = `<p class="small">${esc(r.campus_name || '')} · ${esc(r.site || '')} · ${count(r.released, 'student', 'students')} released${r.ended_at ? ' · ended' : ''}</p>`;
   if (r.roster == null) return top + `<p class="muted">${esc(r.says || r.share_says || 'The roster is closed.')}</p>`;
   return top + table(r.roster, [
     { h: 'Student', html: s => `<b>${esc(s.name || '')}</b><br><span class="muted small">Grade ${esc(s.grade ?? '')}</span>` },
-    { h: 'May go with', v: s => (s.pickup_adults || []).join(', ') || 'No one listed' },
+    { h: 'May go with', v: s => (s.pickup_adults || []).join(', ') || 'No one listed', html: pickupHtml },
     { h: 'Released', html: s => s.released_at ? `${esc(s.released_to)}, ${esc(when(s.released_at))}<br><span class="muted small">by ${esc(s.released_by || '')}</span>` : '' },
     { h: '', html: s => r.can_release && !s.released_at ? btn('release', s.student, 'Release') : '' }], { empty: 'No student on the roster.', limit: 2000 });
 }

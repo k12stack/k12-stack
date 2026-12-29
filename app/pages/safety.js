@@ -231,10 +231,10 @@ async function rosterDialog(id) {
     const rows = Object.fromEntries((r?.roster || []).map(s => [s.student, s]));
     d.querySelectorAll('[data-release]').forEach(b => b.addEventListener('click', () => { const s = rows[b.dataset.release] || {};
       formDialog(`Release ${s.name || 'the student'}`, [
-        { name: 'adult', label: 'Released to', type: 'select', options: [...(s.pickup_adults || []), 'Someone else'], blank: 'Choose', required: true },
+        { name: 'adult', label: 'Released to', type: 'select', options: [...(s.pickup_adults || []), ...(s.pickup_ask_first || []), 'Someone else'], blank: 'Choose', required: true },
         { name: 'other', label: 'If someone else, their name', full: true },
         { name: 'id_checked', label: 'Photo identification checked', type: 'select', options: YES_NO, blank: 'Choose', required: true },
-        { name: 'reason', label: 'Why someone not on the pickup list', type: 'textarea', full: true, help: 'Needed only for someone not listed.' }], 'Release', async f => {
+        { name: 'reason', label: 'Why this adult', type: 'textarea', full: true, help: `Needed for someone not listed${s.pickup_ask_first?.length ? `, and for ${s.pickup_ask_first.join(' or ')}: say who in the office cleared it` : ''}.` }], 'Release', async f => {
         const to = f.adult === 'Someone else' ? f.other : f.adult;
         try { await rpc('ss_release_student', { p_id: id, p_student: s.student, p_released_to: to, p_id_checked: f.id_checked === 'Yes', p_reason: blank(f.reason) });
           toast('Released', 'ok'); rosterDialog(id); } catch (err) { toast(err.message, 'bad'); }

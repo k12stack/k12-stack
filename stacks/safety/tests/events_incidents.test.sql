@@ -111,6 +111,24 @@ select t_ok((select count(*) from jsonb_array_elements(ss_reunification(:'ru') -
 select t_ok(not t_allowed(ss_release_student(:'ru', :'AVA', 'Maria Sample', false)), 'Identification is checked first');
 select t_ok(not t_allowed(ss_release_student(:'ru', :'BEN', 'Maria Sample', true)), 'A student of another campus is not on the roster');
 select t_ok(not t_allowed(ss_release_student(:'ru', :'CAL', 'A neighbor', true)), 'An adult not on the list needs a reason');
+-- a court order on file (0780)
+reset role;
+insert into court_orders (id, order_no, student, document_sha256, uploaded_by, review_status, effective_date)
+  values ('f9000000-0000-0000-0000-000000000780', 780, :'AVA', repeat('a', 64), :'CLK', 'reviewed', current_date - 5);
+insert into court_order_effects (court_order, guardian, permission, effect)
+  select 'f9000000-0000-0000-0000-000000000780', guardian, 'authorized_pickup', 'deny' from student_guardians sg join guardians g on g.id = sg.guardian where sg.student = :'AVA' and g.full_name = 'Maria Sample';
+set role authenticated;
+select t_ok((select r -> 'pickup_not_allowed' ? 'Maria Sample' and not (r -> 'pickup_adults' ? 'Maria Sample') from jsonb_array_elements(ss_reunification(:'ru') -> 'roster') r where r ->> 'student' = :'AVA')
+            and not t_allowed(ss_release_student(:'ru', :'AVA', ' MARIA SAMPLE', true, 'She says the office told her it was fine')),
+            'An adult a reviewed order bars is named as not allowed, and no reason typed at the table releases the child to them');
+reset role;
+update court_orders set review_status = 'uploaded' where id = 'f9000000-0000-0000-0000-000000000780';
+set role authenticated;
+select t_ok(not t_allowed(ss_release_student(:'ru', :'AVA', 'Maria Sample', true)), 'An order nobody has reviewed: the office is asked first');
+reset role;
+delete from court_order_effects where court_order = 'f9000000-0000-0000-0000-000000000780';
+delete from court_orders where id = 'f9000000-0000-0000-0000-000000000780';
+set role authenticated;
 select t_ok(t_allowed(ss_release_student(:'ru', :'AVA', 'maria sample', true)), 'Ava is released to her mother');
 select t_ok(not t_allowed(ss_release_student(:'ru', :'AVA', 'Maria Sample', true)), 'and not twice');
 select t_ok(t_allowed(ss_release_student(:'ru', :'CAL', 'Pat Neighbor', true, 'Parent called the office and named this neighbor; called back to confirm')),

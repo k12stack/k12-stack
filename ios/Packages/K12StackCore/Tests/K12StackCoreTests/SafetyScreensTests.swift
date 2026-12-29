@@ -324,6 +324,15 @@ final class SafetyScreensTests: XCTestCase {
         let a = args(SafetyScreens.releaseSteps(reunification: "r1", s, ["adult": "Sample Parent", "id_checked": "No"]))
         XCTAssertEqual(a?["p_released_to"], .string("Sample Parent"))
         XCTAssertEqual(a?["p_id_checked"], .bool(false), "the server refuses a release without the identification checked")
+        let held = SafetyScreens.Roster(json: json(#"""
+        {"id": "r1", "site": "Lot", "can_release": true, "roster": [{"student": "s1", "name": "Sample Student", "grade": 3, "pickup_adults": [],
+         "pickup_ask_first": ["Sample Aunt"], "pickup_not_allowed": ["Sample Parent"]}]}
+        """#)).students?.first
+        XCTAssertEqual(held?.notAllowed, ["Sample Parent"])
+        if let held {
+            XCTAssertNil(SafetyScreens.releaseSteps(reunification: "r1", held, ["adult": "Sample Aunt", "id_checked": "Yes"]), "the office clears it first")
+            XCTAssertNotNil(SafetyScreens.releaseSteps(reunification: "r1", held, ["adult": "Sample Aunt", "id_checked": "Yes", "reason": "Cleared by the principal"]))
+        }
         let closed = SafetyScreens.Roster(json: json(#"{"id": "r1", "site": "Lot", "roster": null, "share_says": "The roster share is off."}"#))
         XCTAssertNil(closed.students)
         XCTAssertEqual(closed.says, "The roster share is off.")

@@ -59,6 +59,8 @@ async function reveal(r, can) {
         ${table([{ k: 'Address on file in Student Records', v: x.address || x.address_note || 'None' },
           { k: 'Home point', v: x.home_lat == null ? 'No point yet' : `${x.home_lat}, ${x.home_lng} (${x.home_source})` },
           { k: 'Adults who may pick up', v: (x.pickup_adults || []).join(', ') || 'None listed' },
+          ...(x.pickup_ask_first?.length ? [{ k: 'Ask the campus office first', v: x.pickup_ask_first.join(', ') }] : []),
+          ...(x.pickup_not_allowed?.length ? [{ k: 'Not allowed to pick up: court order', v: x.pickup_not_allowed.join(', ') }] : []),
           ...(x.review_detail ? [{ k: 'Why this rider is listed to look at', v: x.review_detail }] : []),
           ...(x.stops || []).map(s => ({ k: s.direction, v: `${s.run}: ${s.stop}${s.at ? ' at ' + s.at : ''}` }))],
           [{ h: 'What', k: 'k' }, { h: 'On record', k: 'v' }], { search: false })}

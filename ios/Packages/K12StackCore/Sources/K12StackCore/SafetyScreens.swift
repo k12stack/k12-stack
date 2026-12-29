@@ -2067,6 +2067,10 @@ public enum SafetyScreens {
         public var releasedTo: String?
         public var releasedAt: String?
         public var releasedBy: String?
+        /// The office has to be asked first: an order on file isn't settled (0780).
+        public var askFirst: [String] = []
+        /// A court order bars these adults from picking the student up.
+        public var notAllowed: [String] = []
     }
 
     /// One reunification's roster, for the person named for the campus. Every opening is logged by the server.
@@ -2093,7 +2097,9 @@ public enum SafetyScreens {
                     guard let id = s["student"]?.text else { return nil }
                     return RosterStudent(id: id, name: s["name"]?.string ?? "", grade: s["grade"]?.text ?? "",
                                          pickupAdults: SafetyScreens.words(s["pickup_adults"]), releasedTo: s["released_to"]?.string,
-                                         releasedAt: s["released_at"]?.string, releasedBy: s["released_by"]?.string)
+                                         releasedAt: s["released_at"]?.string, releasedBy: s["released_by"]?.string,
+                                         askFirst: SafetyScreens.words(s["pickup_ask_first"]),
+                                         notAllowed: SafetyScreens.words(s["pickup_not_allowed"]))
                 }
             } else {
                 students = nil
@@ -2104,17 +2110,18 @@ public enum SafetyScreens {
     public static let someoneElse = "Someone else"
 
     public static func releaseFields(_ s: RosterStudent) -> [Field] {
-        [Field("adult", "Released to", .choice((s.pickupAdults + [someoneElse]).map { Option($0) }), required: true),
-         Field("other", "If someone else, their name"),
-         Field("id_checked", "Photo identification checked", .yesNo, required: true),
-         Field("reason", "Why someone not on the pickup list", .longText, help: "Needed only for someone not listed.")]
+        let asking: String = s.askFirst.isEmpty ? "" : ", and for \(s.askFirst.joined(separator: " or ")): say who in the office cleared it"
+        return [Field("adult", "Released to", .choice((s.pickupAdults + s.askFirst + [someoneElse]).map { Option($0) }), required: true),
+                Field("other", "If someone else, their name"),
+                Field("id_checked", "Photo identification checked", .yesNo, required: true),
+                Field("reason", "Why this adult", .longText, help: "Needed for someone not listed\(asking).")]
     }
 
     public static func releaseSteps(reunification: String, _ s: RosterStudent, _ v: [String: String]) -> [Step]? {
         guard let adult = answer(v, "adult"), let checked = answer(v, "id_checked") else { return nil }
         let to = adult == someoneElse ? answer(v, "other") : adult
         guard let to else { return nil }
-        if adult == someoneElse && answer(v, "reason") == nil { return nil }
+        if (adult == someoneElse || s.askFirst.contains(adult)) && answer(v, "reason") == nil { return nil }
         return [Step(.ss_release_student, .object(["p_id": .string(reunification), "p_student": .string(s.id), "p_released_to": .string(to),
                                                     "p_id_checked": .bool(checked == "Yes"), "p_reason": string(v, "reason")]))]
     }

@@ -2246,6 +2246,12 @@ private struct SafetyRosterView: View {
                             Text(s.name).fontWeight(.semibold)
                             Text("Grade \(s.grade). May go with: \(s.pickupAdults.isEmpty ? "no one listed" : s.pickupAdults.joined(separator: ", ")).")
                                 .font(.footnote)
+                            if !s.askFirst.isEmpty {
+                                Text("Ask the office first: \(s.askFirst.joined(separator: ", ")).").font(.footnote).foregroundStyle(Color.orange)
+                            }
+                            if !s.notAllowed.isEmpty {
+                                Text("Not allowed, by court order: \(s.notAllowed.joined(separator: ", ")).").font(.footnote).foregroundStyle(Color.red)
+                            }
                             if let at = s.releasedAt {
                                 Text("Released to \(s.releasedTo ?? "") \(SafetyScreens.moment(at))\(s.releasedBy.map { " by \($0)" } ?? "").")
                                     .font(.footnote).foregroundStyle(Color.green)

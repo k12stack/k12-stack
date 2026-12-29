@@ -587,6 +587,9 @@ public struct TRRiderReveal: Sendable, Equatable {
         }
         let adults = trStrings(json["pickup_adults"])
         facts.append(Fact(label: "Adults who may pick up", value: adults.isEmpty ? "None listed" : adults.joined(separator: ", ")))
+        let ask = trStrings(json["pickup_ask_first"]), barred = trStrings(json["pickup_not_allowed"])
+        if !ask.isEmpty { facts.append(Fact(label: "Ask the campus office first", value: ask.joined(separator: ", "))) }
+        if !barred.isEmpty { facts.append(Fact(label: "Not allowed to pick up: court order", value: barred.joined(separator: ", "))) }
         if let detail = json["review_detail"]?.string { facts.append(Fact(label: "Why this rider is listed to look at", value: detail)) }
         for stop in json["stops"]?.array ?? [] {
             let at = stop["at"]?.string.map { " at \($0)" } ?? ""

@@ -125,6 +125,9 @@ final class TransportationScreensTests: XCTestCase {
         XCTAssertTrue(opened.allowed)
         XCTAssertEqual(opened.facts.map(\.label), ["Address on file in Student Records", "Home point", "Adults who may pick up", "To school"])
         XCTAssertEqual(opened.facts.last?.value, "Riverbend north, morning: Oak at 1st at 07:26")
+        let held = TRRiderReveal(json: json(#"{"name": "Abel Meyer", "pickup_adults": [], "pickup_ask_first": ["Pat Meyer"], "pickup_not_allowed": ["Lee Meyer"]}"#))
+        XCTAssertEqual(held.facts.last?.label, "Not allowed to pick up: court order")
+        XCTAssertEqual(held.facts.last?.value, "Lee Meyer")
         let refused = TRRiderReveal(json: json(#"{"allowed": false, "reason": "Say why."}"#))
         XCTAssertFalse(refused.allowed)
         XCTAssertEqual(TRRidersHome.homePointForm("r1", lat: nil, lng: nil).problem(["lat": "31.0", "lng": ""]),
