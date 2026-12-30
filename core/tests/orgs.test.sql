@@ -186,6 +186,10 @@ select t_ok(not exists (
                            -- pest control, each with its official page and the day it was read (0361). Written only by
                            -- migrations. A district's places, checks, people and treatments are behind the wall.
                            'building_rules',
+                           -- Universal data: each law K12 Stack rests on with its official page and the day it was read, the
+                           -- questions every district's own counsel answers, and what each answer opens (0880). Written only
+                           -- by migrations. A district's answers (counsel_answers) are behind the wall.
+                           'law_sources', 'counsel_gates', 'counsel_questions',
                            -- Code: the series each kind of transportation record is classified under (0248).
                            'tr_retention_map',
                            -- Universal data: what Texas law, the commissioner's rules and agency guidance ask of a
