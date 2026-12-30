@@ -293,7 +293,7 @@ select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2c' and ki
 select t_ok(not exists (select 1 from pay_run_lines where run = :'run2c' and code = 'SUPPORT'), 'It is not deducted');
 
 -- ===== PY-10 totals worksheet =====
-select t_ok((payroll_period_totals('2026-09-01', '2026-09-30') ->> 'label') like '%UNVERIFIED — LEGAL REVIEW REQUIRED%', 'The totals are labelled unverified');
+select t_ok((payroll_period_totals('2026-09-01', '2026-09-30') ->> 'label') like '%This is not a filing%', 'The totals say they are not a filing (the files came in 0607, 0608 and 0615)');
 select t_ok((select sum((x ->> 'amount')::numeric) from jsonb_array_elements(payroll_period_totals('2026-09-01', '2026-09-30') -> 'totals') x
              where x ->> 'kind' = 'earning') = 5000 - 100, 'and leave out the voided check');
 reset role;
