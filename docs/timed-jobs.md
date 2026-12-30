@@ -35,6 +35,7 @@ How a job that goes through every district works (0680, 0816): the function on t
 | Public information: a date is close or went by | The coordinator: in the app and by email | `pir_notices_on` | Nothing due |
 | Athletics: a form a team needs | The family, by email. It names no student and no form | `athletics_notices_on` | Nothing due |
 | Timesheet not sent | The employee: in the app and by email | `hr_time_notices_on` | Three notices |
+| New hire papers: ready, due in two days, late; an I-9 that needs a look (0872) | The new hire; Human Resources (Specialist and above); the people named for the I-9, with no name and no reason: in the app and by email | `newhire_notices_on` | One notice to the new teacher, and one each to Human Resources |
 
 ## Jobs that already worked
 
