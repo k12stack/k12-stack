@@ -21,7 +21,11 @@ Business and Finance Stack listens to HR's events and runs checks, taxes and ded
 | `people.employee.terminate` | Manager | Notice, the last day, End access now, and a pause. Never your own. See People leaving |
 | `people.pay_rate.enter` | Specialist | Never your own pay |
 | `people.pay_rate.approve` | Manager | Not whoever entered it, never your own pay |
-| `people.onboarding.start` / `.complete` | Specialist / Clerk | The employee checks off their own items |
+| `people.onboarding.start` / `.complete` | Specialist / Clerk | The employee checks off their own items. A federal paper or a document to sign closes itself |
+| `people.i9.name` | Director | Name the few people who see I-9 forms. Only they open, sign or send one back, and never their own |
+| `people.newhire.report` | Specialist | Write down that a new hire was reported to the State |
+| `people.file.add` | Clerk | Put a document in a personnel file, never your own. Managers only for a kind only managers see |
+| `people.file.take_out` / `people.file.kinds` | Manager | Take one out, with a reason; the kinds, who sees each and how long it is kept |
 | `people.absence.enter` | Clerk | Record an absence for someone; anyone may request their own |
 | `people.absence.approve` | Manager | Or the employee's supervisor (through positions). Never your own |
 | `people.leave.grant` | Specialist | The year's grants and balances carried in; the two family and medical leave notices |
@@ -48,6 +52,8 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 - Calendars, pay dates, positions, the credential catalog: any staff member.
 - Credentials, clearances, employment, assignments, onboarding: HR roles, the CHRO, the Superintendent, the person, and
   their supervisor chain (the holder of the position their position reports to, and up).
+- I-9 forms: only the people named, not the CHRO or the Superintendent unless named. The new hire reads their own part. Every opening is logged (`hr_file_opens`).
+- Personnel files: by kind. The person, their supervisors, Human Resources, or its managers alone. Every opening is logged, the person's own too.
 - Contracts: the same readers as employment. Do Not Hire Registry checks: HR only.
 - Pay rates: HR and the person only.
 - Leave balances and absences, punches and timesheets: HR, the person and their supervisor chain. Kiosk PINs and keys: no one (salted hashes, read only by the server).
@@ -59,10 +65,25 @@ The CHRO (chief over Human Resources) passes every role check. The System Archit
 `credential_types`, `employee_credentials`, `credential_alerts`, `background_checks`, `work_calendars`, `calendar_workdays`,
 `pay_dates`, `positions`, `position_assignments`, `hr_employees`, `pay_rates`, `onboarding_templates`, `onboarding_items`.
 `employment_contracts`, `registry_checks`.
+`hire_notices`, `i9_people`, `i9_forms`, `i9_parts` (sealed, never edited), `hr_file_opens`, `hire_reports`, `personnel_kinds`, `personnel_documents` (the files are in the
+private store `personnel-files`, 10 MB each).
 `leave_types`, `leave_ledger` (every grant, carryover, use, adjustment and reversal), `absences`.
 `time_clocks`, `time_pins`, `time_badges`, `time_punches`, `timesheets`, `time_alerts`, `time_jobs`, `time_job_oks`, `pay_splits`, `work_shifts`, `time_places`,
 `comp_agreements`, `comp_ledger`, `comp_payouts`, `grant_time_records`, `er_cases`, `er_notes`, `er_alerts`.
 Views: `credential_status`, `position_status`, `hr_roster`, `calendar_summary`, `absence_status`, `leave_balances`, `timesheet_status`, `punch_log`, `er_case_status`.
+
+## New hire papers (0870 to 0875)
+Hiring someone starts their list on **My papers** (website and phone): the W-4, section 1 of the I-9, the numbers Payroll needs, where their pay goes, and the
+district's own documents to sign. A step is an `onboarding_items` row with its kind in `paper`, so My HR and Onboarding show the same one, and it closes itself when
+the thing is done. Someone put in with a first day more than 90 days ago gets no list by itself; `start_hire_papers` starts one. **New hires** shows Human Resources
+what is done, late, and by whom. Documents to sign are signature templates picked for everyone, teachers, hourly or salaried staff, substitutes or one job title.
+
+**I-9 forms** is kept apart. K12 Stack never says which papers to bring, never says whether anyone may work, and doesn't use E-Verify. The Social Security number box is left
+for the paper form. **To report to the State** lists who and by when. It makes no file, because the State's layout couldn't be opened, and it never sends anything.
+
+The I-9 and the State's list are off in a real district until counsel agrees: `_real_newhire_open()`, then the district's own switch (`hr_i9_here`, `hr_newhire_report_here`).
+Notices to sign and personnel files work everywhere. The rules, their sources and the questions for counsel: `docs/counsel/new-hires-section.md`. Reminders:
+`_daily_newhire_notices()`, switched by `newhire_notices_on`. The phone opens one applicant from My hiring or Hiring (0875, `hr_app_application`).
 
 ## Pay and the mid-year hire
 Daily rate = full-year amount ÷ contract days on the calendar. Someone who starts after the first day is paid the daily rate

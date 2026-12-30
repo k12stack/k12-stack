@@ -15,7 +15,7 @@
 --   Newly hired: never worked here, or away at least 60 days in a row      _hire_report_start      Tex. Fam. Code 234.101(3), texas.public.law/statutes/tex._fam._code_section_234.101
 --   What it holds: name, address, Social Security number, day hired;       _hire_report_has        1 Tex. Admin. Code 55.303, and the State's Form 1856e (05/23)
 --     the employer's name, address and federal number
---   A penalty of up to $25 for each one knowingly missed                   the section's footer    Tex. Fam. Code 234.105, tcss.legis.texas.gov/resources/FA/htm/FA.234.htm
+--   A penalty of up to $25 for each one knowingly missed                   not on a screen         Tex. Fam. Code 234.105, tcss.legis.texas.gov/resources/FA/htm/FA.234.htm
 -- Space: one small row for each hire. No timed job of its own.
 -- Checks: stacks/people/tests/new_hires_for_the_state.test.sql.
 create or replace function pg_temp.swap(p_fn regprocedure, p_from text, p_to text) returns void language plpgsql as $$

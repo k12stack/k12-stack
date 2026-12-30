@@ -36,6 +36,10 @@ Order Stack answers it (`my_requests`, `work_order_job`); nothing about it is ke
 My team (0323) is shown to anyone who supervises people through HR's positions, or runs someone's second job: weeks to approve, second job
 hours, extra duty, grant time records and who is on the clock. Subs lists each substitute's days to confirm for pay.
 
+## My papers
+What a new hire fills in and signs (0870), then their own personnel file, and a supervisor's view of the kinds of document their team lets them see. Substitutes have it too.
+The rules are in the People stack's README, under New hire papers.
+
 ## Help for every employee
 My tickets, How-to guides and Directory (0358, 0359; `app/staff-help.js`) are for everyone on staff but substitutes. Guides are versions
 (`staff_guides`, `staff_guide_versions`, `staff_guide_marks`): a second person in the department approves one, and an approved version is never
