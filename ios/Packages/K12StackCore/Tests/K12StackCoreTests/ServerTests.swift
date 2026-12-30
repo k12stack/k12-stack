@@ -75,6 +75,10 @@ final class ServerTests: XCTestCase {
 
     func testTheAppCallsOnlyTheseFunctions() {
         XCTAssertEqual(Set(ServerCall.allCases.map(\.rawValue)), [
+            // Upkeep steps, schedules and procedures (0820), checklists (0821) and one asset (0822)
+            "put_work_order_steps", "set_work_order_step", "save_asset_schedule", "end_asset_schedule", "save_work_procedure", "set_work_procedure_use",
+            "save_inspection_checklist", "set_inspection_checklist_use", "save_inspection_point", "set_inspection_point_use",
+            "change_asset", "retire_asset", "return_asset",
             // District tests (0680): written once by the curriculum office, given to every class
             "create_district_test", "save_district_test_days", "change_district_test_places", "give_district_test",
             "take_back_district_test", "release_district_results", "put_away_district_test", "set_district_test_category",

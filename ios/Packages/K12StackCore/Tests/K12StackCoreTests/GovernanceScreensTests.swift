@@ -304,7 +304,8 @@ final class GovernanceScreensTests: XCTestCase {
     func testTheReaderIsTheStacksOwn() {
         XCTAssertEqual(GovernanceScreens.reader("governance"), .governance_app_screen)
         XCTAssertEqual(GovernanceScreens.reader("communications"), .communications_app_screen)
-        XCTAssertNil(GovernanceScreens.reader("technology"))
+        XCTAssertEqual(GovernanceScreens.reader("technology"), .shared_screen)
+        XCTAssertNil(GovernanceScreens.reader("no_such_stack"))
         XCTAssertEqual(GovernanceScreens.args(screen: "Policies", q: "  purchase "), json(#"{"p_screen": "Policies", "p_ref": null, "p_q": "purchase"}"#))
         XCTAssertEqual(GovernanceScreens.governance.count, 21)
         XCTAssertEqual(GovernanceScreens.communications.count, 5)
