@@ -199,7 +199,7 @@ $x$, $x$  if i.paper is not null and i.paper <> 'deposit' then
   if i.owner = 'employee' then
 $x$);
   perform pg_temp.swap('my_hr()', $x$'due', due, 'done', done_at is not null)$x$, $x$'due', due, 'done', done_at is not null, 'paper', paper)$x$);
-  perform pg_temp.swap('hr_app_onboarding()', $x$'closes_itself', o.item_key in ('clearance', 'credential', 'registry'))$x$, $x$'closes_itself', o.item_key in ('clearance', 'credential', 'registry') or o.paper is not null)$x$);
+  perform pg_temp.swap('hr_app_onboarding()', $x$'closes_itself', o.item_key in ('clearance', 'credential', 'registry'))$x$, $x$'closes_itself', o.item_key in ('clearance', 'credential', 'registry') or o.paper is not null, 'paper', o.paper)$x$);
 end $do$;
 
 create function start_hire_papers(p_person uuid, p_starts date default null) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -271,7 +271,7 @@ begin
       if i.done_at is not null then return '{"detail":"Signed. You can change it any time with a new one, on My HR."}'; end if;
       if not coalesce((w ->> 'may_file')::boolean, false) then return jsonb_build_object('detail', coalesce(w ->> 'why_not', 'Ask Payroll for a paper form.')); end if;
       return jsonb_build_object('detail', 'It tells Payroll how much federal income tax to hold back.', 'actions', jsonb_build_array(_gc_a('w4', 'Fill in and sign', 'file_w4', '{"p_person":null,"p_how":"self","p_form":{}}', jsonb_build_array(
-        _gc_f('year', 'Form year', 'choice', true, w -> 'form_years' ->> 0, jsonb_build_object('arg', 'p_form.form_year', 'options', w -> 'form_years')),
+        _gc_f('year', 'Form year', 'choice', true, w -> 'form_years' ->> 0, jsonb_build_object('arg', 'p_form.form_year', 'options', (select jsonb_agg(y) from jsonb_array_elements_text(w -> 'form_years') y))),
         _gc_f('exempt', 'Do you claim to be exempt from withholding?', 'yesno', true, 'No', jsonb_build_object('arg', 'p_form.exempt', 'help', 'Most people answer No. Yes is only for someone who meets both of these: ' || coalesce(w ->> 'exempt_conditions', 'ask Payroll.') || coalesce(' Answering Yes and signing says: ' || (w -> 'exempt_statement' ->> (w -> 'form_years' ->> 0)), ''))),
         _gc_f('status', 'Step 1(c). Filing status', 'choice', true, null, no || '{"arg":"p_form.filing_status","options":[{"value":"single","label":"Single"},{"value":"married_separately","label":"Married filing separately"},{"value":"married_jointly","label":"Married filing jointly"},{"value":"qualifying_surviving_spouse","label":"Qualifying surviving spouse"},{"value":"head_of_household","label":"Head of household"}]}'),
         _gc_f('two', 'Step 2(c). Are there only two jobs in all, and you check that box?', 'yesno', false, 'No', no || '{"arg":"p_form.step2_checkbox"}'),
@@ -279,7 +279,7 @@ begin
         _gc_f('income', 'Step 4(a). Other income, in dollars a year', 'text', false, null, no || '{"arg":"p_form.step4a_other_income"}'), _gc_f('deductions', 'Step 4(b). Deductions, in dollars a year', 'text', false, null, no || '{"arg":"p_form.step4b_deductions"}'),
         _gc_f('extra', 'Step 4(c). Extra to hold back each pay period', 'text', false, null, no || '{"arg":"p_form.step4c_extra"}'),
         _gc_f('p_signed_name', 'Sign with your full name', 'text', true, null, jsonb_build_object('help', w ->> 'statement'))),
-        jsonb_build_object('title', 'Form W-4', 'submit', 'Sign it', 'done', '{note}', 'style', 'primary', 'link', 'https://www.irs.gov/forms-pubs/about-form-w-4', 'intro', 'These are the answers on the federal form, without your Social Security number, which goes in its own locked place. If you are not sure, read the form''s own directions first. Nobody here may tell you what to claim.'))));
+        jsonb_build_object('title', 'Form W-4', 'submit', 'Sign it', 'done', '{note}', 'style', 'primary', 'link', 'https://www.irs.gov/forms-pubs/about-form-w-4', 'link_label', 'Read the federal form and its worksheets', 'intro', 'These are the answers on the federal form, without your Social Security number, which goes in its own locked place. If you are not sure, read the form''s own directions first. Nobody here may tell you what to claim.'))));
     end;
   elsif i.paper = 'numbers' then
     return case when i.done_at is null then jsonb_build_object('detail', case when exists (select 1 from payroll_people where person = i.person and status = 'Active') then 'Typed on My HR, under Where my pay goes. It is sealed when you save.' else 'Payroll adds you to its list first. This opens then, on My HR.' end, 'open', jsonb_build_object('screen', 'My HR')) else '{}'::jsonb end;
@@ -367,7 +367,9 @@ end $$;
 -- ---------------------------------------------------------------- where they show
 select _register_provider('screen', 'people.my_papers', 'people', 'people_my_papers_screen(jsonb)', 'campus/My papers');
 select _register_provider('screen', 'people.new_hires', 'people', 'people_new_hires_screen(jsonb)', 'hr/New hires');
-insert into app_menu_screens (stack, screen, needs) values ('campus', 'My papers', array[]::text[]), ('hr', 'New hires', array[]::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('campus', 'My papers', array[]::text[]),
+  ('hr', 'New hires', array[]::text[]);
 do $do$ begin
   perform pg_temp.swap('_campus_app_may(text,text)', $x$if p_screen in ('My courses', 'Training') then return true; end if;$x$, $x$if p_screen in ('My courses', 'Training', 'My papers') then return true; end if;$x$);
 end $do$;

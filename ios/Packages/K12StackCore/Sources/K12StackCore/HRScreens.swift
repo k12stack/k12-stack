@@ -2311,11 +2311,18 @@ public enum HRScreens {
         public var due: String?
         public var doneAt: String?
         public var closesItself: Bool
+        /// A federal paper or a document to sign (0870): done on My papers, never marked by hand.
+        public var isPaper: Bool = false
 
         public var done: Bool { doneAt != nil }
         public var whoWords: String { owner == "hr" ? "HR" : "Employee" }
         /// HR marks its own items; clearance, credential and registry items close themselves when HR records them.
         public var hrMarks: Bool { !done && owner == "hr" && !closesItself }
+        /// What an open item waits for, said beside it.
+        public var openWords: String {
+            if isPaper { return "Closes itself when it is signed" }
+            return closesItself ? "Closes itself when HR records it" : "Open"
+        }
     }
 
     public struct NewHire: Sendable, Equatable, Identifiable, Hashable {
@@ -2332,7 +2339,7 @@ public enum HRScreens {
             guard let id = HRScreens.id(row["id"]) else { return nil }
             return OnboardingItem(id: id, label: HRScreens.text(row["label"]) ?? "Item", owner: HRScreens.text(row["owner"]) ?? "employee",
                                   due: HRScreens.text(row["due"]), doneAt: HRScreens.text(row["done_at"]) ?? (HRScreens.flag(row["done"]) ? "done" : nil),
-                                  closesItself: HRScreens.flag(row["closes_itself"]))
+                                  closesItself: HRScreens.flag(row["closes_itself"]), isPaper: HRScreens.text(row["paper"]) != nil)
         }
     }
 

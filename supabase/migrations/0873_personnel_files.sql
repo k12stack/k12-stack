@@ -198,7 +198,7 @@ begin
     select jsonb_agg(_gc_row(jsonb_build_object('id', i.id, 'title', i.label, 'value', 'Signed ' || _gc_day((i.done_at at time zone _tz())::date), 'detail', 'The signed copy is with Signatures')) order by i.done_at desc) into signed_ from onboarding_items i where i.person = p.id and i.paper = 'notice' and i.done_at is not null;
     return _gc_strip(jsonb_build_object('title', _hire_strip(p.full_name), 'intro', concat_ws(' · ', p.title, 'Hired ' || _gc_day(h.hire_date), case when h.status = 'Terminated' then 'Left ' || _gc_day(h.last_day) end), 'private', true, 'back', '{"screen":"Personnel files","label":"All personnel files"}'::jsonb,
       'actions', case when adds and kinds is not null then jsonb_build_array(_gc_a('add', 'Add a document', 'personnel_file_add', jsonb_build_object('p_person', p.id), jsonb_build_array(_gc_f('p_kind', 'Kind', 'choice', true, null, jsonb_build_object('options', kinds)), _gc_f('p_title', 'Title', 'text', true), _gc_f('p_dated_on', 'Date on the document', 'date'),
-          _gc_f('p_not_apart', 'This is not an I-9 or a medical paper', 'yesno', true, null, '{"as":"bool","help":"Those are kept apart, by federal rule."}')), jsonb_build_object('kind', 'upload', 'place', jsonb_build_object('kind', 'personnel', 'ref', p.id), 'submit', 'Add it', 'done', 'Added.', 'style', 'primary', 'intro', 'A PDF, a photo or a Word file, up to 10 MB.'))) else '[]'::jsonb end,
+          _gc_f('p_not_apart', 'This is not an I-9 or a medical paper', 'yesno', true, null, '{"as":"bool","help":"Those are kept apart, by federal rule."}')), jsonb_build_object('kind', 'upload', 'accept', '.pdf,.jpg,.jpeg,.png,.heic,.webp,.docx', 'file_label', 'The document', 'place', jsonb_build_object('kind', 'personnel', 'ref', p.id), 'submit', 'Add it', 'done', 'Added.', 'style', 'primary', 'intro', 'A PDF, a photo or a Word file, up to 10 MB.'))) else '[]'::jsonb end,
       'sections', jsonb_build_array(_gc_sec('Documents', _personnel_rows(p.id, true, false), case when kinds is null then 'Set up the kinds of document first.' else 'Nothing in this file yet.' end, '{"footer":"Contracts, certificates, service records, pay and discipline keep their own places in Human Resources. The I-9 and medical papers are kept apart."}'))
         || case when signed_ is not null then jsonb_build_array(_gc_sec('Signed when they were hired', signed_)) else '[]'::jsonb end));
   end if;
@@ -218,7 +218,8 @@ begin
         'actions', case when sets then jsonb_build_array(_gc_a('kind', 'Add a kind', 'personnel_kind_save', '{"p_id":null}', fields, '{"done":"Added."}')) || case when rows_ is null then jsonb_build_array(_gc_a('start', 'Start with the usual kinds', 'personnel_kinds_start', '{}', '[]', '{"done":"{say}"}')) else '[]'::jsonb end end))))));
 end $$;
 select _register_provider('screen', 'people.personnel_files', 'people', 'people_personnel_files_screen(jsonb)', 'hr/Personnel files');
-insert into app_menu_screens (stack, screen, needs) values ('hr', 'Personnel files', array[]::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('hr', 'Personnel files', array[]::text[]);
 select _register_app_screen('hr', 'Personnel files', 'Human Resources', 'Personnel files', 'folder.badge.person.crop', '_app_menu_may(text,text)', 42);
 
 revoke all on function _kept_apart(text), _personnel_sees(uuid, personnel_kinds), personnel_file_access(text, boolean), personnel_file_path(uuid, text, text), personnel_file_add(uuid, uuid, text, text, text, date, boolean), personnel_file_open(uuid), personnel_file_take_out(uuid, text),

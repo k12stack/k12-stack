@@ -477,7 +477,8 @@ begin
       'footer', 'Name as few people as the work needs.'))))));
 end $$;
 select _register_provider('screen', 'people.i9_forms', 'people', 'people_i9_forms_screen(jsonb)', 'hr/I-9 forms');
-insert into app_menu_screens (stack, screen, needs) values ('hr', 'I-9 forms', array[]::text[]);
+insert into app_menu_screens (stack, screen, needs) values
+  ('hr', 'I-9 forms', array[]::text[]);
 select _register_app_screen('hr', 'I-9 forms', 'Human Resources', 'I-9 forms', 'checkmark.rectangle', '_app_menu_may(text,text)', 42);
 
 revoke all on function _i9_sealed(), _file_opened(text, uuid, uuid, text), _i9_may(), i9_name_person(uuid, boolean), _i9_docs(), _i9_pick(text[]), _i9_status(text), _i9_words(text), _i9_said(uuid, text), _i9_last4(text), _i9_keep(i9_forms, text, jsonb, text, text), _i9_key(), _i9_stop(), _i9_ssn(jsonb), _i9_date(text),

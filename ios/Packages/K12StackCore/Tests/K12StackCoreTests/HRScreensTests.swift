@@ -510,10 +510,12 @@ final class HRScreensTests: XCTestCase {
         {"allowed": true, "can_edit": true, "people": [{"person": "p1", "name": "Elena Vasquez", "done": 1, "total": 3, "items": [
           {"id": "o1", "label": "Fingerprint clearance", "owner": "hr", "item_key": "clearance", "closes_itself": true, "done_at": null},
           {"id": "o2", "label": "Badge photo", "owner": "hr", "item_key": "badge", "closes_itself": false, "done_at": null},
-          {"id": "o3", "label": "Direct deposit form", "owner": "employee", "item_key": "deposit", "closes_itself": false, "done_at": null}]}]}
+          {"id": "o3", "label": "Direct deposit form", "owner": "employee", "item_key": "deposit", "closes_itself": false, "done_at": null},
+          {"id": "o4", "label": "Form I-9, section 2", "owner": "hr", "item_key": "i9_2", "closes_itself": true, "paper": "i9_2", "done_at": null}]}]}
         """#))
         let items = s.people[0].items
         XCTAssertEqual(items.filter(\.hrMarks).map(\.id), ["o2"])
+        XCTAssertEqual(items.map(\.openWords), ["Closes itself when HR records it", "Open", "Open", "Closes itself when it is signed"])
         XCTAssertEqual(call(HRScreens.completeItemForm(items[1]), [:])?.call, .complete_onboarding_item)
     }
 

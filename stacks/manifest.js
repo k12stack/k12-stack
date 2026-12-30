@@ -538,9 +538,9 @@ export default {
       "sort": 20,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms", "Credentials", "Staff courses", "Required training", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
+      "modules": ["People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "New hires", "I-9 forms", "Personnel files", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms", "Credentials", "Staff courses", "Required training", "Clearances", "Calendars", "Pay rates", "Leave", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR"],
       "menus": {
-        "default": ["Overview", "People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms", "Credentials", "Staff courses", "Required training", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
+        "default": ["Overview", "People", "Positions", "Hiring", "Hiring desk", "Job descriptions", "New hires", "I-9 forms", "Personnel files", "Contracts", "Pay plans", "Raise options", "Service records", "Benefits", "Health coverage forms", "Credentials", "Staff courses", "Required training", "Clearances", "Calendars", "Pay rates", "Leave", "Substitutes", "Time", "Jobs and shifts", "Kiosk", "Relations", "Onboarding", "My HR", "Settings", "Import"],
         "employee": ["My HR", "Jobs", "My hiring"]
       },
       "menuNeeds": {
@@ -582,10 +582,10 @@ export default {
       "sort": 25,
       "defaultChief": "chro",
       "inCatalog": true,
-      "modules": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
+      "modules": ["My day", "My requests", "My HR", "My papers", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "Subs", "Staffing", "Staff", "Access", "Sub jobs", "My schedule", "District policies", "Grievances", "Legal holds"],
       "menus": {
-        "default": ["My day", "My requests", "My HR", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
-        "sub": ["Forms", "Sub jobs", "My schedule", "My profile", "My courses", "Training"]
+        "default": ["My day", "My requests", "My HR", "My papers", "My job", "My benefits", "Shop", "My courses", "Training", "Absences", "My team", "My tickets", "How-to guides", "Directory", "Forms", "Subs", "Staffing", "Staff", "Access", "District policies", "Grievances", "Legal holds", "Settings", "Import"],
+        "sub": ["Forms", "Sub jobs", "My schedule", "My papers", "My profile", "My courses", "Training"]
       },
       "menuNeeds": {
         "Subs": "campus.sub.fill",

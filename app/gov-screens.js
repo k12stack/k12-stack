@@ -16,9 +16,9 @@ const hex = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256'
 export async function openPaper(f) {
   let blob;
   if (f.path.startsWith('sample:')) { const r = await fetch('/app/samples/' + f.path.slice(7)); if (!r.ok) throw new Error('That sample paper is not here.'); blob = await r.blob(); }
-  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error(/fetch|network|timeout/i.test(error.message) ? plainError(error) : 'We couldn\'t open that file. It may have been removed. Try again in a moment, or ask Board Services.'); blob = data; }
+  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error(/fetch|network|timeout/i.test(error.message) ? plainError(error) : 'We couldn\'t open that file. It may have been removed. Try again in a moment, or ask the office that keeps it.'); blob = data; }
   const buf = await blob.arrayBuffer();
-  if (f.sha256 && await hex(buf) !== f.sha256.toLowerCase()) throw new Error('The stored file does not match its fingerprint, so it was not opened. Tell Board Services.');
+  if (f.sha256 && await hex(buf) !== f.sha256.toLowerCase()) throw new Error('The stored file does not match its fingerprint, so it was not opened. Tell the office that keeps it.');
   const type = TYPES[(f.path.split('.').pop() || '').toLowerCase()];
   const url = URL.createObjectURL(new Blob([buf], { type: type || 'application/octet-stream' }));
   const w = type ? window.open(url, '_blank') : null;
@@ -27,9 +27,15 @@ export async function openPaper(f) {
   setTimeout(() => URL.revokeObjectURL(url), 600000);
 }
 
-async function store(place, file) {
+/** Put a file in the private place the server names for it, and give back its fingerprint and address. A photo is made smaller first (0873). */
+export async function store(place, file) {
+  if (place.kind === 'personnel') {
+    if (/^image\//.test(file.type)) try { file = new File([await (await import('./photo-up.js')).smaller(file)], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }); } catch { /* one this browser can't draw goes as it is */ }
+    if (file.size > 10485760) throw new Error('That file is over 10 MB. Save it smaller, or scan it in black and white.');
+  }
   const sha = await hex(await file.arrayBuffer()), ext = (file.name.split('.').pop() || '').toLowerCase();
   const to = place.kind === 'my_grievance' ? await rpc('my_grievance_file_path', { p_district: place.district, p_id: place.ref, p_sha256: sha, p_ext: ext })
+    : place.kind === 'personnel' ? await rpc('personnel_file_path', { p_person: place.ref, p_sha256: sha, p_ext: ext })
     : await rpc('board_file_path', { p_kind: place.kind, p_ref: place.ref, p_sha256: sha, p_ext: ext });
   const { error } = await sb.storage.from(to.bucket).upload(to.path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
   if (error && !/exists|Duplicate/i.test(error.message)) throw new Error('The file was not stored. Try again.');

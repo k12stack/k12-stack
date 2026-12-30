@@ -13,6 +13,11 @@ public struct StoredFile: Sendable, Equatable {
     /// Photos, papers and recordings of an Elevate visit (elv_visit_files).
     public static let visitBucket = "elevate-visit-files"
 
+    /// A person's own file with the district (0873). Every opening is written down before the server names the place.
+    public static let personnelBucket = "personnel-files"
+    /// The most one of those may be; the place itself turns away anything larger.
+    public static let mostPersonnelBytes = 10 * 1024 * 1024
+
     public init(bucket: String, path: String, title: String = "", sha256: String? = nil) {
         self.bucket = bucket
         self.path = path
@@ -28,13 +33,14 @@ public struct StoredFile: Sendable, Equatable {
         guard isStored || sampleName != nil else { return nil }
     }
 
-    /// Whether it is a file of one of the four places, at a path of that place's own shape.
+    /// Whether it is a file of one of the district's private places, at a path of that place's own shape.
     public var isStored: Bool {
         switch bucket {
         case ServerRequests.documentBucket: return ServerRequests.isDocumentPath(path)
         case ServerRequests.photoBucket: return ServerRequests.isPhotoPath(path)
         case Self.boardBucket: return Self.isBoardPath(path)
         case Self.visitBucket: return Self.isVisitPath(path)
+        case Self.personnelBucket: return Self.isPersonnelPath(path)
         default: return false
         }
     }
@@ -51,6 +57,12 @@ public struct StoredFile: Sendable, Equatable {
     /// "<org>/<visit>/<sha256>.<ext>", nothing else.
     static func isVisitPath(_ path: String) -> Bool {
         path.range(of: #"^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\.(pdf|png|jpg|jpeg|heic|webp|m4a|wav|mp3|webm|ogg|mp4|mpeg|aac)$"#,
+                   options: .regularExpression) != nil
+    }
+
+    /// "<org>/<person>/<sha256>.<ext>", nothing else.
+    static func isPersonnelPath(_ path: String) -> Bool {
+        path.range(of: #"^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\.(pdf|png|jpg|jpeg|heic|webp|docx)$"#,
                    options: .regularExpression) != nil
     }
 

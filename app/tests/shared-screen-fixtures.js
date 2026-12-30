@@ -5352,6 +5352,386 @@ export const SCREENS = {
    }
   ]
  },
+ "campus/My papers": {
+  "ref": null,
+  "intro": "What you fill in and sign when you start.",
+  "stack": "campus",
+  "tiles": [
+   {
+    "tone": "bad",
+    "label": "Left for you",
+    "value": "6",
+    "detail": "5 are late"
+   },
+   {
+    "label": "Done",
+    "value": "8"
+   }
+  ],
+  "screen": "My papers",
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "e3fe3630-2635-417f-85cb-a2bb6d73ca3c",
+      "tone": "bad",
+      "title": "Fill in and sign your federal Form W-4",
+      "value": "Due Dec 8, 2026",
+      "detail": "It tells Payroll how much federal income tax to hold back.",
+      "status": "Late",
+      "actions": [
+       {
+        "id": "w4",
+        "args": {
+         "p_how": "self",
+         "p_form": {},
+         "p_person": null
+        },
+        "call": "file_w4",
+        "done": "{note}",
+        "link": "https://www.irs.gov/forms-pubs/about-form-w-4",
+        "intro": "These are the answers on the federal form, without your Social Security number, which goes in its own locked place. If you are not sure, read the form's own directions first. Nobody here may tell you what to claim.",
+        "label": "Fill in and sign",
+        "style": "primary",
+        "title": "Form W-4",
+        "fields": [
+         {
+          "arg": "p_form.form_year",
+          "kind": "choice",
+          "name": "year",
+          "label": "Form year",
+          "value": "2026",
+          "options": [
+           "2026",
+           "2027"
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_form.exempt",
+          "help": "Most people answer No. Yes is only for someone who meets both of these: You had no federal income tax liability last year, and you expect none this year. Answering Yes and signing says: I claim exemption from withholding for 2026, and I certify that I meet both of the conditions for exemption for 2026.",
+          "kind": "yesno",
+          "name": "exempt",
+          "label": "Do you claim to be exempt from withholding?",
+          "value": "No",
+          "required": true
+         },
+         {
+          "arg": "p_form.filing_status",
+          "kind": "choice",
+          "name": "status",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 1(c). Filing status",
+          "options": [
+           {
+            "label": "Single",
+            "value": "single"
+           },
+           {
+            "label": "Married filing separately",
+            "value": "married_separately"
+           },
+           {
+            "label": "Married filing jointly",
+            "value": "married_jointly"
+           },
+           {
+            "label": "Qualifying surviving spouse",
+            "value": "qualifying_surviving_spouse"
+           },
+           {
+            "label": "Head of household",
+            "value": "head_of_household"
+           }
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_form.step2_checkbox",
+          "kind": "yesno",
+          "name": "two",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 2(c). Are there only two jobs in all, and you check that box?",
+          "value": "No",
+          "required": false
+         },
+         {
+          "arg": "p_form.step3_children",
+          "kind": "text",
+          "name": "children",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 3(a). For children, in dollars",
+          "required": false
+         },
+         {
+          "arg": "p_form.step3_other",
+          "kind": "text",
+          "name": "others",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 3(b). For other dependents, in dollars",
+          "required": false
+         },
+         {
+          "arg": "p_form.step4a_other_income",
+          "kind": "text",
+          "name": "income",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 4(a). Other income, in dollars a year",
+          "required": false
+         },
+         {
+          "arg": "p_form.step4b_deductions",
+          "kind": "text",
+          "name": "deductions",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 4(b). Deductions, in dollars a year",
+          "required": false
+         },
+         {
+          "arg": "p_form.step4c_extra",
+          "kind": "text",
+          "name": "extra",
+          "when": {
+           "is": "No",
+           "field": "exempt"
+          },
+          "blank": "omit",
+          "label": "Step 4(c). Extra to hold back each pay period",
+          "required": false
+         },
+         {
+          "arg": "p_signed_name",
+          "help": "Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete.",
+          "kind": "text",
+          "name": "p_signed_name",
+          "label": "Sign with your full name",
+          "required": true
+         }
+        ],
+        "submit": "Sign it",
+        "link_label": "Read the federal form and its worksheets"
+       }
+      ]
+     },
+     {
+      "id": "211298e6-c391-4433-a61b-eda5dcf3015e",
+      "open": {
+       "screen": "My HR"
+      },
+      "tone": "bad",
+      "title": "Your Social Security number and legal name and address, for Payroll",
+      "value": "Due Dec 8, 2026",
+      "detail": "Typed on My HR, under Where my pay goes. It is sealed when you save.",
+      "status": "Late"
+     },
+     {
+      "id": "a5929650-6fc2-4ecf-ac2f-a93e30fe13c4",
+      "open": {
+       "ref": "ff0e9df4-c4e1-42cb-b140-0bd24985c21f",
+       "screen": "Sign"
+      },
+      "tone": "bad",
+      "title": "Read and sign: Using district devices and accounts",
+      "value": "Due Dec 11, 2026",
+      "detail": "Open it to read and sign.",
+      "status": "Late"
+     },
+     {
+      "id": "b1e88773-f2e1-4bde-8e9b-e46367f55d96",
+      "tone": "bad",
+      "title": "Read and acknowledge the employee handbook",
+      "value": "Due Dec 13, 2026",
+      "status": "Late",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "b1e88773-f2e1-4bde-8e9b-e46367f55d96"
+        },
+        "call": "complete_onboarding_item",
+        "done": "Checked off.",
+        "label": "Done",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "070ed061-95e8-4e91-af19-43d7e142b6a8",
+      "tone": "bad",
+      "title": "Say where your pay goes",
+      "value": "Due Dec 13, 2026",
+      "detail": "Add a bank account on My HR, under Where my pay goes, or choose a paycheck.",
+      "status": "Late",
+      "actions": [
+       {
+        "id": "check",
+        "args": {
+         "p_id": "070ed061-95e8-4e91-af19-43d7e142b6a8",
+         "p_note": "Asked for a paycheck"
+        },
+        "call": "complete_onboarding_item",
+        "done": "Noted. You are paid by check.",
+        "label": "I want a paycheck instead",
+        "fields": [],
+        "confirm": "You can add a bank account later on My HR."
+       }
+      ]
+     },
+     {
+      "id": "b414fa46-3b78-4b77-a1c4-555246f37aa8",
+      "title": "Choose benefits (within 30 days of starting)",
+      "value": "Due Jan 7, 2027",
+      "status": "To do",
+      "actions": [
+       {
+        "id": "done",
+        "args": {
+         "p_id": "b414fa46-3b78-4b77-a1c4-555246f37aa8"
+        },
+        "call": "complete_onboarding_item",
+        "done": "Checked off.",
+        "label": "Done",
+        "fields": []
+       }
+      ]
+     },
+     {
+      "id": "fca3f0d3-bcfb-4bda-af4f-c95cd10533ba",
+      "tone": "ok",
+      "title": "Do Not Hire Registry checked (TEC 22A.151)",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "ae73bcb0-13a3-4a4b-b512-d4dae930eef5",
+      "tone": "ok",
+      "title": "Fingerprint clearance on file (TEC 22.0833)",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "bb110292-ac42-498a-a7f5-0cf9974f584a",
+      "tone": "ok",
+      "title": "Accounts requested from Technology",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "e148e515-df7a-4ac4-aaf1-16971bf2ad9b",
+      "tone": "ok",
+      "title": "Certificate or license verified (TEC 21.003)",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "3d524b00-c027-4d6d-b1ae-5984de2c5476",
+      "tone": "ok",
+      "facts": [
+       [
+        "Last name",
+        "Teacher"
+       ],
+       [
+        "First name",
+        "Demo"
+       ],
+       [
+        "Address",
+        "100 Sample Street, Cedar Springs, TX 75001"
+       ],
+       [
+        "Birth date",
+        "May 17, 1994"
+       ],
+       [
+        "Marked",
+        "A citizen of the United States"
+       ]
+      ],
+      "title": "Form I-9: your part (section 1)",
+      "value": "Dec 7, 2026",
+      "detail": "Signed. Open it to read what you signed.",
+      "status": "Done"
+     },
+     {
+      "id": "df5be332-06a3-45e8-a375-eb1da00ed095",
+      "tone": "ok",
+      "title": "Form I-9 completed within three business days (8 U.S.C. 1324a)",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "37bbc2b3-ee02-4193-9af1-043068b7e8e0",
+      "tone": "ok",
+      "title": "Form I-9: Human Resources sees your documents (section 2)",
+      "value": "Dec 9, 2026",
+      "status": "Done"
+     },
+     {
+      "id": "2e24c716-23ea-4924-9d27-14670d3f5f0b",
+      "tone": "ok",
+      "title": "TRS membership reported",
+      "value": "Dec 29, 2026",
+      "status": "Done"
+     }
+    ],
+    "title": "Your new hire papers",
+    "footer": "Human Resources sees which steps are done. Only the people it names see your I-9."
+   },
+   {
+    "rows": [
+     {
+      "id": "61eab96e-be6e-46ee-919f-ebb4099d3bd9",
+      "title": "College transcript (demo)",
+      "value": "Added Dec 17, 2026",
+      "detail": "Transcript · Dated May 14, 2016",
+      "actions": [
+       {
+        "id": "open",
+        "args": {
+         "p_id": "61eab96e-be6e-46ee-919f-ebb4099d3bd9"
+        },
+        "call": "personnel_file_open",
+        "done": "Opened.",
+        "kind": "paper",
+        "label": "Open it",
+        "fields": []
+       }
+      ]
+     }
+    ],
+    "empty": "Nothing you can see here yet.",
+    "title": "My personnel file",
+    "footer": "Something missing or wrong? Tell Human Resources. Your I-9 and any medical papers are not kept here."
+   }
+  ]
+ },
  "campus/Shop": {
   "ref": null,
   "intro": "Find it, add it, send it once. Each vendor gets its own request, with the prices filled in.",
@@ -8563,6 +8943,79 @@ export const SCREENS = {
    }
   ]
  },
+ "hr/I-9 forms": {
+  "ref": null,
+  "intro": "The federal Form I-9 for each new hire. Kept apart from everything else in Human Resources.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "Waiting for the new hire",
+    "value": "0"
+   },
+   {
+    "label": "Ready for section 2",
+    "value": "1"
+   },
+   {
+    "label": "Late",
+    "value": "0"
+   },
+   {
+    "label": "Receipts and end dates in 90 days",
+    "value": "0"
+   }
+  ],
+  "screen": "I-9 forms",
+  "search": {
+   "q": null,
+   "prompt": "Find a person"
+  },
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d0b312bb-646b-44b0-a464-ceb9139a5e10",
+      "open": {
+       "ref": "d0b312bb-646b-44b0-a464-ceb9139a5e10",
+       "screen": "I-9 forms"
+      },
+      "title": "Elena Vasquez",
+      "value": "Due Jan 22, 2027",
+      "detail": "Teacher, Math 8 · First day Jan 19, 2027",
+      "status": "Ready for section 2"
+     },
+     {
+      "id": "086bcd49-ccda-474a-a010-91e0eae82438",
+      "open": {
+       "ref": "086bcd49-ccda-474a-a010-91e0eae82438",
+       "screen": "I-9 forms"
+      },
+      "tone": "ok",
+      "title": "Demo Teacher",
+      "detail": "Teacher, Grade 3 · First day Dec 8, 2026",
+      "status": "Complete"
+     }
+    ],
+    "empty": "Nothing is waiting.",
+    "title": "To do, and new",
+    "footer": "Opening a form is written on its own list. Search a name to see a finished one."
+   },
+   {
+    "rows": [
+     {
+      "id": "e25cfb68-7989-49b8-bee6-e14d73a23984",
+      "title": "Demo HR Specialist",
+      "detail": "HR Specialist · Named by Demo HR Director on Dec 29, 2026"
+     }
+    ],
+    "empty": "Nobody yet. The head of Human Resources names them.",
+    "title": "Who may see these forms",
+    "footer": "Name as few people as the work needs."
+   }
+  ]
+ },
  "hr/Job descriptions": {
   "ref": null,
   "note": null,
@@ -8859,6 +9312,156 @@ export const SCREENS = {
     ],
     "empty": "None yet. Write one, or load them from a file.",
     "title": "Jobs"
+   }
+  ]
+ },
+ "hr/New hires": {
+  "ref": null,
+  "intro": "Each new hire's papers: what is done, what is late, and whose turn it is.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "Still working on papers",
+    "value": "2"
+   },
+   {
+    "tone": "bad",
+    "label": "People with something late",
+    "value": "1"
+   },
+   {
+    "label": "Late steps that are ours",
+    "value": "0"
+   }
+  ],
+  "screen": "New hires",
+  "search": {
+   "q": null,
+   "prompt": "Find a person"
+  },
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d0000000-0000-0000-0000-000000000012",
+      "open": {
+       "ref": "d0000000-0000-0000-0000-000000000012",
+       "screen": "New hires"
+      },
+      "tone": "bad",
+      "title": "Demo Teacher",
+      "value": "8 of 14 done",
+      "detail": "Teacher, Grade 3 · First day Dec 8, 2026",
+      "status": "5 late"
+     },
+     {
+      "id": "d1000000-0000-0000-0000-000000000011",
+      "open": {
+       "ref": "d1000000-0000-0000-0000-000000000011",
+       "screen": "New hires"
+      },
+      "title": "Elena Vasquez",
+      "value": "6 of 13 done",
+      "detail": "Teacher, Math 8 · First day Jan 19, 2027",
+      "status": "Next: Jan 19, 2027"
+     }
+    ],
+    "empty": "Nobody is working through new hire papers. Hiring someone starts them.",
+    "title": "New hires"
+   },
+   {
+    "rows": [
+     {
+      "id": "5d209368-8a02-45d2-bf0d-7ee4a23f3637",
+      "facts": [],
+      "title": "Elena Vasquez",
+      "value": "Due Feb 8, 2027",
+      "detail": "New · First day Jan 19, 2027",
+      "actions": [
+       {
+        "id": "told",
+        "args": {
+         "p_id": "5d209368-8a02-45d2-bf0d-7ee4a23f3637"
+        },
+        "call": "mark_new_hire_reported",
+        "done": "Written down.",
+        "intro": "K12 Stack doesn't send the report. Report it first, then write that down here.",
+        "label": "It was reported",
+        "fields": [
+         {
+          "arg": "p_on",
+          "kind": "date",
+          "name": "p_on",
+          "label": "The day you reported it",
+          "value": "2026-12-29",
+          "required": true
+         },
+         {
+          "arg": "p_how",
+          "kind": "choice",
+          "name": "p_how",
+          "label": "How",
+          "value": "The State's website",
+          "options": [
+           "The State's website",
+           "Mail",
+           "Fax",
+           "Phone"
+          ],
+          "required": true
+         },
+         {
+          "arg": "p_number",
+          "kind": "text",
+          "name": "p_number",
+          "label": "The number the State gave you, if any",
+          "required": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "a971bcfb-1236-4e5b-bc94-5308ba28f4b5",
+      "tone": "ok",
+      "facts": [
+       [
+        "How",
+        "The State's website"
+       ],
+       [
+        "The State's number for it",
+        "SAMPLE-2201"
+       ],
+       [
+        "Written down by",
+        "Demo HR Specialist"
+       ]
+      ],
+      "title": "Demo Teacher",
+      "value": "Reported Dec 14, 2026",
+      "detail": "New · First day Dec 8, 2026",
+      "status": "Reported"
+     }
+    ],
+    "empty": "Nobody is waiting to be reported.",
+    "title": "To report to the State",
+    "footer": "Texas asks an employer to report each new hire within 20 calendar days of the first day. It is reported on the Attorney General's employer website, by mail, by fax or by phone. K12 Stack makes no file yet and sends nothing."
+   },
+   {
+    "rows": [
+     {
+      "id": "efb79f70-bd51-466e-bc62-bd11ff8fc376",
+      "tone": "bad",
+      "title": "Using district devices and accounts",
+      "detail": "Everyone · Due 3 days after the first day"
+     }
+    ],
+    "empty": "None yet. Add one of your own, such as the handbook receipt.",
+    "title": "Documents new hires sign",
+    "footer": "These are your district's own documents, from Signatures. Each goes out by itself when someone who fits is hired."
    }
   ]
  },
@@ -9367,6 +9970,93 @@ export const SCREENS = {
     "empty": "None yet.",
     "title": "Pay rates made",
     "footer": "A second person approves these on Pay rates."
+   }
+  ]
+ },
+ "hr/Personnel files": {
+  "ref": null,
+  "intro": "Documents by person: a transcript, a signed form, a letter. Every time someone opens one, it is written down.",
+  "stack": "hr",
+  "tiles": [
+   {
+    "label": "Documents",
+    "value": "1"
+   },
+   {
+    "label": "People with a file",
+    "value": "1"
+   },
+   {
+    "label": "Space used",
+    "value": "Under 1 MB"
+   }
+  ],
+  "screen": "Personnel files",
+  "search": {
+   "q": null,
+   "prompt": "Find a person"
+  },
+  "allowed": true,
+  "private": true,
+  "sections": [
+   {
+    "rows": [
+     {
+      "id": "d0000000-0000-0000-0000-000000000012",
+      "open": {
+       "ref": "d0000000-0000-0000-0000-000000000012",
+       "screen": "Personnel files"
+      },
+      "title": "Demo Teacher",
+      "value": "1 document",
+      "detail": "Teacher, Grade 3"
+     }
+    ],
+    "empty": "No documents yet. Find a person to add one.",
+    "title": "Files added to lately"
+   },
+   {
+    "rows": [
+     {
+      "id": "8c531579-c92a-4246-bd02-3bd2bd1161ac",
+      "title": "Application and résumé",
+      "value": "No time set",
+      "detail": "Seen by the person, Human Resources"
+     },
+     {
+      "id": "8268c19c-3d2a-44a1-8d48-a960933c16aa",
+      "title": "Letter or award",
+      "value": "No time set",
+      "detail": "Seen by the person, their supervisors, Human Resources"
+     },
+     {
+      "id": "28998324-1227-4bf4-a935-8a63afccb9a2",
+      "title": "License or certificate copy",
+      "value": "No time set",
+      "detail": "Seen by the person, Human Resources"
+     },
+     {
+      "id": "99c59690-e0fe-4549-9c05-54937ce8d574",
+      "title": "Reference",
+      "value": "No time set",
+      "detail": "Seen by Human Resources managers"
+     },
+     {
+      "id": "362e6c5e-ecdb-4786-9815-81e920f7bcad",
+      "title": "Signed form or notice",
+      "value": "No time set",
+      "detail": "Seen by the person, Human Resources"
+     },
+     {
+      "id": "6c5c12bc-c724-4c57-9f7f-b3c25d48bb52",
+      "title": "Transcript",
+      "value": "No time set",
+      "detail": "Seen by the person, Human Resources"
+     }
+    ],
+    "empty": "None yet.",
+    "title": "Kinds of document",
+    "footer": "How long each kind is kept is your district's to set, with its records officer. Nothing is destroyed here."
    }
   ]
  },

@@ -1183,7 +1183,7 @@ struct HROnboardingView: View {
                     ForEach(h.items) { i in
                         VStack(alignment: .leading, spacing: 4) {
                             HRRow(title: i.label, detail: "\(i.whoWords)\(i.due.map { ", due \(HRScreens.day($0))" } ?? "")",
-                                  more: i.done ? "Done" : (i.closesItself ? "Closes itself when HR records it" : "Open"), tone: i.done ? "ok" : "warn")
+                                  more: i.done ? "Done" : i.openWords, tone: i.done ? "ok" : "warn")
                             if s.canEdit && i.hrMarks {
                                 Button("Mark it done") { ask(SafetyAction(HRScreens.completeItemForm(i))) }
                                     .buttonStyle(.borderless)
@@ -1194,6 +1194,17 @@ struct HROnboardingView: View {
                     Text("\(h.name) · \(h.done) of \(h.total) done")
                 }
             }
+        }
+    }
+}
+
+/// Where new hire papers are filled in and signed (0870).
+struct MyPapersLink: View {
+    var body: some View {
+        NavigationLink {
+            GovernanceScreenView(stack: "campus", screen: "My papers", title: "My papers")
+        } label: {
+            Label("Open My papers", systemImage: "doc.text")
         }
     }
 }
@@ -1248,7 +1259,9 @@ struct HRMyHRView: View {
                     ForEach(todo) { i in
                         VStack(alignment: .leading, spacing: 4) {
                             HRRow(title: i.label, detail: i.due.map { "Due \(HRScreens.day($0))" } ?? "", more: i.owner == "employee" ? "" : "HR does this one")
-                            if i.owner == "employee" {
+                            if i.isPaper {
+                                MyPapersLink()
+                            } else if i.owner == "employee" {
                                 Button("Done") { ask(SafetyAction(HRScreens.myItemForm(i))) }
                                     .buttonStyle(.borderless)
                             }

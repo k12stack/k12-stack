@@ -7,6 +7,7 @@ import { outLink } from './parts.js';
 import { asked, missing, buildArgs, fill, once } from './screen-forms.js';
 import { chart } from './screen-chart.js';
 import { keepFile } from './csv.js';
+const paper = () => import('./gov-screens.js');   // a private paper: its bytes are checked against their fingerprint (0873)
 
 if (typeof document !== 'undefined' && document.head && !document.querySelector('link[data-shared]')) {
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/app/shared-screen.css'; l.dataset.shared = '1';
@@ -38,7 +39,7 @@ const fileAsStaff = async (file, a, args) => { const d = await fileDocument(file
 // Where a row or a tile leads. A page of its own keeps its record in the address, not after a question mark: a student's work on
 // the grading desk ("work/student") and a quiz's results
 const OWN = ['learning/Grade work', 'learning/Quizzes'];
-export const openAt = (stack, screen, o) => `#/${stack}/${slug(o.screen || screen)}${!o.ref ? '' : OWN.includes(`${stack}/${o.screen}`) ? '/' + String(o.ref).split('/').map(encodeURIComponent).join('/') : `?ref=${encodeURIComponent(o.ref)}`}`;
+export const openAt = (stack, screen, o) => o.screen === 'Sign' ? `#/signatures?e=${encodeURIComponent(o.ref)}` : `#/${stack}/${slug(o.screen || screen)}${!o.ref ? '' : OWN.includes(`${stack}/${o.screen}`) ? '/' + String(o.ref).split('/').map(encodeURIComponent).join('/') : `?ref=${encodeURIComponent(o.ref)}`}`;
 
 /** A page for a stack's menu: export default { Forecast: sharedPage('business_office', 'Forecast') } */
 export const sharedPage = (stack, screen, extras = {}) => async () => {
@@ -97,10 +98,12 @@ async function run(a, values, file, after, attach) {
   let args = buildArgs(a, values);
   if (a.kind === 'attach' && file) args = await attach(file, a, args);
   if (a.kind === 'textfile' && file) args = { ...args, [a.text_arg || 'p_text']: await file.text(), [a.name_arg || 'p_file']: file.name };
-  const r = await rpc(a.call, args); if (a.kind === 'savefile') keepFile(r.name, r.text); if (a.kind === 'picture_open') return (await import('./class/open.js')).openHere(r);   // a device young children share (0692)
+  if (a.kind === 'upload') args = { ...args, ...await (await paper()).store(a.place, file) };
+  const r = await rpc(a.call, args); if (a.kind === 'paper') { closeDialog(); await (await paper()).openPaper(r); return r; }
+  if (a.kind === 'savefile') keepFile(r.name, r.text); if (a.kind === 'picture_open') return (await import('./class/open.js')).openHere(r);   // a device young children share (0692)
   closeDialog(); toast(fill(a.done, r, values, a.fields) || 'Done.', 'ok'); await after(); return r;
 }
-const going = new Set();
+const going = new Set(), TAKES = ['attach', 'textfile', 'upload'];
 export function step(asked_, after, attach = fileAsStaff) {
   const a = once(asked_);   // one mark for this attempt, however many times its button is pressed
   const fields = a.fields || [], confirm = (values, file) => a.confirm
@@ -112,7 +115,7 @@ export function step(asked_, after, attach = fileAsStaff) {
   // Something outside K12 Stack: the reply holds its address, and nothing else changes here (0694, 0695)
   if (a.kind === 'launch') return import('./outside.js').then(m => m.openDoor(a.call, a.args || {}));
   if (a.kind === 'print') return import('./paper.js').then(async m => { await m.paperScreen(a.call, a.args || {}, '<button type="button" class="ghost" id="ppback">Back</button>'); document.querySelector('#ppback')?.addEventListener('click', () => after()); }).catch(x => toast(x.message, 'bad'));
-  if (!fields.length && a.kind !== 'attach' && a.kind !== 'textfile') {
+  if (!fields.length && !TAKES.includes(a.kind)) {
     if (going.has(asked_)) return Promise.resolve();
     going.add(asked_); return Promise.resolve(confirm({}, null)).catch(x => toast(x.message, 'bad')).finally(() => going.delete(asked_));
   }
@@ -122,7 +125,7 @@ export function step(asked_, after, attach = fileAsStaff) {
       said = f.label + (f.required ? '' : ' (optional)') + (f.help ? '. ' + f.help : '');
     return f.kind === 'choice' || f.kind === 'yesno' ? `<select name="${esc(f.name)}" aria-label="${esc(said)}" ${req}><option value="">${esc(f.none || (f.required ? 'Choose' : 'None'))}</option>${(f.kind === 'yesno' ? ['Yes', 'No'].map(x => ({ value: x, label: x })) : options(f)).map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(plain(o.label))}</option>`).join('')}</select>`
       : f.kind === 'long' ? `<textarea name="${esc(f.name)}" aria-label="${esc(said)}" rows="3" ${req}>${esc(v)}</textarea>` : `<input name="${esc(f.name)}" aria-label="${esc(said)}" type="${{ date: 'date', datetime: 'datetime-local', time: 'time', number: 'text', email: 'email', url: 'url' }[f.kind] || 'text'}" ${f.kind === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v)}" ${req}>`; };
-  openDialog(a.title || a.label, `${a.intro ? `<p class="muted">${esc(a.intro)}</p>` : ''}<form class="grid2" id="${id}">${a.kind === 'attach' || a.kind === 'textfile' ? `<label class="full">${esc(a.file_label || 'File')}<input type="file" name="__file" ${a.accept ? `accept="${esc(a.accept)}"` : ''} ${a.file_optional ? '' : 'required'}></label>` : ''}${
+  openDialog(a.title || a.label, `${a.intro ? `<p class="muted">${esc(a.intro)}</p>` : ''}${a.link ? `<p>${outLink(a.link, a.link_label || 'Open')}</p>` : ''}<form class="grid2" id="${id}">${TAKES.includes(a.kind) ? `<label class="full">${esc(a.file_label || 'File')}<input type="file" name="__file" ${a.accept ? `accept="${esc(a.accept)}"` : ''} ${a.file_optional ? '' : 'required'}></label>` : ''}${
     fields.map(f => `<label class="${f.kind === 'long' ? 'full' : ''}" data-f="${esc(f.name)}">${esc(f.label)}${f.required ? '' : ' (optional)'}${input(f)}${f.help ? `<small>${esc(f.help)}</small>` : ''}</label>`).join('')}
     <div class="full formactions"><button type="button" class="ghost" data-no>Cancel</button><button class="primary">${esc(a.submit || a.label)}</button></div></form>`, d => {
     const form = d.querySelector('#' + id), values = () => Object.fromEntries([...new FormData(form)].filter(([k]) => k !== '__file'));

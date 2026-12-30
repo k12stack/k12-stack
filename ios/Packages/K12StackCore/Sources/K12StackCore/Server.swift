@@ -1325,6 +1325,24 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case training_session_cancel
     case training_sign_up
     case training_give_up
+    // New hire papers, the I-9, personnel files and the State's list of new hires (0870 to 0874)
+    case file_w4
+    case i9_name_person
+    case i9_section1
+    case i9_section2
+    case i9_supplement_b
+    case i9_reopen
+    case start_hire_papers
+    case hire_notice_add
+    case hire_notice_end
+    case hire_notice_send
+    case mark_new_hire_reported
+    case personnel_file_add
+    case personnel_file_open
+    case personnel_file_take_out
+    case personnel_kind_save
+    case personnel_kinds_start
+    case personnel_file_path
     case training_sign_in
     case training_mark_here
     case training_session_finish
