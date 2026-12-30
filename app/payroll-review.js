@@ -1,6 +1,6 @@
 // Payroll you can check at a glance (0602, 0603): a run beside each person's last check, back pay, pay earned over the summer,
 // what was withheld for others, and the figures that must agree. Opened from the Payroll screens, so it loads only then.
-import { esc, day, rpc, act, table, pill, formDialog, openDialog, money, num, toast, card } from './ui.js';
+import { esc, day, rpc, act, table, pill, formDialog, openDialog, money, num, toast, card, redraw } from './ui.js';
 import { partLine } from './parts.js';
 import { paged } from './paged.js';
 import { fiscalYear, fiscalEnd, zone } from './today.js';
@@ -68,14 +68,23 @@ export async function owedCard() {
   return card('What payroll owes to others', table(v.open, [
       { h: '', html: o => v.may_record ? `<input type="checkbox" data-ow="${esc(o.run)}" data-payee="${esc(o.payee)}" aria-label="${esc(`${o.payee}, ${o.run}`)}">` : '' },
       { h: 'Pay to', html: o => `<b>${esc(o.payee)}</b>${+o.amount < 0 ? ` ${pill('Credit', 'warn')}` : ''}<div class="small muted">${o.codes.map(c => `${esc(c.code)} ${$(c.amount)}`).join(', ')}</div>` }, { h: 'Run', html: o => `<a href="#/business_office/pay-runs" data-run="${esc(o.run)}">${esc(o.run)}</a>` },
-      { h: 'Pay date', v: o => day(o.pay_date) }, { h: 'Amount', num: true, v: o => $(o.amount) }], { search: false, download: false, empty: 'Nothing is owed. Taxes, TRS and deductions show up here when a run is released.' }) +
+      { h: 'Pay date', v: o => day(o.pay_date) }, { h: 'Due', html: o => `${o.due ? esc(day(o.due)) : ''}${o.orders?.length ? ` <button type="button" class="ghost sm" data-owlist="${esc(o.run)}|${esc(o.payee)}">What to send with it</button>` : ''}` }, { h: 'Amount', num: true, v: o => $(o.amount) }], { search: false, download: false, empty: 'Nothing is owed. Taxes, TRS and deductions show up here when a run is released.' }) +
     (v.open.some(o => +o.amount < 0) ? '<p class="small muted pad">A credit is money already sent for a check that was voided since. Tick it with the next run for the same payee, and it comes off what you send.</p>' : '') +
-    (v.open.length && v.may_record ? '<p class="formactions pad"><button type="button" class="primary" data-owrec>Record a payment</button></p>' : '') +
-    (v.paid.length ? `<h3 class="dh pad">Recorded</h3>${table(v.paid, [{ h: 'Payment', html: m => `<b>${esc(m.id)}</b> ${esc(m.payee)}<div class="small muted">${esc(m.runs.join(', '))}</div>` }, { h: 'Paid on', v: m => day(m.paid_on) }, { h: 'How', v: m => `${m.method} ${m.reference}` },
-      { h: 'Amount', num: true, v: m => $(m.amount) }, { h: 'Entry', k: 'entry' }, { h: 'By', k: 'by' }, { h: '', html: m => m.status === 'Undone' ? `${pill('Undone', 'warn')} <span class="small">${esc(m.undone_reason)}</span>` : v.may_record ? `<button type="button" class="ghost sm" data-owundo="${esc(m.id)}">Undo</button>` : '' }], { search: false, download: false })}` : '') +
-    '<p class="small muted pad">Recording says the money has already gone, like the federal deposit or the TRS payment. It sends nothing. Finance clears it from accounts payable.</p>');
+    (v.open.length && v.may_record ? '<p class="formactions pad">' + (v.payables ? '<button type="button" class="primary" data-owsend>Send to Accounts Payable</button> ' : '') + `<button type="button" class="${v.payables ? '' : 'primary'}" data-owrec>Record a payment already made</button></p>` : '') +
+    (v.paid.length ? `<h3 class="dh pad">Recorded</h3>${table(v.paid, [{ h: 'Payment', html: m => `<b>${esc(m.id)}</b> ${esc(m.payee)}<div class="small muted">${esc(m.runs.join(', '))}</div>` }, { h: 'Paid on', html: m => m.status === 'Sent' ? `${pill('Waiting', 'warn')} <span class="small">due ${esc(day(m.due))}</span>` : esc(day(m.paid_on)) }, { h: 'How', v: m => m.bills ? `Accounts Payable, ${m.bills.join(', ')}` : `${m.method} ${m.reference}` },
+      { h: 'Amount', num: true, v: m => $(m.amount) }, { h: 'Entry', k: 'entry' }, { h: 'By', k: 'by' }, { h: '', html: m => m.status === 'Undone' ? `${pill('Undone', 'warn')} <span class="small">${esc(m.undone_reason)}</span>` : v.may_record ? `<button type="button" class="ghost sm" data-owundo="${esc(m.id)}">${m.status === 'Sent' ? 'Take it back' : 'Undo'}</button>` : '' }], { search: false, download: false })}` : '') +
+    '<p class="small muted pad">Recording says the money has already gone, like the federal deposit or the TRS payment. It sends nothing. Finance clears it from accounts payable. Sending makes a bill that someone in Finance approves and pays like any other.</p>');
 }
 export function bindOwed(root) {
+  const one = () => { const picked = [...root.querySelectorAll('[data-ow]:checked')], payees = [...new Set(picked.map(x => x.dataset.payee))];
+    if (!picked.length) return toast('Tick what to send first.', 'bad'), null; if (payees.length > 1) return toast('One bill goes to one payee. Tick runs for the same payee.', 'bad'), null; return { p_runs: picked.map(x => x.dataset.ow), p_payee: payees[0] }; };
+  on(root, '[data-owsend]', async () => { const p = one(); if (!p) return;
+    const send = f => rpc('send_owed_to_payables', { ...p, p_vendor_key: f?.v || null }), done = async r => { document.querySelector('#dlg')?.close(); toast(`${r.id}: ${$(r.amount)} sent to Accounts Payable, due ${day(r.due)}. Someone there approves and pays it.`, 'ok'); await redraw(); };
+    if (!confirm(`Send ${p.p_payee} for ${p.p_runs.join(', ')} to Accounts Payable as a bill?`)) return;
+    try { await done(await send()); } catch (e) { if (!/is not matched to one/.test(e.message)) return bad(e);
+      formDialog(`Which vendor is ${p.p_payee}?`, [{ name: 'v', label: 'Vendor number', required: true, help: 'It is on the vendor\'s page in Purchasing.' }], 'Send it', async f => { try { await done(await send(f)); } catch (x) { bad(x); } }, esc(e.message)); } });
+  on(root, '[data-owlist]', async b => { const [run, payee] = b.dataset.owlist.split('|'), v = await rpc('payroll_owed').catch(bad), o = v?.open.find(x => x.run === run && x.payee === payee); if (!o) return;
+    openDialog(`To send with ${payee}`, `<p>Run ${esc(run)}, withheld ${esc(day(o.pay_date))}, due ${esc(day(o.due))}. The payment has to say who each amount is for.</p>` + table(o.orders, [{ h: 'Case or order', v: x => x.case_no || 'Not entered' }, { h: 'Employee', k: 'person' }, { h: 'Withheld on', v: x => day(x.withheld_on) }, { h: 'Amount', num: true, v: x => $(x.amount) }], { search: false })); });
   on(root, '[data-owrec]', () => {
     const picked = [...root.querySelectorAll('[data-ow]:checked')], payees = [...new Set(picked.map(x => x.dataset.payee))];
     if (!picked.length) return toast('Tick what was paid first.', 'bad');

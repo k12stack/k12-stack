@@ -75,8 +75,8 @@ select t_ok(t_allowed(enter_election_for(:'E1', 'deposit', '2026-09-01', '{"bank
             'A deposit election from a paper form');
 select t_ok((select last4 from deposit_elections where person = :'E1') = '6789', 'keeps the last four digits only');
 select t_ok(not t_allowed(enter_election_for(:'E1', 'deposit', '2026-09-01', '{"account": "6789"}')), 'and needs the bank''s name');
-select t_ok((enter_election_for(:'E1', 'w4', '2026-09-01', '{"filing_status": "single"}') ->> 'reason') like '%Pause and confirm%',
-            'A paper W-4 waits for P-01 and saves nothing');
+select t_ok((enter_election_for(:'E1', 'w4', '2026-09-01', '{"form_year": 2026, "filing_status": "single", "signed_on": "2026-09-01"}') ->> 'reason') like '%off in every real district until counsel%',
+            'In a real district a paper W-4 waits for counsel and saves nothing (w4.test.sql has the rest)');
 reset role;
 select set_config('request.jwt.claim.sub', :'E1', false);
 select _publish('employee.withholding.submitted', jsonb_build_object('person', :'E1', 'effective', '2026-09-01',
@@ -286,14 +286,14 @@ select draft_pay_run('MONTHLY', '2026-10-31') ->> 'id' as run2b \gset
 select t_ok(exists (select 1 from pay_run_lines where run = :'run2b' and code = 'ADJ' and amount = 150), 'It lands in the next draft');
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2b' and kind = 'code_unset' and message like 'Code ADJ%') is false, 'ADJ''s flags were set');
 
--- ===== PY-07 an order on file stops the run =====
+-- ===== PY-07 an order on file, in a real district: kept, not taken, and never a stop (0861; withholding_orders.test.sql has the rest) =====
 select t_ok(t_allowed(record_withholding_order(:'E1', 'child_support', 200, null, 'State disbursement unit', '2026-10-01')), 'An order is recorded');
 select draft_pay_run('MONTHLY', '2026-10-31') ->> 'id' as run2c \gset
-select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2c' and kind = 'order_on_file' and blocking), 'and blocks the run: Pause and confirm');
-select t_ok(not exists (select 1 from pay_run_lines where run = :'run2c' and code ilike '%child%'), 'It is not deducted');
+select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2c' and kind = 'order_not_taken' and not blocking and message like '%until counsel%'), 'and the run says it is not taken yet, without stopping');
+select t_ok(not exists (select 1 from pay_run_lines where run = :'run2c' and code = 'SUPPORT'), 'It is not deducted');
 
 -- ===== PY-10 totals worksheet =====
-select t_ok((payroll_period_totals('2026-09-01', '2026-09-30') ->> 'label') like '%UNVERIFIED — LEGAL REVIEW REQUIRED%', 'The totals are labelled unverified');
+select t_ok((payroll_period_totals('2026-09-01', '2026-09-30') ->> 'label') like '%This is not a filing%', 'The totals say they are not a filing (the files came in 0607, 0608 and 0615)');
 select t_ok((select sum((x ->> 'amount')::numeric) from jsonb_array_elements(payroll_period_totals('2026-09-01', '2026-09-30') -> 'totals') x
              where x ->> 'kind' = 'earning') = 5000 - 100, 'and leave out the voided check');
 reset role;

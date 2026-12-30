@@ -888,12 +888,12 @@ await page.goto(base + '/#/business_office/pay-runs'); await settled();
   ok((await calls('reissue_paycheck')).at(-1)?.params.p_paycheck === 'PC-1002', 'Pay runs: a reissue drafts a run for that paycheck and opens it');
   await page.click('#dlgcancel');
   await page.click('#totals'); await page.click('#dlg button.primary');
-  await page.waitForFunction(() => /Totals worksheet only/.test(document.querySelector('#dlg')?.innerText || ''));
-  ok(/Taxes and TRS withheld/.test(await page.innerText('#dlg')) && /UNVERIFIED/.test(await page.innerText('#dlg')), 'Pay runs: period totals show as a worksheet that says no report file is produced');
+  await page.waitForFunction(() => /This is not a filing/.test(document.querySelector('#dlg')?.innerText || ''));
+  ok(/Taxes and TRS withheld/.test(await page.innerText('#dlg')) && /Bank and tax files/.test(await page.innerText('#dlg')), 'Pay runs: period totals say they are not a filing, and where the files are');
   await page.keyboard.press('Escape'); }
 await page.goto(base + '/#/business_office/payroll-setup'); await settled();
 { await page.click('main [data-person]');
-  ok(await page.locator('#dlg .choices [data-opt]').count() === 5 && /Pay rates, hours and unpaid days come from HR/.test(await page.innerText('#dlg')), 'Payroll setup: one person opens with Payroll\'s five choices, and says pay is HR\'s to set');
+  ok(await page.locator('#dlg .choices [data-opt]').count() === 6 && /Pay rates, hours and unpaid days come from HR/.test(await page.innerText('#dlg')), 'Payroll setup: one person opens with Payroll\'s six choices, and says pay is HR\'s to set');
   await page.click('#dlg [data-opt="0"]'); await settled();
   ok((await calls('set_trs_membership')).at(-1)?.params.p_member === true, 'Payroll setup: TRS membership is recorded');
   await page.click('main [data-person]'); await page.click('#dlg [data-opt="2"]');
@@ -913,9 +913,23 @@ await page.goto(base + '/#/business_office/payroll-setup'); await settled();
   await page.fill('#dlg [name=bank]', 'Demo Community Bank'); await page.fill('#dlg [name=last4]', '0042'); await page.click('#dlg button.primary'); await settled();
   const e = (await calls('enter_election_for')).at(-1)?.params;
   ok(e?.p_kind === 'deposit' && e.p_data.last4 === '0042' && Object.keys(e.p_data).length === 2, 'Payroll setup: a deposit election keeps the bank\'s name and four digits, nothing more');
-  await page.click('main [data-person]'); await page.click('#dlg [data-opt="4"]');
-  ok(/UNVERIFIED — LEGAL REVIEW REQUIRED/.test(await page.innerText('#dlg')), 'Payroll setup: a withholding order says its rules are not supplied');
-  await page.click('#dlgcancel'); }
+  // A W-4 from a paper form, and a withholding order added and ended (0860, 0861)
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="4"]'); await page.waitForSelector('#dlg [data-w4]');
+  ok(/Head of household/.test(await page.innerText('#dlg')), 'Payroll setup: a person\'s W-4 shows what is on file');
+  await page.click('#dlg [data-w4="paper"]'); await page.fill('#dlg [name=signed_on]', '2026-12-20'); await page.click('#dlg button.primary'); await settled();
+  { const w = (await calls('file_w4')).at(-1)?.params; ok(w?.p_how === 'paper' && w.p_form.signed_on === '2026-12-20' && !('step4c_extra' in w.p_form), 'Payroll setup: a paper W-4 sends only what was written on it'); }
+  await page.click('main [data-person]'); await page.click('#dlg [data-opt="5"]'); await page.waitForSelector('#dlg [data-kind]');
+  ok(/DEMO-0117/.test(await page.innerText('#dlg')) && await page.locator('#dlg [data-kind]').count() === 5 && await page.locator('#dlg [data-end]').count() === 1, 'Payroll setup: a person\'s orders, with End and the five kinds to add');
+  await page.click('#dlg [data-kind="support"]'); await page.fill('#dlg [name=payee]', 'Texas Child Support Disbursement Unit'); await page.fill('#dlg [name=amount]', '300'); await page.click('#dlg button.primary'); await page.waitForSelector('#dlg [data-kind]');
+  { const o = (await calls('save_withholding_order')).at(-1)?.params.p; ok(o?.kind === 'support' && o.amount === '300' && !!o.person, 'Payroll setup: a support order goes in with its amount for each check'); }
+  await page.keyboard.press('Escape');
+  // What a code does (0863), and the old register beside our run (0864)
+  await page.goto(base + '/#/business_office/payroll-setup'); await settled();
+  ok(/Not checked by counsel or a CPA/.test(await page.innerText('main')), 'Payroll setup: starter answers are a draft, and say so');
+  await page.click('main [data-flags="deduction|DENTAL"]'); await page.selectOption('#dlg [name=medicare]', 'true'); await page.click('#dlg button.primary'); await settled();
+  ok((await calls('set_code_flags')).at(-1)?.params.p.medicare === 'true', 'Payroll setup: a code\'s Medicare answer is its own');
+  await page.goto(base + '/#/business_office/payroll?compare=1'); await settled(); await page.waitForSelector('#cmprows table');
+  { const t = await page.innerText('main'); ok(/Federal income tax/.test(t) && /\$1,082\.70/.test(t) && await page.locator('#sign').count() === 0, 'Payroll: the old register shows each line that differs, and can\'t be signed while one does'); } }
 if (SHOTS) { await page.goto(base + '/#/business_office/payroll'); await settled(); await shot('payroll');
   await page.goto(base + '/#/business_office/pay-runs'); await settled(); await shot('pay-runs');
   await page.goto(base + '/#/business_office/payroll-setup'); await settled(); await shot('payroll-setup');

@@ -20,11 +20,12 @@ reads an HR table; the test checks the function bodies. A district that turns Pa
 | DOCK | Approved unpaid absences and suspensions, at HR's daily rate |
 | ADJ | One-time adjustments, entered by one person and approved by another |
 | Deductions | `person_deductions`, stopped at the yearly limit (counting year-to-date brought over from the old system) |
+| SUPPORT, BANKRUPT, LEVY, STULOAN, ORDER | `withholding_orders` in effect, ranked and capped by `payroll_order_limits`, figured last (0861) |
 | FIT, SS, MED, TRS, TRS_CARE | Only from `tax_tables` and `trs_rates`, the official rates 0257 loads, each tied to a row of `payroll_rate_sources` |
 
 Blocking exceptions (the run cannot be approved): federal tables not loaded, FICA tables not loaded or the district has
 not said whether it takes part in Social Security, TRS rates not loaded, a code whose tax or TRS meaning is unset, an
-order on file, no rate, no account, negative net. Review exceptions: new this run, final check, change over
+order that lacks what its rule needs, no rate, no account, negative net. Review exceptions: new this run, final check, change over
 `payroll_variance_percent`, held hours.
 
 ## Who does what
@@ -77,7 +78,7 @@ How to update them each year: `docs/knowledge-base/business-finance-sources/payr
   the rest. When a rate changes during the year, HR's checks pay the days from then on; what the earlier pay had earned and
   not paid is listed on Back pay, and a second person approves it. `payroll_past_pay` keeps the pay that was replaced.
 - No full Social Security, bank or routing number is stored anywhere. A W-4 arriving by event is stripped of any
-  identifier; a paper W-4 is still refused ("Pause and confirm"): entering one by hand is a later change.
+  identifier. Every W-4, by event, on paper or from an IRS letter, goes through `file_w4` (0860), which refuses any field that is not on the form.
 - Pay runs, lines, paychecks, liabilities, elections and orders carry the legal hold guard. Their retention period is
   not set here. UNVERIFIED — LEGAL REVIEW REQUIRED.
 

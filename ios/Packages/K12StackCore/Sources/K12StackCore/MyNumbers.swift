@@ -7,6 +7,36 @@ import Foundation
 // The card shows only where the district has full numbers turned on (off everywhere but the demo until counsel and an
 // outside security review are done).
 
+/// The years I have a W-2 copy for (0865). The copy itself is a paper the server writes, with the last four digits only.
+public struct MyW2s: Sendable, Equatable {
+    public struct Year: Sendable, Equatable, Identifiable {
+        public var year: Int
+        public var corrected: Bool
+        public var id: Int { year }
+
+        public var label: String { corrected ? "\(String(year)) W-2, corrected" : "\(String(year)) W-2" }
+
+        /// The step that makes it, to print or save.
+        public var action: PlanningPublicScreens.Action {
+            let args: [String: JSONValue] = ["p_person": .null, "p_year": .number(Double(year))]
+            return PlanningPublicScreens.Action(id: "w2-\(year)", label: label, call: nil, paper: PlanningPublicScreens.PaperCall(call: .w2_paper, args: args))
+        }
+    }
+
+    public var years: [Year]
+    /// Said when there is none: why this district doesn't give them here, or when they come.
+    public var none: String
+
+    public init(json: JSONValue) {
+        none = json["stop"]?.string ?? "None yet. Payroll gives them after the year ends."
+        let rows: [JSONValue] = json["allowed"]?.bool == true ? (json["years"]?.array ?? []) : []
+        years = rows.compactMap { row in
+            guard let year = row["year"]?.number else { return nil }
+            return Year(year: Int(year), corrected: row["corrected"]?.bool ?? false)
+        }
+    }
+}
+
 public struct MyNumbers: Sendable, Equatable {
     public enum Kind: String, Sendable, CaseIterable, Identifiable {
         case bank, tax, facts

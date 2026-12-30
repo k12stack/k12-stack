@@ -259,5 +259,8 @@ For each department a chief owns, the workspace shows:
 | `payroll.run.released` | Payroll (0149, PY-08) | Finance posts one balanced entry: pay and the district's share to the positions' accounts, net pay to cash, withholdings to payables |
 | `payroll.check.voided` | Payroll (0149, PY-08) | Finance reverses that paycheck's lines; the Employee Stack marks the stub void |
 | `payroll.stub.issued` | Payroll (0149, PY-09) | The Employee Stack files the pay stub and notifies the employee (topic `payroll.pay_stub`, required) |
+| `payroll.owed.sent` | Payroll (0862) | Finance makes a bill for what was withheld, waiting for approval like any other |
+| `payroll.owed.taken_back` | Payroll (0862) | Finance puts that bill on hold |
+| `finance.payment.released`, `finance.payment.voided` | Finance | Payroll marks what was withheld as paid, or as waiting again (0862) |
 | `payroll.cutover.signed` | Payroll (0149, PY-11) | Nothing yet. Raised when the chief over Payroll signs a parallel run with no differences |
 | `employee.withholding.submitted` / `employee.deposit.submitted` | Employee Stack (not yet published) | Payroll keeps the W-4 as written (no Social Security number) and the deposit's bank name and last four |

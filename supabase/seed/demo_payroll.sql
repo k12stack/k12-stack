@@ -78,10 +78,21 @@ begin
   -- What each code counts toward, and whether the district takes part in Social Security: the demo district's own
   -- answers. A real district answers these for itself (PY-03); they are its setup, not published rates.
   update earning_codes set federal_taxable = coalesce(federal_taxable, true), trs_creditable = coalesce(trs_creditable, true) where org_id = t;
-  update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_trs = coalesce(reduces_trs, false) where org_id = t;
+  update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_medicare = coalesce(reduces_medicare, reduces_federal, false), reduces_trs = coalesce(reduces_trs, false),
+    order_counts = coalesce(order_counts, case when code in ('DENTAL', 'HEALTH', 'VISION') then 'health' else 'no' end) where org_id = t;
   update settings set value = '"not_participating"' where org_id = t and key = 'payroll_social_security' and value = '"unknown"';
   -- The salaried group's people are marked TRS members. The hourly group's are left unknown on purpose.
   update payroll_people set trs_eligible = true where org_id = t and pay_group = 'SALARIED' and trs_eligible is null;
+
+  -- Two W-4s and one child support order, all made up, so the first run shows what each does to a check (0860, 0861)
+  if not exists (select 1 from tax_elections where org_id = t) and not exists (select 1 from withholding_orders where org_id = t) then
+    insert into tax_elections (person, effective, form, how, signed_on, entered_by, org_id)
+      select z.person, date_trunc('month', current_date)::date, case z.n when 3 then '{"form_year": "2026", "filing_status": "married_jointly", "step3_amount": 4400}'::jsonb else '{"form_year": "2026", "filing_status": "head_of_household", "step4c_extra": 25}'::jsonb end, 'paper', date_trunc('month', current_date)::date, spec, t
+        from (select person, row_number() over (order by person) as n from payroll_people where org_id = t and pay_group = 'SALARIED' and status = 'Active') z where z.n in (3, 4);
+    insert into withholding_orders (person, kind, amount, medical, payee, case_no, issued_on, received_on, starts, entered_by, org_id)
+      select z.person, 'support', 210, 40, 'Texas Child Support Disbursement Unit (demo)', 'DEMO-0117', date_trunc('month', current_date)::date - 20, date_trunc('month', current_date)::date - 12, date_trunc('month', current_date)::date, mgr, t
+        from (select person, row_number() over (order by person) as n from payroll_people where org_id = t and pay_group = 'SALARIED' and status = 'Active') z where z.n = 5;
+  end if;
 
   -- The Specialist's draft is built again on the official rates and submitted, so the Manager has a run to
   -- approve and release. Only that first run, and only while nothing blocks it.

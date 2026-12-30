@@ -459,7 +459,7 @@ struct PayrollHomeView: View {
                 }
                 .font(.subheadline)
             }
-            Text("Direct deposit waits for the bank's file layout, so every paycheck is a numbered check. Withholding orders are recorded, not deducted.")
+            Text("Pay goes by deposit once a person's bank account is verified, and by numbered check until then. The bank and tax files, and comparing with the old system, are on the website.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
@@ -897,7 +897,7 @@ struct PayrollPersonView: View {
                         } header: {
                             Text("Withholding orders")
                         } footer: {
-                            Text("Recorded, not deducted. Only Managers in Payroll read orders.")
+                            Text(person.ordersNote)
                         }
                     }
                     OnTheWebsiteFooter()

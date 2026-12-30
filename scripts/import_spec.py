@@ -513,7 +513,7 @@ KINDS = [
     col("frequency", True, "monthly | semimonthly | biweekly | weekly", "", "monthly"),
     col("pay_type", False, "Salaried | Hourly", "Default Salaried.", "Salaried")]},
  {"kind": "deduction_codes", "title": "Deduction codes", "who": "Payroll (Specialist and above)",
-  "description": "The district's own deductions (insurance, annuities, dues). Whether a code reduces taxable or TRS wages is not set here: it comes only from the IRS and TRS sources (P-01, P-03), and until then any run that uses the code says Pause and confirm.",
+  "description": "The district's own deductions (insurance, annuities, dues). After loading, Payroll says on Payroll setup what each one does to taxes and TRS. A run that uses a code with no answer stops until then.",
   "columns": [
     col("code", True, "text", "Capitals, e.g. DENTAL.", "DENTAL"),
     col("name", True, "text", "", "Dental plan"),
@@ -537,7 +537,7 @@ KINDS = [
     col("code", True, "text", "A deduction code or one of K12 Stack's codes. CONTRACT_PAID is the regular pay already paid on this year's contract, for someone who leaves.", "DENTAL"),
     col("amount", True, "number", "", "220.50")]},
  {"kind": "payroll_register", "title": "Old payroll register (parallel run)", "who": "Payroll (Specialist and above)",
-  "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll compares it line for line with its own run before the cut-over is signed. No other system's layout is built without a real sample.",
+  "description": "The old system's register for one pay date, in K12 Stack's own layout: one row per employee and code. Payroll then sees each person and line that differs, on Payroll, Compare with the old system. No other system's layout is built without a real sample.",
   "columns": [
     col("pay_date", True, "date", "", "2026-09-30"),
     col("employee_id", True, "text", "", "E-1001"),

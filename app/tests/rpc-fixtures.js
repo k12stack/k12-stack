@@ -397,7 +397,7 @@ RPC.finance_setup_checklist = {"done": 5, "steps": [{"how": "Use the Chart of ac
 RPC.parallel_run_diff = [{"ours": 18320.0, "theirs": 0, "entries": ["JE-11", "JE-3", "JE-4"], "difference": 18320.0, "account_key": "199-1110", "budget_ours": null, "account_name": "199-00-1110.00-999 Cash and cash equivalents", "budget_theirs": null, "budget_difference": null}, {"ours": 3741400.0, "theirs": 0, "entries": ["JE-10", "JE-6", "JE-8"], "difference": 3741400.0, "account_key": "616-1110", "budget_ours": null, "account_name": "616-00-1110.00-999 Cash and cash equivalents", "budget_theirs": null, "budget_difference": null}, {"ours": 8258600.0, "theirs": 0, "entries": null, "difference": 8258600.0, "account_key": "BOND-A", "budget_ours": 40000000.0, "account_name": "616-81-6629.00-999 Bond Proposition A (demo)", "budget_theirs": null, "budget_difference": null}, {"ours": -12000000.0, "theirs": 0, "entries": null, "difference": -12000000.0, "account_key": "BONDP", "budget_ours": null, "account_name": "616-00-7911.00-999 Issuance of bonds (demo)", "budget_theirs": null, "budget_difference": null}];   // MG-02, recorded from the demo (first rows)
 RPC.opening_balance_status = [{"fund": "199", "entry": "JE-9001", "as_of": "2026-07-01", "status": "Draft", "debits": 250000, "credits": 249160, "difference": 840, "lines": 2, "saved_by": null}];   // MG-01, synthetic: one fund loaded and out of balance
 RPC.payroll_overview = { allowed: true, people: 21, no_group: 0, runs_open: 1, blocking: 0, tax_loaded: true, trs_loaded: true, social_security: 'not_participating', release_enabled: false, demo: true, cutover: null };   // PY-01 to PY-11, recorded from the demo
-RPC.payroll_period_totals = { allowed: true, label: 'Totals worksheet only. UNVERIFIED — LEGAL REVIEW REQUIRED: the TRS, federal and state report layouts have not been loaded, so no file is produced.',
+RPC.payroll_period_totals = { allowed: true, label: 'Totals to check figures against. This is not a filing. The files for the bank, TRS, the IRS and the state are on Bank and tax files.',
   from: '2026-12-01', to: '2026-12-31', totals: [{ kind: 'earning', code: 'REG', amount: 55456.85, people: 16 }, { kind: 'tax', code: 'TRS', amount: 4377.24, people: 16 }] };   // made-up, in the server's shape
 RPC.reissue_paycheck = { allowed: true, id: 'PR-101', gross: 4000 };
 RPC.signature_envelopes = { allowed: true, oversee: true, envelopes: [   // Core › Signatures (0204), synthetic
@@ -566,3 +566,6 @@ Object.assign(RPC, COPIES_ASSETS);
 // The class page, grading, rubrics and quizzes (0400 to 0403), recorded from the demo district (scripts/classroom-fixtures.mjs)
 import { CLASSROOM } from './classroom-fixtures.js';
 Object.assign(RPC, CLASSROOM);
+// W-4s, orders, code answers, the old register and W-2 figures (0860 to 0865)
+import { PAYROLL_LAW } from './payroll-law-fixtures.js';
+Object.assign(RPC, PAYROLL_LAW);

@@ -231,19 +231,14 @@ Work that is worth doing and is not in the current work order. One line each. No
 - MG-02 follow-on: compare the old system's budget report by line once a sample is supplied; today the old trial balance template carries an optional budget per account.
 
 ## Payroll
-- PY-05, PY-06 follow-on (0257 loaded the official rates): load each new year by migration (`docs/knowledge-base/business-finance-sources/payroll-rates-update.md`; TRS 2027-28 by Sept 1, 2027, Pub 15-T 2028 by Jan 1, 2028); a separate flag for a deduction that lowers income-tax wages but not Medicare wages (a 403(b)); the pre-April-1986 Medicare exception; the TRS statutory minimum (needs TEA's minimum salary schedule), a new member's first 90 days, grant pay and retiree surcharges; entering a paper W-4.
-- PY-03: set each earnings and deduction code's taxable and TRS flags from P-01 and P-03.
+- PY-05, PY-06 follow-on (0257 loaded the official rates): load each new year by migration (`docs/knowledge-base/business-finance-sources/payroll-rates-update.md`; TRS 2027-28 by Sept 1, 2027, Pub 15-T 2028 by Jan 1, 2028); the pre-April-1986 Medicare exception; the TRS statutory minimum (needs TEA's minimum salary schedule), a new member's first 90 days, grant pay and retiree surcharges.
 - Time and pay (0321): the XDUTY, SUB, LEAVE and COMP earning codes start with no tax or TRS flags in a real district; a run that uses one is stopped
-  until Payroll sets them (the demo sets its own).
-- PY-07: deduct withholding orders by their limits and priority, needs P-06. Today they are recorded and block the run, and no function ends an order, so in a demo an order recorded with no end date blocks every later run that pays that person until the sandbox is reset.
+  until Payroll answers for them on Payroll setup (the demo sets its own). Substitute pay, extra duty and adjustments have no TRS answer in the starter list: ask a CPA.
+- Left out of payroll by law (0860 to 0865), for counsel first (`docs/counsel/payroll-and-new-hires.md`): the $10 fee on a support order, spousal maintenance's own limits, the lump sum steps, an employee's agreement to get the W-2 only on screen, matching an old register's codes to ours, and accepting a difference that is explained.
 - Final pay (0324): a person's unused leave is not paid out when they leave (the district's policy decides), an overpayment is shown but not recovered, and a last day entered wrong can't be corrected (HR has no action for it).
-- PY-11 screens: load and compare the old system's register, sign the cut-over and turn releases on. The functions exist (`compare_pay_run`, `sign_payroll_cutover`); the chief over Payroll has no screen for them yet.
-- PY-08: direct deposit file, needs the bank's layout (V-19). Today every paycheck is a numbered check.
-- PY-10: TRS monthly report, the quarterly federal worksheet, W-2 data and file, the state wage report as reporting collections, needs P-03, P-04, P-05. Today a totals worksheet only.
 - PY-11: an import layout for another payroll system's register, only from a real sample (P-07).
 - HR side: an event that says whether a person is a TRS member (today Payroll records it, `set_trs_membership`).
-- Employee Stack: the W-4 and deposit forms that publish `employee.withholding.submitted` and `employee.deposit.submitted` (payroll already listens).
-- Payroll liabilities are tracked in `payroll_liabilities`; paying them to the IRS, TRS and vendors as Accounts Payable invoices is not built.
+- Employee Stack: a deposit form that publishes `employee.deposit.submitted` (payroll already listens). An employee's own W-4 goes through `file_w4` (0860).
 
 ## Rostering and sync
 - ClassLink's OpenID Connect issuer: confirm from ClassLink's own documentation or the district's partner settings before enabling `custom:classlink`.

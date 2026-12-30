@@ -3,7 +3,7 @@
 // screen never tells somebody their role is wrong when K12 Stack was only busy. Tested in app/tests/steady.test.mjs.
 const SECONDS = { rest: 20, long: 95, file: 180 };
 // The work of a whole office waits longer than the database's own limit. steady.test.mjs finds what is missing here.
-const LONG = /\/rpc\/(\w+_demo|\w+_practice|reset_sandbox|create_organization|import_rows|setup_import|add_load_rows|load_sample|\w+_pay_run|pay_run_review|payroll_check_figures|\w*summer_pay\w*|trs_month|save_trs_people|form_941|w2_check|wage_report|vendor_tax_forms|run_report|approve_invoices|enter_repeating_bills|post_journal_entries|make_\w+_file|\w+_next_year\w*|publish_schedule|\w+_benefits|\w+_benefit_sign_up)$/;
+const LONG = /\/rpc\/(\w+_demo|\w+_practice|reset_sandbox|create_organization|import_rows|setup_import|add_load_rows|load_sample|\w+_pay_run|pay_run_review|payroll_check_figures|\w*summer_pay\w*|trs_month|save_trs_people|form_941|w2_check|wage_report|vendor_tax_forms|run_report|approve_invoices|enter_repeating_bills|post_journal_entries|make_\w+_file|give_w2_copies|\w+_next_year\w*|publish_schedule|\w+_benefits|\w+_benefit_sign_up)$/;
 const LONGEST = /\/rpc\/(finish_health_forms|match_in_student_system|decide_class_lists)$/;
 export function limitFor(url, seconds = SECONDS) {
   const at = String(url).split('?')[0];
