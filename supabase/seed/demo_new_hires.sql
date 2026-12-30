@@ -51,7 +51,7 @@ begin
         (f, 'Section 1', sis_encrypt('{"last":"Teacher","first":"Demo","street":"100 Sample Street","city":"Cedar Springs","state":"TX","zip":"75001","born":"1994-05-17","status":"citizen","helped":"No"}'), _i9_words('Section 1'), 'Demo Teacher', teacher, first_ - 1 + time '16:20', 'phone'),
         (f, 'Section 2', sis_encrypt(jsonb_build_object('papers', jsonb_build_array(jsonb_build_object('doc', 'B1', 'issuer', 'Texas', 'number', 'SAMPLE-4471', 'expires', first_ + 900), jsonb_build_object('doc', 'C1', 'number', '0000')), 'first_day', first_, 'title', 'HR Specialist')::text),
           _i9_words('Section 2'), (select full_name from people where id = spec), spec, first_ + 1 + time '09:10', 'website');
-      insert into hr_file_opens (what, ref, about, who, did, at) values ('I-9', f, teacher, teacher, 'Signed section 1', first_ - 1 + time '16:20'), ('I-9', f, teacher, spec, 'Opened', first_ + 1 + time '09:02'), ('I-9', f, teacher, spec, 'Signed section 2', first_ + 1 + time '09:10');
+      insert into hr_file_opens (what, record_id, about, who, did, at) values ('I-9', f, teacher, teacher, 'Signed section 1', first_ - 1 + time '16:20'), ('I-9', f, teacher, spec, 'Opened', first_ + 1 + time '09:02'), ('I-9', f, teacher, spec, 'Signed section 2', first_ + 1 + time '09:10');
       update onboarding_items set done_at = first_ - 1 + time '16:20', done_by = teacher where person = teacher and paper = 'i9_1' and done_at is null;
       update onboarding_items set done_at = first_ + 1 + time '09:10', done_by = spec where person = teacher and paper = 'i9_2' and done_at is null;
     end if;
@@ -75,7 +75,7 @@ begin
   perform pg_temp.nh_ok(personnel_kinds_start(), 'the kinds');
   insert into personnel_documents (person, kind, title, dated_on, path, sha256, bytes, added_by, added_at)
     select teacher, k.id, 'College transcript (demo)', date '2016-05-14', 'sample:sample-transcript.pdf', '9f844ca18539a81a28d93e707a81a2ba42ae3d1bdb19e061f22d4705069e0246', 1446, spec, now() - interval '12 days' from personnel_kinds k where k.name = 'Transcript';
-  insert into hr_file_opens (what, ref, about, who, did, at) select 'Personnel file', d.id, d.person, spec, 'Added', d.added_at from personnel_documents d where d.person = teacher and d.path = 'sample:sample-transcript.pdf';
+  insert into hr_file_opens (what, record_id, about, who, did, at) select 'Personnel file', d.id::text, d.person, spec, 'Added', d.added_at from personnel_documents d where d.person = teacher and d.path = 'sample:sample-transcript.pdf';
 
   delete from demo_sessions where auth_user_id = uid;
   delete from auth.users where id = uid;

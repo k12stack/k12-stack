@@ -150,7 +150,7 @@ select t_ok(not exists (select 1 from probe where org in ('c0000000-0000-0000-00
 truncate probe;
 select set_config('t.break', 'on', false);
 select elevate_digest_all(), governance_morning_all(), energy_detect_all(), federal_reminder_sweep(), sub_sweep_all(), daily_notices_all();
-select t_ok((select count(*) from probe where org = :'B') = 11 and not exists (select 1 from probe where org = :'A'), 'District A fails at every one, its work is undone, and district B still gets all of it');
+select t_ok((select count(*) from probe where org = :'B') = 12 and not exists (select 1 from probe where org = :'A'), 'District A fails at every one, its work is undone, and district B still gets all of it');
 select t_ok(nullif(current_setting('k12.org', true), '') is null, 'A timer leaves no district chosen behind it');
 
 -- ===== when they run =====
