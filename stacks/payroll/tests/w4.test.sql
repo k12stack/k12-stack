@@ -49,6 +49,10 @@ select t_ok(pg_temp.why(file_w4(:'E2', :'F', 'Eva Salas', 'self')) like 'You can
 select t_ok(pg_temp.why(file_w4(null, :'F'::jsonb || '{"ssn": "666-12-3456"}', 'Eva Salas', 'self')) like '%never holds a Social Security number%', 'A Social Security number is not accepted');
 select t_ok(pg_temp.why(file_w4(null, (:'F'::jsonb || jsonb_build_object('form_year', extract(year from current_date)::int, 'step4c_extra', 'lots')), 'Eva Salas', 'self')) like '%can''t be read%', 'nor an amount that can''t be read');
 select t_ok(pg_temp.why(file_w4(null, '{"form_year": 2019, "filing_status": "single"}', 'Eva Salas', 'self')) like 'Use the 20%form%', 'nor an old form');
+-- a made-up person signs without the brackets that say so (0876)
+reset role;
+update people set full_name = 'Eva Salas (synthetic)' where id = :'E1';
+set role authenticated;
 select file_w4(null, :'F'::jsonb || jsonb_build_object('form_year', extract(year from current_date)::int), '  eva   salas ', 'self') as r \gset
 select t_ok(t_allowed(:'r'::jsonb) and (:'r'::jsonb ->> 'effective')::date = current_date, 'Signed, and used from today');
 select t_ok((my_w4() #>> '{current,step3_amount}')::numeric = 2700 and (my_w4() #>> '{current,step4c_extra}')::numeric = 25 and my_w4() #>> '{current,how}' = 'self', 'The two lines of Step 3 are added up, and she can read it back');

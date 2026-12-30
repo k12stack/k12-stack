@@ -847,7 +847,9 @@ struct CampusMyHRView: View {
                             }
                         }
                         Spacer()
-                        if item.isMine {
+                        if item.isPaper {
+                            Text("On My papers").font(.footnote).foregroundStyle(Color.secondary)
+                        } else if item.isMine {
                             Button("Done") { confirmItem = item }
                                 .buttonStyle(.borderless)
                         } else {
@@ -855,6 +857,7 @@ struct CampusMyHRView: View {
                         }
                     }
                 }
+                if h.toDo.contains(where: { $0.isPaper }) { MyPapersLink() }
             } header: {
                 Text("To do")
             }

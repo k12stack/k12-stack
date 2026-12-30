@@ -133,7 +133,7 @@ select t_ok(:did = 1 and (select array_agg(person_id) from person_capabilities w
 create table probe (job text, org uuid, seen bigint);
 alter table probe owner to k12_app;
 do $$ declare f text; begin
-  foreach f in array array['_elv_digest', '_gov_morning', '_energy_detect', '_fp_remind', 'sub_sweep', '_daily_rental_notices', '_daily_training_notices', '_daily_planning_notices',
+  foreach f in array array['_elv_digest', '_gov_morning', '_energy_detect', '_fp_remind', 'sub_sweep', '_daily_rental_notices', '_daily_newhire_notices', '_daily_training_notices', '_daily_planning_notices',
                            '_daily_public_information_notices', '_daily_athletics_notices', '_daily_timesheet_notices', '_daily_technology_notices'] loop
     if to_regprocedure(f || '()') is null then raise exception '% is gone: a timer lost its work', f; end if;
     execute format('create or replace function %I() returns int language plpgsql security definer set search_path = public as $f$ begin
@@ -143,14 +143,14 @@ do $$ declare f text; begin
   end loop; end $$;
 insert into sub_jobs (org_id, title, starts, ends) values (:'A', 'Room 4', current_date + 1, current_date + 1), (:'B', 'Room 5', current_date + 1, current_date + 1);
 select elevate_digest_all(), governance_morning_all(), energy_detect_all(), federal_reminder_sweep(), sub_sweep_all(), daily_notices_all();
-select t_ok((select count(*) from (select job from probe where org in (:'A', :'B') group by job having count(*) = 2) q) = 11, 'Each job runs once in each district');
+select t_ok((select count(*) from (select job from probe where org in (:'A', :'B') group by job having count(*) = 2) q) = 12, 'Each job runs once in each district');
 select t_ok((select bool_and(seen <= 1) from probe), 'and sees one district''s people at a time');
 select t_ok(not exists (select 1 from probe where job = '_daily_technology_notices'), 'Technology''s reminders keep their own hourly timer');
 select t_ok(not exists (select 1 from probe where org in ('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004')), 'No visitor''s copy, suspended or run-out district, or hidden demo is reached');
 truncate probe;
 select set_config('t.break', 'on', false);
 select elevate_digest_all(), governance_morning_all(), energy_detect_all(), federal_reminder_sweep(), sub_sweep_all(), daily_notices_all();
-select t_ok((select count(*) from probe where org = :'B') = 11 and not exists (select 1 from probe where org = :'A'), 'District A fails at every one, its work is undone, and district B still gets all of it');
+select t_ok((select count(*) from probe where org = :'B') = 12 and not exists (select 1 from probe where org = :'A'), 'District A fails at every one, its work is undone, and district B still gets all of it');
 select t_ok(nullif(current_setting('k12.org', true), '') is null, 'A timer leaves no district chosen behind it');
 
 -- ===== when they run =====

@@ -506,7 +506,7 @@ struct HRHiringView: View {
             let s = HRScreens.HiringScreen(json: try await hrRead(.hr_app_hiring))
             return s.allowed ? s : nil
         }) { s, ask in
-            HRIntro(text: "Job descriptions, postings that fill budgeted vacancies, and every applicant. HR screens, the hiring manager reviews, references and interviews come before any offer. Screening, interviews and offers are worked on the website for now.")
+            HRIntro(text: "Job descriptions, postings that fill budgeted vacancies, and every applicant. HR screens, the hiring manager reviews, references and interviews come before any offer. Open an applicant to screen them, schedule interviews and check references. Postings, offers and hires are worked on the website.")
             Section {
                 LabeledContent("Open postings", value: "\(s.openPostings)")
                 if s.pendingPostings > 0 { Text("\(s.pendingPostings) waiting for approval.").font(.footnote).foregroundStyle(Color.orange) }
@@ -523,8 +523,10 @@ struct HRHiringView: View {
                 Section {
                     if s.applicants.isEmpty { Text("No applications yet.").foregroundStyle(.secondary) }
                     ForEach(s.applicants) { a in
-                        HRRow(title: "\(a.name) · \(a.appNo)", detail: "\(a.status): \(a.job ?? "")", more: [a.flagWords, a.nextWords].filter { !$0.isEmpty }.joined(separator: ". "),
-                              tone: HRScreens.statusTone(a.status))
+                        HRApplicantLink(id: a.id, name: a.name) {
+                            HRRow(title: "\(a.name) · \(a.appNo)", detail: "\(a.status): \(a.job ?? "")",
+                                  more: [a.flagWords, a.nextWords].filter { !$0.isEmpty }.joined(separator: ". "), tone: HRScreens.statusTone(a.status))
+                        }
                     }
                 }
             case "Job descriptions":
@@ -1183,7 +1185,7 @@ struct HROnboardingView: View {
                     ForEach(h.items) { i in
                         VStack(alignment: .leading, spacing: 4) {
                             HRRow(title: i.label, detail: "\(i.whoWords)\(i.due.map { ", due \(HRScreens.day($0))" } ?? "")",
-                                  more: i.done ? "Done" : (i.closesItself ? "Closes itself when HR records it" : "Open"), tone: i.done ? "ok" : "warn")
+                                  more: i.done ? "Done" : i.openWords, tone: i.done ? "ok" : "warn")
                             if s.canEdit && i.hrMarks {
                                 Button("Mark it done") { ask(SafetyAction(HRScreens.completeItemForm(i))) }
                                     .buttonStyle(.borderless)
@@ -1194,6 +1196,17 @@ struct HROnboardingView: View {
                     Text("\(h.name) · \(h.done) of \(h.total) done")
                 }
             }
+        }
+    }
+}
+
+/// Where new hire papers are filled in and signed (0870).
+struct MyPapersLink: View {
+    var body: some View {
+        NavigationLink {
+            GovernanceScreenView(stack: "campus", screen: "My papers", title: "My papers")
+        } label: {
+            Label("Open My papers", systemImage: "doc.text")
         }
     }
 }
@@ -1248,7 +1261,9 @@ struct HRMyHRView: View {
                     ForEach(todo) { i in
                         VStack(alignment: .leading, spacing: 4) {
                             HRRow(title: i.label, detail: i.due.map { "Due \(HRScreens.day($0))" } ?? "", more: i.owner == "employee" ? "" : "HR does this one")
-                            if i.owner == "employee" {
+                            if i.isPaper {
+                                MyPapersLink()
+                            } else if i.owner == "employee" {
                                 Button("Done") { ask(SafetyAction(HRScreens.myItemForm(i))) }
                                     .buttonStyle(.borderless)
                             }
@@ -1463,6 +1478,21 @@ struct HRJobsView: View {
 
 // MARK: - My hiring
 
+/// Opens one applicant (0875): the application, its interviews, references and record, and the website's own steps.
+private struct HRApplicantLink<Content: View>: View {
+    let id: String
+    let name: String
+    @ViewBuilder let label: () -> Content
+
+    var body: some View {
+        NavigationLink {
+            GovernanceScreenView(stack: "hiring", screen: "Applicant", title: name, ref: id)
+        } label: {
+            label()
+        }
+    }
+}
+
 struct HRMyHiringView: View {
     var body: some View {
         SafetyPage("My hiring", closed: "My hiring is for hiring managers and interview panels.", load: { () async throws -> HRScreens.MyHiringScreen? in
@@ -1481,18 +1511,26 @@ struct HRMyHiringView: View {
             Section("My interviews") {
                 if s.interviews.isEmpty { Text("No interviews on your calendar.").foregroundStyle(.secondary) }
                 ForEach(s.interviews) { i in
-                    HRRow(title: i.candidate, detail: HRScreens.moment(i.startsAt), more: i.moreWords)
+                    if let application = i.application {
+                        HRApplicantLink(id: application, name: i.candidate) {
+                            HRRow(title: i.candidate, detail: HRScreens.moment(i.startsAt), more: i.moreWords)
+                        }
+                    } else {
+                        HRRow(title: i.candidate, detail: HRScreens.moment(i.startsAt), more: i.moreWords)
+                    }
                 }
             }
             Section {
                 if s.applicants.isEmpty { Text("No applicants have been sent to you yet. HR screens new applications first.").foregroundStyle(.secondary) }
                 ForEach(s.applicants) { a in
-                    HRRow(title: "\(a.name) · \(a.appNo)", detail: "\(a.status): \(a.job ?? "")", more: a.nextWords, tone: HRScreens.statusTone(a.status))
+                    HRApplicantLink(id: a.id, name: a.name) {
+                        HRRow(title: "\(a.name) · \(a.appNo)", detail: "\(a.status): \(a.job ?? "")", more: a.nextWords, tone: HRScreens.statusTone(a.status))
+                    }
                 }
             } header: {
                 Text("My applicants")
             } footer: {
-                Text("Reviewing, scoring interviews and checking references are done on the website for now.")
+                Text("Open an applicant to read the application, schedule and score interviews, ask for references and add notes.")
             }
             if !s.jobs.isEmpty {
                 Section("Jobs I'm hiring for") {

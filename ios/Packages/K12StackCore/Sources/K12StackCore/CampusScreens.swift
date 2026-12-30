@@ -909,6 +909,8 @@ public enum CampusScreens {
         public var due: String?
         public var done: Bool
         public var owner: String
+        /// A federal paper or a document to sign (0870): done on My papers, never checked off by hand.
+        public var isPaper: Bool = false
 
         /// The employee checks off their own items; Human Resources checks off the rest.
         public var isMine: Bool { owner == "employee" }
@@ -1041,7 +1043,8 @@ public enum CampusScreens {
             onboarding = (hr["onboarding"]?.array ?? []).compactMap { row in
                 guard let id = row["id"]?.text else { return nil }
                 return OnboardingItem(id: id, label: row["label"]?.string ?? "", due: CampusScreens.filled(row["due"]?.string),
-                                      done: row["done"]?.bool ?? false, owner: row["owner"]?.string ?? "hr")
+                                      done: row["done"]?.bool ?? false, owner: row["owner"]?.string ?? "hr",
+                                      isPaper: row["paper"]?.string != nil)
             }
             credentials = (hr["credentials"]?.array ?? []).compactMap { Credential(json: $0) }
             clearance = CampusScreens.filled(hr["clearance"]?.string)

@@ -545,10 +545,10 @@ const pages = {
     const [items, P, list] = await Promise.all([sel('onboarding_items', '*', q => q.order('due')), people(), rpc('onboarding_checklist').catch(() => null)]);
     const steps = list?.steps || [], may = !!list?.can_change;
     const who = [...new Set(items.map(i => i.person))];
-    main().innerHTML = head('Onboarding', 'A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR.') +
+    main().innerHTML = head('Onboarding', 'A checklist for each new hire. Clearance and credential items close themselves when HR records them; the employee checks off their own items in My HR. Federal papers and documents to sign close themselves on <a href="#/hr/new-hires">New hires</a>.') +
       (who.length ? who.map(p => { const mine = items.filter(i => i.person === p); const done = mine.filter(i => i.done_at).length;
         return card(`${P.$name(p)} · ${done} of ${mine.length} done`, table(mine, [{ h: 'Item', k: 'label' }, { h: 'Who', v: i => i.owner === 'hr' ? 'HR' : 'Employee' },
-          { h: 'Due', v: i => day(i.due) }, { h: '', html: i => i.done_at ? pill('Done', 'ok') : i.owner === 'hr' && !['clearance', 'credential', 'registry'].includes(i.item_key)
+          { h: 'Due', v: i => day(i.due) }, { h: '', html: i => i.done_at ? pill('Done', 'ok') : i.paper ? '<a href="#/hr/new-hires">New hires</a>' : i.owner === 'hr' && !['clearance', 'credential', 'registry'].includes(i.item_key)
             ? `<button class="ghost sm" data-done="${i.id}">Mark done</button>` : pill('Open', 'warn') }])); }).join('')
         : `<div class="empty">No one is onboarding right now.${steps.length ? ' Hire someone and their checklist starts here.' : ''}</div>`) +
       (list ? card('The new hire checklist', table(steps, [{ h: 'Step', html: x => `${esc(x.title)}${x.closes_itself ? '<div class="small muted">Closes by itself when HR records it</div>' : ''}` }, { h: 'Who', v: x => x.who === 'hr' ? 'HR' : 'Employee' },
@@ -584,7 +584,7 @@ const pages = {
         { label: 'Per check', value: pay.numbers?.check_amount != null ? money(pay.numbers.check_amount, true) : '—', sub: 'before deductions' },
         { label: 'Credentials', value: list(d.credentials).length, sub: list(d.credentials).some(c => ['Expired', 'Critical'].includes(c.status)) ? 'one needs renewal' : '', tone: list(d.credentials).some(c => ['Expired', 'Critical'].includes(c.status)) ? 'bad' : '' }]) +
       (mine.length ? card('To do', table(mine, [{ h: 'Item', k: 'label' }, { h: 'Due', v: i => day(i.due) },
-        { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
+        { h: '', html: i => i.paper ? '<a href="#/campus/my-papers">Open My papers</a>' : i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
       card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` + '<div id="mynumbers"></div><div id="myw2"></div>' +
       (time.e ? card('My time', problem(time.e)) : Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +

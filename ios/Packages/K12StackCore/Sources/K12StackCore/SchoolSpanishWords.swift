@@ -1389,8 +1389,9 @@ Say why the decision should change.	Diga por qué debe cambiar la decisión.
 Give the paper a title.	Póngale un título al documento.
 That file is not where this grievance's papers are kept.	Ese archivo no está donde se guardan los documentos de esta queja.
 That sample paper is not here.	Ese documento de muestra no está aquí.
-We couldn't open that file. It may have been removed. Try again in a moment, or ask Board Services.	No pudimos abrir ese archivo. Puede que lo hayan quitado. Intente de nuevo en un momento o pregunte a la oficina de la Junta.
-The stored file does not match its fingerprint, so it was not opened. Tell Board Services.	El archivo guardado no coincide con su huella, así que no se abrió. Avise a Servicios de la Mesa Directiva.
+We couldn't open that file. It may have been removed. Try again in a moment, or ask the office that keeps it.	No pudimos abrir ese archivo. Puede que lo hayan quitado. Intente de nuevo en un momento o pregunte a la oficina que lo guarda.
+The stored file does not match its fingerprint, so it was not opened. Tell the office that keeps it.	El archivo guardado no coincide con su huella, así que no se abrió. Avise a la oficina que lo guarda.
+That file is over 10 MB. Save it smaller, or scan it in black and white.	Ese archivo pesa más de 10 MB. Guárdelo más pequeño o escanéelo en blanco y negro.
 This kind of file opens in its own program.	Este tipo de archivo se abre en su propio programa.
 Open it	Abrirlo
 Save it	Guardarlo

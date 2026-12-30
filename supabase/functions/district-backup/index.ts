@@ -52,7 +52,7 @@ const storage = {
     return data.signedUrl;
   },
 };
-const FILE_BUCKETS = ['board-files', 'district-documents', 'elevate-visit-files', 'learning-files', 'public-records', 'signature-files', 'work-order-photos'];
+const FILE_BUCKETS = ['board-files', 'district-documents', 'elevate-visit-files', 'learning-files', 'personnel-files', 'public-records', 'signature-files', 'work-order-photos'];
 const oauth = {
   google_drive: { clientId: env('GOOGLE_BACKUP_CLIENT_ID'), clientSecret: env('GOOGLE_BACKUP_CLIENT_SECRET'), redirectUri: env('BACKUP_REDIRECT_URI') },
   onedrive: { clientId: env('MS_BACKUP_CLIENT_ID'), clientSecret: env('MS_BACKUP_CLIENT_SECRET'), redirectUri: env('BACKUP_REDIRECT_URI') },

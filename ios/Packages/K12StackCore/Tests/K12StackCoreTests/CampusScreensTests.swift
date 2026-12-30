@@ -264,7 +264,7 @@ final class CampusScreensTests: XCTestCase {
                           "pay_dates": ["2026-12-15", "2026-12-31", "2027-01-15", "2027-01-31", "2027-02-15", "2027-02-28", "2027-03-15", "2027-03-31"]},
              "onboarding": [{"id": "o1", "label": "Read and acknowledge the employee handbook", "due": "2026-12-05", "done": false, "owner": "employee"},
                             {"id": "o2", "label": "Benefits enrollment confirmed", "due": "2026-12-30", "done": false, "owner": "hr"},
-                            {"id": "o3", "label": "Form I-9 completed", "due": "2026-12-03", "done": true, "owner": "hr"}],
+                            {"id": "o3", "label": "Form I-9 completed", "due": "2026-12-03", "done": true, "owner": "hr", "paper": "i9_2"}],
              "credentials": [], "clearance": "2026-11-20"}
             """#),
             leave: json(#"""
@@ -288,6 +288,7 @@ final class CampusScreensTests: XCTestCase {
         XCTAssertEqual(hr.nextWords(today: "2026-12-21"),
                        "One thing is yours to do: Read and acknowledge the employee handbook. Human Resources has 1 onboarding step left. ER-2026-0011 waits for you to acknowledge receiving it. Your timesheet for the week of Dec 6, 2026 came back to fix. Your next payday is Dec 31, 2026.")
         XCTAssertEqual(hr.toDo.map(\.id), ["o1", "o2"])
+        XCTAssertEqual(hr.onboarding.map(\.isPaper), [false, false, true], "A paper is signed on My papers, not checked off")
         XCTAssertEqual(hr.paydays(from: "2026-12-21"), ["2026-12-31", "2027-01-15", "2027-01-31", "2027-02-15", "2027-02-28", "2027-03-15"])
         XCTAssertEqual(hr.daysWords, "89 of 187 days, 187SEP calendar")
         XCTAssertEqual(hr.payLines.count, 2)

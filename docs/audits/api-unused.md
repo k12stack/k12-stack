@@ -8,7 +8,7 @@ meant for district tools that aren't built yet. Functions starting with `_` here
 row-level-security policies call, which must stay executable by signed-in users (0088); `orgs.test.sql` checks that. **The owner reviews this list**; a later migration revokes the ones
 confirmed unused. Each still passes its own authority check, so being on this list is not by itself a hole.
 
-644 functions:
+663 functions:
 
 - `_campus_learning`
 - `_enrolled`
@@ -244,8 +244,13 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `grievance_state_draft`
 - `hand_over_equipment`
 - `health_form_paper`
+- `hire_notice_add`
+- `hire_notice_end`
+- `hire_notice_send`
 - `hiring_access`
 - `hold_pia_records`
+- `hr_app_application`
+- `hr_app_application_file`
 - `hr_app_calendars`
 - `hr_app_clearances`
 - `hr_app_credentials`
@@ -265,6 +270,11 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `hr_reports_to`
 - `hr_staff`
 - `hr_supervisor`
+- `i9_name_person`
+- `i9_reopen`
+- `i9_section1`
+- `i9_section2`
+- `i9_supplement_b`
 - `import_bank_statement`
 - `import_open_invoice`
 - `import_open_po`
@@ -306,6 +316,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `made_up_papers`
 - `mark_forecast`
 - `mark_key_date`
+- `mark_new_hire_reported`
 - `mark_video_captions`
 - `match_bank_lines`
 - `match_bid_firm`
@@ -328,6 +339,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `my_stack_settings`
 - `my_todo`
 - `my_training`
+- `my_w4`
 - `my_work_orders`
 - `my_work_to_take`
 - `nearby_it_tickets`
@@ -353,6 +365,12 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `payroll_run_app`
 - `payroll_setup_app`
 - `payroll_staff`
+- `personnel_file_access`
+- `personnel_file_add`
+- `personnel_file_open`
+- `personnel_file_take_out`
+- `personnel_kind_save`
+- `personnel_kinds_start`
 - `pf_add_review_upload`
 - `pick_plan_need`
 - `picture_badge_sheet`
@@ -408,6 +426,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `record_paper_contract`
 - `record_plan_presentation`
 - `record_training`
+- `record_withholding_order`
 - `recurring_not_posted`
 - `refund_effect`
 - `register_construction_contract`
@@ -547,7 +566,6 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `set_lti_tool_more`
 - `set_outside_check`
 - `set_override`
-- `set_payroll_release`
 - `set_plan_money`
 - `set_primary_caregiver`
 - `set_raise_for_plan`
@@ -586,6 +604,7 @@ confirmed unused. Each still passes its own authority check, so being on this li
 - `start_enrollment_outlook`
 - `start_family_payment`
 - `start_forecast`
+- `start_hire_papers`
 - `start_my_life_event`
 - `start_onboarding`
 - `step_aside_from_grievance`

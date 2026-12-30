@@ -118,7 +118,7 @@ private struct GCPaperPreview: ViewModifier {
     do {
         data = try await Backend.shared.readStored(file)
     } catch ServerError.unreadable {
-        throw GovernanceScreens.Problem("The stored file does not match its fingerprint, so it was not opened. Tell Board Services.")
+        throw GovernanceScreens.Problem("The stored file does not match its fingerprint, so it was not opened. Tell the office that keeps it.")
     }
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -159,6 +159,9 @@ private struct GCOpenLink<Content: View>: View {
         } else if stack == "learning", target == "Grade work", let ref = open.ref, ref.contains("/"), let work = ref.split(separator: "/").first, let who = ref.split(separator: "/").last {
             // A student's work opens on the grading desk (0684): "work/student".
             NavigationLink { CLStudentWorkView(assignment: String(work), start: String(who)) } label: { label() }
+        } else if target == "Sign", let envelope = open.ref {
+            // A document to sign, from My papers (0870): the phone's own signing.
+            NavigationLink { SignatureEnvelopeLink(id: envelope) } label: { label() }
         } else if GovernanceScreens.draws(stack, target) {
             NavigationLink {
                 GovernanceScreenView(stack: stack, screen: target, title: schoolWords(target), ref: open.ref, district: district, student: student)
@@ -760,7 +763,7 @@ struct GovernanceActionForm: View {
         }
         if let link = action.link {
             Section {
-                Link(destination: link) { Label("Open the source", systemImage: "arrow.up.right.square") }
+                Link(destination: link) { Label(action.linkLabel ?? "Open the source", systemImage: "arrow.up.right.square") }
             }
         }
         if action.kind == .attach {
@@ -988,6 +991,9 @@ struct GovernanceActionForm: View {
     /// the step is given its fingerprint and where it is.
     private func store(_ document: PickedDocument, _ place: GovernanceScreens.Action.Place, into args: JSONValue) async throws -> JSONValue {
         guard !document.isTooLarge else { throw GovernanceScreens.Problem("That file is too large to send. Send a smaller copy.") }
+        if place.kind == "personnel", document.data.count > StoredFile.mostPersonnelBytes {
+            throw GovernanceScreens.Problem("That file is over 10 MB. Save it smaller, or scan it in black and white.")
+        }
         let (call, asks) = place.asks(sha256: document.sha256, ext: document.ext)
         let reply = try await Backend.shared.call(call, asks)
         if let refused = GovernanceScreens.refusal(reply) { throw GovernanceScreens.Problem(refused) }

@@ -24,7 +24,7 @@ set role authenticated;
 select pg_temp.me(:'TOM');
 select t_ok(not t_allowed(register_compare()), 'Only Payroll sees it');
 select pg_temp.me(:'PAT');
-select t_ok(register_compare() -> 'run' = 'null' and register_compare() ->> 'why_not' like 'Real pay stays off until%', 'With no old register loaded there is nothing to compare, and it says what real pay waits for');
+select t_ok(register_compare() -> 'run' = 'null' and register_compare() ->> 'why_not' like 'Real pay is not open to any district yet%', 'With no old register loaded there is nothing to compare, and it says what real pay waits for');
 select draft_pay_run('MON', '2026-09-30') ->> 'id' as r1 \gset
 select draft_pay_run('MON2', '2026-09-30') ->> 'id' as r2 \gset
 -- the old system: the same, but for one line of Eva's, and someone we don't have
@@ -37,7 +37,7 @@ select t_ok(:'c'::jsonb #>> '{rows,0,employee_id}' = 'E-9' and (:'c'::jsonb #>> 
 select t_ok((register_compare(:'r1', 'Eva') ->> 'total')::int = 1, 'and one can be found by name');
 select pg_temp.me(:'CORA');
 select t_ok(pg_temp.why(sign_payroll_cutover(:'r1')) like '2 lines are still different%', 'With a difference left it can''t be signed');
-select t_ok(pg_temp.why(set_payroll_release(true)) like 'Real pay stays off until%', 'nor real pay turned on');
+select t_ok(pg_temp.why(set_payroll_release(true)) like 'Real pay is not open to any district yet%', 'nor real pay turned on');
 select pg_temp.me(:'PAT');
 select load_payroll_register_line('2026-09-30', 'E-9', 'REG', -1000), load_payroll_register_line('2026-09-30', 'E-1', 'FIT', -10);
 select t_ok((register_compare() ->> 'differ')::int = 0, 'Put right, nothing differs');
@@ -48,12 +48,19 @@ select pg_temp.me(:'CORA');
 select t_ok(pg_temp.why(sign_payroll_cutover('PR-NONE')) like 'That run pays no one%', 'An empty run beside an empty register is not proof');
 select t_ok(t_allowed(sign_payroll_cutover(:'r1')), 'The chief over Payroll signs');
 select t_ok(register_compare() #>> '{signed,run}' = :'r1', 'and the screen shows it');
-select t_ok(register_compare() -> 'cautions' @> '["W-4s are still off here, so everyone is withheld as Single with no other entries."]' and register_compare() -> 'why_not' = 'null', 'and reads what real pay would still leave out before turning it on');
+select t_ok(register_compare() -> 'cautions' @> '["W-4s are still off here, so everyone is withheld as Single with no other entries."]' and register_compare() ->> 'why_not' like 'Real pay is not open to any district yet%', 'and reads what real pay would still leave out, and that it is not open yet (0876)');
+select t_ok(pg_temp.why(set_payroll_release(true)) like 'Real pay is not open to any district yet%', 'and the button says the same');
+reset role;
+create or replace function _real_numbers_open() returns boolean language sql immutable as $$ select true $$;   -- as a migration would, after counsel
+set role authenticated;
 select pg_temp.me(:'PAD');
 select t_ok(not t_allowed(set_payroll_release(true)) and register_compare() ->> 'why_not' = 'The chief over Payroll turns real pay on.', 'No one else can');
 select pg_temp.me(:'CORA');
 select t_ok(t_allowed(set_payroll_release(true)), 'The chief turns it on');
-select t_ok((register_compare() ->> 'enabled')::boolean and t_allowed(set_payroll_release(false)), 'and off');
+reset role;
+create or replace function _real_numbers_open() returns boolean language sql immutable as $$ select false $$;
+set role authenticated;
+select t_ok((register_compare() ->> 'enabled')::boolean and t_allowed(set_payroll_release(false)), 'and off, which always works');
 reset role;
 -- loading the same file twice doubles it, and the screen says so
 insert into payroll_register_lines (pay_date, employee_id, code, amount, loaded_at) values ('2026-09-30', 'E-1', 'REG', 5000, now() + interval '1 hour');

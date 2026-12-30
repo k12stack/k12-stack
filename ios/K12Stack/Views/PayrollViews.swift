@@ -100,6 +100,9 @@ struct AreaScreenView: View {
         case ("hr", "My hiring"): HRMyHiringView()
         case ("hr", "Hiring desk"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Job descriptions"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "New hires"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "I-9 forms"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
+        case ("hr", "Personnel files"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Contracts"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Pay plans"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("hr", "Raise options"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
@@ -111,6 +114,7 @@ struct AreaScreenView: View {
         case ("campus", "My requests"): MyRequestsView()
         case ("campus", "My HR"): CampusMyHRView()
         // My job and Staffing (0575), and Human Resource's five below: described once by the server for the website and the phone
+        case ("campus", "My papers"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "My job"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("campus", "Shop"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)
         case ("business_office", "Price lists"): GovernanceScreenView(stack: screen.stack, screen: screen.screen, title: screen.title)

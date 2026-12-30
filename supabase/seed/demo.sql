@@ -1033,7 +1033,7 @@ begin
 
   -- ---------- Onboarding: HR's part done for the demo teacher; their own items wait for them ----------
   perform pg_temp.act('hr_clerk');
-  for x in select id from onboarding_items where org_id = current_org() and person = tch and owner = 'hr' and done_at is null and item_key not in ('clearance', 'credential') loop
+  for x in select id from onboarding_items where org_id = current_org() and person = tch and owner = 'hr' and done_at is null and item_key not in ('clearance', 'credential') and paper is null loop
     perform pg_temp.ok(complete_onboarding_item(x.id, 'Done (demo)'), 'onboarding item');
   end loop;
   for x in select id from onboarding_items where org_id = current_org() and person = (E || '11')::uuid and item_key = 'accounts' and done_at is null loop

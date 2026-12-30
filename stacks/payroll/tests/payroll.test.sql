@@ -220,7 +220,14 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', :'PAD', false);
 select t_ok(not t_allowed(set_payroll_release(true)), 'Only the chief over Payroll turns releases on');
 select set_config('request.jwt.claim.sub', :'CORA', false);
+select t_ok((set_payroll_release(true) ->> 'reason') like 'Real pay is not open to any district yet%', 'and not even the chief while counsel has not confirmed the rules (0876)');
+reset role;
+create or replace function _real_numbers_open() returns boolean language sql immutable as $$ select true $$;   -- as a migration would, after counsel
+set role authenticated;
 select t_ok(t_allowed(set_payroll_release(true)), 'and then they are on');
+reset role;
+create or replace function _real_numbers_open() returns boolean language sql immutable as $$ select false $$;
+set role authenticated;
 select set_config('request.jwt.claim.sub', :'PAD', false);
 select t_ok(t_allowed(release_pay_run(:'run1')), 'The run is released');
 select t_ok((select count(*) from paychecks where run = :'run1') = 2 and (select bool_and(number is not null) from paychecks where run = :'run1'),
