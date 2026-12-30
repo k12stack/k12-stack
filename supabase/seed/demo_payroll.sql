@@ -78,7 +78,8 @@ begin
   -- What each code counts toward, and whether the district takes part in Social Security: the demo district's own
   -- answers. A real district answers these for itself (PY-03); they are its setup, not published rates.
   update earning_codes set federal_taxable = coalesce(federal_taxable, true), trs_creditable = coalesce(trs_creditable, true) where org_id = t;
-  update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_trs = coalesce(reduces_trs, false) where org_id = t;
+  update deduction_codes set reduces_federal = coalesce(reduces_federal, false), reduces_medicare = coalesce(reduces_medicare, reduces_federal, false), reduces_trs = coalesce(reduces_trs, false),
+    order_counts = coalesce(order_counts, case when code in ('DENTAL', 'HEALTH', 'VISION') then 'health' else 'no' end) where org_id = t;
   update settings set value = '"not_participating"' where org_id = t and key = 'payroll_social_security' and value = '"unknown"';
   -- The salaried group's people are marked TRS members. The hourly group's are left unknown on purpose.
   update payroll_people set trs_eligible = true where org_id = t and pay_group = 'SALARIED' and trs_eligible is null;

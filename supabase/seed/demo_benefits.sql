@@ -40,7 +40,8 @@ begin
   perform pg_temp.bn_ok(share_raise_option(o), 'a raise to Finance');
 
   -- ---------- Three plan years: last year, this year, and next year with sign-up open ----------
-  insert into deduction_codes (org_id, code, name, side, reduces_federal) values (t, 'HEALTH', 'Health plan', 'employee', true), (t, 'HEALTH_D', 'Health plan, the district''s part', 'employer', null), (t, 'VISION', 'Vision plan', 'employee', true), (t, 'HSA', 'Health savings account', 'employee', true) on conflict do nothing;
+  insert into deduction_codes (org_id, code, name, side, reduces_federal, reduces_medicare, reduces_trs, order_counts, w2_box) values (t, 'HEALTH', 'Health plan', 'employee', true, true, false, 'health', null), (t, 'HEALTH_D', 'Health plan, the district''s part', 'employer', false, false, false, null, null),
+    (t, 'VISION', 'Vision plan', 'employee', true, true, false, 'health', null), (t, 'HSA', 'Health savings account', 'employee', true, true, false, 'no', 'W') on conflict do nothing;
   s := array[(m0 - interval '22 months')::date, (m0 - interval '10 months')::date, (m0 + interval '2 months')::date, (m0 + interval '14 months')::date];
   for k in 1 .. 3 loop
     perform pg_temp.bn_act('hr_specialist');
