@@ -75,8 +75,8 @@ select t_ok(t_allowed(enter_election_for(:'E1', 'deposit', '2026-09-01', '{"bank
             'A deposit election from a paper form');
 select t_ok((select last4 from deposit_elections where person = :'E1') = '6789', 'keeps the last four digits only');
 select t_ok(not t_allowed(enter_election_for(:'E1', 'deposit', '2026-09-01', '{"account": "6789"}')), 'and needs the bank''s name');
-select t_ok((enter_election_for(:'E1', 'w4', '2026-09-01', '{"filing_status": "single"}') ->> 'reason') like '%Pause and confirm%',
-            'A paper W-4 waits for P-01 and saves nothing');
+select t_ok((enter_election_for(:'E1', 'w4', '2026-09-01', '{"form_year": 2026, "filing_status": "single", "signed_on": "2026-09-01"}') ->> 'reason') like '%off in every real district until counsel%',
+            'In a real district a paper W-4 waits for counsel and saves nothing (w4.test.sql has the rest)');
 reset role;
 select set_config('request.jwt.claim.sub', :'E1', false);
 select _publish('employee.withholding.submitted', jsonb_build_object('person', :'E1', 'effective', '2026-09-01',
