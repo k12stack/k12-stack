@@ -149,7 +149,8 @@ public struct RateSource: Sendable, Equatable, Identifiable, Hashable {
     public var checked: String
     public var id: String { "\(kind)|\(covers)" }
 
-    public static let kinds = ["federal_withholding": "Federal income tax withholding", "fica": "Social Security and Medicare",
+    public static let kinds = ["order_limit": "Limits on withholding orders", "levy_exempt": "What a tax levy leaves",
+                               "federal_withholding": "Federal income tax withholding", "fica": "Social Security and Medicare",
                                "additional_medicare": "Additional Medicare", "medicare_coverage": "Medicare for staff hired before April 1986",
                                "trs": "TRS contributions", "state_income_tax": "Texas state income tax"]
 
@@ -361,14 +362,24 @@ public struct PayrollSetup: Sendable, Equatable {
         earnings = (json["earnings"]?.array ?? []).compactMap { row in
             guard let code = row["code"]?.string else { return nil }
             return Code(code: code, name: row["name"]?.string ?? code,
-                        detail: "Federally taxable: \(Self.flag(row["federal"]?.bool)) · TRS creditable: \(Self.flag(row["trs"]?.bool))")
+                        detail: "Taxed: \(Self.answer(row["federal"]?.bool)) · Counts for TRS: \(Self.answer(row["trs"]?.bool))")
         }
         deductions = (json["deductions"]?.array ?? []).compactMap { row in
             guard let code = row["code"]?.string else { return nil }
             let side = row["side"]?.string == "employer" ? "Paid by the district" : "Paid by the employee"
             let limit = row["limit"]?.string.map { " · Yearly limit \($0)" } ?? ""
-            return Code(code: code, name: row["name"]?.string ?? code, detail: side + limit)
+            // Medicare has its own answer: a 403(b) lowers income tax and not Social Security or Medicare (0863)
+            let income = "Lowers income tax: \(Self.answer(row["federal"]?.bool))"
+            let medicare = "Lowers Social Security and Medicare: \(Self.answer(row["medicare"]?.bool))"
+            let trs = "Lowers TRS: \(Self.answer(row["trs"]?.bool))"
+            return Code(code: code, name: row["name"]?.string ?? code, detail: [side + limit, income, medicare, trs].joined(separator: " · "))
         }
+    }
+
+    /// What a code does to taxes or TRS: Yes, No, or not answered yet. A run that uses one with no answer stops.
+    public static func answer(_ value: Bool?) -> String {
+        guard let value else { return "Not answered" }
+        return value ? "Yes" : "No"
     }
 
     /// Yes, No, or "Pause and confirm" when the district has not said.
@@ -386,6 +397,8 @@ public struct PayrollPerson: Sendable, Equatable {
     public var facts: [(String, String)]
     public var deductions: [String]
     public var orders: [String]?
+    /// Said under the orders: how they are taken, or why this district doesn't take them yet.
+    public var ordersNote: String
 
     public static func == (a: PayrollPerson, b: PayrollPerson) -> Bool {
         a.allowed == b.allowed && a.name == b.name && a.deductions == b.deductions && a.orders == b.orders
@@ -404,14 +417,24 @@ public struct PayrollPerson: Sendable, Equatable {
         } else {
             facts.append(("Deposit election", "None on file"))
         }
+        if let form = json["w4"]?["form_year"]?.string {
+            facts.append(("W-4", "\(form) form, used from \(PlainDay.words(json["w4"]?["effective"]?.string))"))
+        } else {
+            facts.append(("W-4", "None on file, so tax is withheld as Single"))
+        }
         self.facts = facts
+        ordersNote = json["orders_stop"]?.string
+            ?? "Taken from pay up to the legal limit. The check says how each was worked out. Only Managers in Payroll read orders."
         deductions = (json["deductions"]?.array ?? []).map { row in
             let amount = row["amount"]?.string ?? row["percent"]?.number.map { "\(($0 * 100).formatted())%" } ?? ""
             return "\(row["code"]?.string ?? "") \(amount) from \(PlainDay.words(row["starts"]?.string))"
                 + (row["ends"]?.string.map { " to \(PlainDay.words($0))" } ?? "")
         }
         if let list = json["orders"]?.array {
-            orders = list.map { "\($0["kind"]?.string ?? "") to \($0["payee"]?.string ?? "")" }
+            orders = list.map { row in
+                let amount = row["amount"]?.string.map { ", \($0) a check" } ?? ""
+                return "\(row["kind"]?.string ?? "") to \(row["payee"]?.string ?? "")\(amount)"
+            }
         } else {
             orders = nil
         }

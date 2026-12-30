@@ -84,6 +84,16 @@ begin
   -- The salaried group's people are marked TRS members. The hourly group's are left unknown on purpose.
   update payroll_people set trs_eligible = true where org_id = t and pay_group = 'SALARIED' and trs_eligible is null;
 
+  -- Two W-4s and one child support order, all made up, so the first run shows what each does to a check (0860, 0861)
+  if not exists (select 1 from tax_elections where org_id = t) and not exists (select 1 from withholding_orders where org_id = t) then
+    insert into tax_elections (person, effective, form, how, signed_on, entered_by, org_id)
+      select z.person, date_trunc('month', current_date)::date, case z.n when 3 then '{"form_year": "2026", "filing_status": "married_jointly", "step3_amount": 4400}'::jsonb else '{"form_year": "2026", "filing_status": "head_of_household", "step4c_extra": 25}'::jsonb end, 'paper', date_trunc('month', current_date)::date, spec, t
+        from (select person, row_number() over (order by person) as n from payroll_people where org_id = t and pay_group = 'SALARIED' and status = 'Active') z where z.n in (3, 4);
+    insert into withholding_orders (person, kind, amount, medical, payee, case_no, issued_on, received_on, starts, entered_by, org_id)
+      select z.person, 'support', 210, 40, 'Texas Child Support Disbursement Unit (demo)', 'DEMO-0117', date_trunc('month', current_date)::date - 20, date_trunc('month', current_date)::date - 12, date_trunc('month', current_date)::date, mgr, t
+        from (select person, row_number() over (order by person) as n from payroll_people where org_id = t and pay_group = 'SALARIED' and status = 'Active') z where z.n = 5;
+  end if;
+
   -- The Specialist's draft is built again on the official rates and submitted, so the Manager has a run to
   -- approve and release. Only that first run, and only while nothing blocks it.
   select id into r from pay_runs where org_id = t and pay_group = 'SALARIED' and drafted_by = spec order by drafted_at, id limit 1;

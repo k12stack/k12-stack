@@ -67,12 +67,14 @@ final class PayrollTests: XCTestCase {
         {"allowed": true, "people": [{"id": "p-1", "name": "Demo Teacher", "group": null, "pay": "$5,000.00 × 12", "trs": null, "status": "Active", "deductions": ["HEALTH"]}],
          "groups": [{"id": "MONTHLY", "name": "Monthly salaried", "frequency": "monthly", "pay_type": "Salaried"}],
          "earnings": [{"code": "REG", "name": "Regular pay", "federal": true, "trs": true}],
-         "deductions": [{"code": "HEALTH", "name": "Health plan", "side": "employee", "limit": null}]}
+         "deductions": [{"code": "HEALTH", "name": "Health plan", "side": "employee", "limit": null},
+                        {"code": "403B", "name": "403(b)", "side": "employee", "limit": null, "federal": true, "medicare": false, "trs": false}]}
         """#))
         XCTAssertEqual(setup.people.first?.deductions, ["HEALTH"])
         XCTAssertEqual(PayrollSetup.flag(setup.people.first?.trs), "Pause and confirm")
         XCTAssertEqual(setup.groups.first?.detail, "monthly · Salaried")
-        XCTAssertEqual(setup.deductions.first?.detail, "Paid by the employee")
+        XCTAssertEqual(setup.deductions.first?.detail, "Paid by the employee · Lowers income tax: Not answered · Lowers Social Security and Medicare: Not answered · Lowers TRS: Not answered")
+        XCTAssertEqual(setup.deductions.last?.detail, "Paid by the employee · Lowers income tax: Yes · Lowers Social Security and Medicare: No · Lowers TRS: No")
 
         let person = PayrollPerson(json: json(#"""
         {"allowed": true, "person": {"name": "Demo Teacher", "group": "MONTHLY", "pay": "$5,000.00 × 12", "trs": true, "status": "Active"},
@@ -81,7 +83,16 @@ final class PayrollTests: XCTestCase {
         """#))
         XCTAssertEqual(person.deductions, ["HEALTH $120.00 from Sep 1, 2026"])
         XCTAssertNil(person.orders, "Withholding orders are for Managers in Payroll only")
-        XCTAssertEqual(person.facts.last?.1, "Sample Bank, account ending 1234")
+        XCTAssertEqual(person.facts.dropLast().last?.1, "Sample Bank, account ending 1234")
+        XCTAssertEqual(person.facts.last?.1, "None on file, so tax is withheld as Single")
+
+        let ordered = PayrollPerson(json: json(#"""
+        {"allowed": true, "person": {"name": "Demo Teacher"}, "w4": {"form_year": "2027", "effective": "2027-01-15"}, "orders_stop": "Orders are off here.",
+         "orders": [{"kind": "Child support", "payee": "State unit", "amount": "$250.00"}]}
+        """#))
+        XCTAssertEqual(ordered.facts.last?.1, "2027 form, used from Jan 15, 2027")
+        XCTAssertEqual(ordered.orders, ["Child support to State unit, $250.00 a check"])
+        XCTAssertEqual(ordered.ordersNote, "Orders are off here.")
     }
 
     func testTheStacksListGroupsScreensByStackAndNamesItAsTheWebsiteDoes() {

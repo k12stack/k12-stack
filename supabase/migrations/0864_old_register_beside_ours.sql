@@ -78,6 +78,15 @@ end $do$;
 update settings set basis = 'Owner decision: pay runs move real money only after the entity owns the project, a second reviewer is named and the district has signed a run that matches its old system.' where key = 'payroll_release_enabled';
 update subscriptions set purpose = 'Payroll: an employee''s own W-4, kept as written' where stack = 'payroll' and pattern = 'employee.withholding.submitted';
 
+-- The to-do card, the import sheets and one message, in the same words
+do $do$ begin
+  perform pg_temp.swap('signoff_todo(jsonb)', $x$'Sign: payroll cut-over on parallel run ' || v_run$x$, $x$'Sign: payroll here matches the old system, run ' || v_run$x$);
+  perform pg_temp.swap('signoff_review(jsonb)', $x$paper := 'The payroll cut-over'; who := 'The chief over Payroll signs the cut-over.';$x$, $x$paper := 'Payroll matches the old system'; who := 'The chief over Payroll signs it.';$x$);
+  perform pg_temp.swap('_import_row(text,jsonb)', $x$(tax and TRS meaning: Pause and confirm)$x$, $x$(say what it does to taxes and TRS on Payroll setup)$x$);
+end $do$;
+update import_kinds set description = 'The district''s own deductions (insurance, annuities, dues). After loading, Payroll says on Payroll setup what each one does to taxes and TRS. A run that uses a code with no answer stops until then.' where kind = 'deduction_codes';
+update import_kinds set description = 'The old system''s register for one pay date, in K12 Stack''s own layout: one row per employee and code. Payroll then sees each person and line that differs, on Payroll, Compare with the old system. No other system''s layout is built without a real sample.' where kind = 'payroll_register';
+
 revoke all on function _register_differences(text), register_compare(text, text, int) from public, anon, authenticated;
 grant execute on function register_compare(text, text, int) to authenticated;
 select _hand_functions_to_app();

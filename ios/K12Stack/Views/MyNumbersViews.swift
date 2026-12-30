@@ -14,6 +14,55 @@ struct MyNumbersSection: View {
             } label: {
                 Label("Where my pay goes", systemImage: "building.columns")
             }
+            NavigationLink {
+                MyW2View()
+            } label: {
+                Label("My W-2", systemImage: "doc.text")
+            }
+        }
+    }
+}
+
+/// My W-2 (0865): the years Payroll has given me a copy for, each one to view, print or save.
+struct MyW2View: View {
+    @State private var mine: MyW2s?
+    @State private var problem: String?
+
+    var body: some View {
+        List {
+            GlassRows {
+                if let mine {
+                    Section {
+                        if mine.years.isEmpty { Text(mine.none).foregroundStyle(.secondary) }
+                        ForEach(mine.years) { year in
+                            PaperButton(action: year.action)
+                        }
+                    } footer: {
+                        if !mine.years.isEmpty {
+                            Text("These are the figures on your W-2, with the last four digits of your number only. The district still gives you the form on paper, unless you agreed to get it only on screen.")
+                        }
+                    }
+                } else if let problem {
+                    Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                } else {
+                    Section { ProgressView() }
+                }
+            }
+        }
+        .glassList()
+        .privacySensitive()
+        .navigationTitle("My W-2")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            mine = MyW2s(json: try await Backend.shared.call(.my_w2s, .object([:])))
+            problem = nil
+        } catch {
+            if mine == nil { problem = Assistant.message(error) }
         }
     }
 }

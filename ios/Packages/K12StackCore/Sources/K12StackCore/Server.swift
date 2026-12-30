@@ -1182,6 +1182,9 @@ public enum ServerCall: String, CaseIterable, Sendable {
     // Where my pay goes (0606, 0610): the person's own bank account, Social Security number, and name and address
     case my_numbers
     case save_my_number
+    // My own W-2 figures, to view and print (0865)
+    case my_w2s
+    case w2_paper
     // Scan or send any document (0310, 0311): what it looks like and what the person can do with it, then the step they
     // confirm: a receipt for reimbursement or for their own district card, a delivery received into stock, a paper for
     // a vendor's file, a document kept, or a contract sent for review and read back. Each checks again who may.

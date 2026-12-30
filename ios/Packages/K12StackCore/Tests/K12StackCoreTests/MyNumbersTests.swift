@@ -11,6 +11,14 @@ final class MyNumbersTests: XCTestCase {
         XCTAssertTrue(MyNumbers(json: json(#"{"allowed": true, "mode": "made-up", "numbers": []}"#)).shows)
     }
 
+    func testMyW2YearsMakeAPaperForMeOnly() {
+        let mine = MyW2s(json: json(#"{"allowed": true, "years": [{"year": 2027, "corrected": true}, {"year": 2026, "corrected": false}]}"#))
+        XCTAssertEqual(mine.years.map(\.label), ["2027 W-2, corrected", "2026 W-2"])
+        XCTAssertEqual(mine.years.last?.action.paper, PlanningPublicScreens.PaperCall(call: .w2_paper, args: ["p_person": .null, "p_year": .number(2026)]))
+        XCTAssertTrue(MyW2s(json: json(#"{"allowed": false}"#)).years.isEmpty)
+        XCTAssertEqual(MyW2s(json: json(#"{"allowed": true, "stop": "Full numbers are off here.", "years": []}"#)).none, "Full numbers are off here.")
+    }
+
     func testTheOneWaitingToBeVerifiedIsTheOneSaid() {
         let m = MyNumbers(json: json(#"""
         {"allowed": true, "mode": "made-up", "numbers": [

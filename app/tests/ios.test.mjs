@@ -300,7 +300,7 @@ const MAY_CALL = [
   // Batch 6 screens: Business and Finance, to read (0297)
   'business_app_screen',
   // Where my pay goes (0606, 0610): the person's own bank account and numbers. The answer holds last four digits only.
-  'my_numbers', 'save_my_number',
+  'my_numbers', 'save_my_number', 'my_w2s', 'w2_paper',
   // Board papers, policy, grievances, records and legal holds (0362 to 0364). The first three are a district's public
   // pages; the last three name the place a file goes to, and join a trustee's sign-in to the address on file.
   'public_board_screen', 'public_districts', 'public_portals', 'public_sign_in_ways', 'public_request_page', 'public_request_submit', 'public_request_status', 'ask_class_lists', 'decide_class_lists', 'match_in_student_system', 'try_sample_class_lists', 'send_grades', 'decide_grade_send', 'grade_file', 'save_student_system', 'save_student_sign_in', 'acknowledge_hold', 'add_grievance_file', 'add_hold_custodians',

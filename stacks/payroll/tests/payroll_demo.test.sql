@@ -119,14 +119,16 @@ select start_demo('pay_manager');
 select t_ok(t_allowed(approve_pay_adjustment(:'adj2')), 'The Manager approves the second adjustment');
 select t_ok(t_allowed(approve_pay_run(:'run3')) and t_allowed(release_pay_run(:'run3')), 'The Manager approves and releases the hourly run');
 
--- ===== A withholding order still stops a run: its rules come only from P-06 =====
+-- ===== A withholding order is taken from the check and never stops a run (0861) =====
 select t_ok(t_allowed(record_withholding_order(:'hourly1', 'Child support', 100, null, 'State disbursement unit', current_date)), 'An order is recorded');
 select start_demo('pay_specialist');
 select draft_pay_run('HOURLY', (current_date + 28)) ->> 'id' as run4 \gset
-select t_ok(exists (select 1 from pay_run_exceptions where run = :'run4' and kind = 'order_on_file' and blocking and person = :'hourly1'),
-            'A run that pays someone with an order on file still says Pause and confirm');
+select t_ok(not exists (select 1 from pay_run_exceptions where run = :'run4' and person = :'hourly1' and kind like 'order%' and blocking)
+            and exists (select 1 from pay_run_lines where run = :'run4' and person = :'hourly1' and code = 'SUPPORT' and explanation is not null), 'The next run takes it, says how it was worked out, and nothing about it stops the run');
 select t_ok(exists (select 1 from pay_run_lines where run = :'run4' and person = :'hourly1' and code = 'ADJ'), 'The approved adjustment is in the next run drafted');
 
+reset role;
+select t_ok((select sum(_order_taken(o.id)) from withholding_orders o where o.org_id = current_org() and o.case_no = 'DEMO-0117') = 250, 'The sample support order knows what the released run took for it, in the visitor''s own copy');
 -- ===== The shared demo district is untouched =====
 reset role;
 select set_config('request.jwt.claims', '', false);

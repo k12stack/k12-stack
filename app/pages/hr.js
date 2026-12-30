@@ -586,7 +586,7 @@ const pages = {
       (mine.length ? card('To do', table(mine, [{ h: 'Item', k: 'label' }, { h: 'Due', v: i => day(i.due) },
         { h: '', html: i => i.owner === 'employee' ? `<button class="primary sm" data-mine="${i.id}">Done</button>` : '<span class="small muted">HR</span>' }])) : '') +
       `<div class="cols">` + card('How my pay is figured', list(pay.lines).length ? `<ol class="explain">${list(pay.lines).map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="muted">No approved pay rate yet.</p>') +
-      card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` + '<div id="mynumbers"></div>' +
+      card('My paydays', next.length ? `<ul class="plain">${next.map(p => `<li>${day(p)}</li>`).join('')}</ul><p class="small muted">${pays.length} paydays on your calendar this year.</p>` : '<p class="muted">No calendar yet.</p>') + `</div>` + '<div id="mynumbers"></div><div id="myw2"></div>' +
       (time.e ? card('My time', problem(time.e)) : Tm.tracked ? card('My time', clockCard(Tm) + `<p><button class="ghost" id="pin">${Tm.has_pin ? 'Change my PIN' : 'Set my kiosk PIN'}</button></p>` +
         table(list(Tm.timesheets), [{ h: 'Week of', v: t => day(t.week_start) }, { h: 'Hours', num: true, v: t => hrs(t.hours) },
           { h: 'Overtime', num: true, v: t => +t.overtime_hours ? hrs(t.overtime_hours) : '' }, { h: '', html: t => pill(t.status, TIME_TONE[t.status] || '') },
@@ -610,6 +610,7 @@ const pages = {
         { h: '', html: c => credPill(c.status) }, { h: '', html: c => c.verified ? pill('Verified', 'ok') : pill('Not verified yet', 'warn') }], { empty: 'None on file.' })) +
       `<p class="small muted">Questions about your rate or calendar go to Human Resources; questions about deductions go to payroll in the Business Office. Cleared fingerprint check on file: ${d.clearance ? day(d.clearance) : 'not yet'}.</p>`;
     import('../numbers.js').then(m => m.myNumbers(document.querySelector('#mynumbers'))).catch(() => partFailed(document.querySelector('#mynumbers'), null, () => redraw(), 'Where my pay goes'));
+    import('../payroll-law.js').then(m => m.myW2(document.querySelector('#myw2'))).catch(() => {});
     bind('[data-mine]', 'click', (e, b) => act('complete_onboarding_item', { p_id: b.dataset.mine }, 'Checked off'));
     bind('[data-why]', 'click', (e, b) => explainAbsence(b.dataset.why));
     bind('[data-wd]', 'click', (e, b) => act('withdraw_absence', { p_id: b.dataset.wd }, 'Withdrawn'));
@@ -646,7 +647,7 @@ async function employeeDialog(id, r) {
   openDialog(strip(r?.full_name || 'Employee'), `<p>${esc(r?.position_title || '')} ${r?.position_code ? `(${esc(r.position_code)})` : ''} · hired ${day(r?.hire_date)} · ${esc(r?.employment_type || '')}, ${esc(r?.flsa || '')}</p>
     <h3>Contract</h3>${table(contracts, [{ h: 'Type', k: 'contract_type' }, { h: 'From', v: c => day(c.starts) }, { h: 'To', v: c => c.ends ? day(c.ends) : '' },
       { h: 'Board action', v: c => [c.board_date && day(c.board_date), c.board_action].filter(Boolean).join(' · ') }], { empty: 'No contract recorded. Until one is, the system assumes a Chapter 21 contract when the position requires an SBEC certificate.' })}
-    ${r?.status !== 'Terminated' ? '<p><button class="ghost sm" id="addcontract">Record a contract</button></p>' : ''}
+    ${r?.status !== 'Terminated' ? `<p><button class="ghost sm" id="addcontract">Record a contract</button>${stackOn('payroll') ? ' <button class="ghost sm" id="w4">W-4</button>' : ''}</p>` : ''}
     <h3>Credentials</h3>${table(creds, [{ h: 'Credential', k: 'credential' }, { h: 'Expires', v: c => day(c.expires) }, { h: '', html: c => credPill(c.status) }], { empty: 'None on file.' })}
     <h3>Clearance</h3>${table(checks, [{ h: 'Came back', v: c => day(c.checked_on) }, { h: '', html: c => pill(c.result, c.result === 'Cleared' ? 'ok' : 'warn') }], { empty: 'None on file.' })}
     ${reg.length ? `<h3>Do Not Hire Registry</h3>${table(reg, [{ h: 'Checked', v: c => day(c.checked_on) }, { h: '', html: c => pill(c.result, c.result === 'Not listed' ? 'ok' : 'bad') }])}` : ''}
@@ -654,6 +655,7 @@ async function employeeDialog(id, r) {
       { h: 'Per check', num: true, v: x => `${money(x.check_amount, true)} × ${x.checks}` }, { h: '', html: x => status(x.status) }, { h: '', html: x => `<button class="ghost sm" data-exp="${x.id}">Explain</button>` }],
       { empty: 'No pay rate on file, or you can’t see pay.' })}`, d => {
     d.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', ev => { ev.preventDefault(); explain(b.dataset.exp); }));
+    d.querySelector('#w4')?.addEventListener('click', async () => (await import('../payroll-law.js')).w4Dialog(id, strip(r?.full_name || 'This person')));
     d.querySelector('#addcontract')?.addEventListener('click', () => formDialog(`Contract: ${strip(r?.full_name || '')}`, [
       { name: 't', label: 'Type', type: 'select', options: CONTRACTS, full: true }, { name: 's', label: 'Starts', type: 'date', required: true }, { name: 'e', label: 'Ends', type: 'date', help: 'Required for probationary and term contracts.' },
       { name: 'bd', label: 'Board meeting', type: 'date' }, { name: 'ba', label: 'Board action (agenda item or minutes)' }, { name: 'n', label: 'Note', full: true }],

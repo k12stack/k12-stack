@@ -403,6 +403,23 @@ $x$, '');
   perform pg_temp.swap('payroll_person_app(uuid)', $x$from withholding_orders w where w.person = p_person)$x$, $x$from withholding_orders w where w.person = p_person and w.ended_at is null)$x$);
 end $do$;
 
+-- The phone's view of a person: the W-4 in use, and why orders are not taken where they are not
+do $do$ begin
+  perform pg_temp.swap('payroll_person_app(uuid)', $x$    'orders', case when payroll_manager()$x$, $x$    'w4', (select jsonb_build_object('form_year', t.form ->> 'form_year', 'effective', t.effective) from tax_elections t where t.person = p_person and t.effective <= current_date order by t.effective desc, t.entered_at desc limit 1),
+    'orders_stop', _payroll_area_stop('orders'), 'orders', case when payroll_manager()$x$);
+end $do$;
+
+-- A demo district's copy gives every order a new id, so the lines that took it follow (as _clone_learning_ids does, 0403)
+create function _clone_order_ids() returns trigger language plpgsql set search_path = public as $$
+begin
+  if current_setting('k12.cloning', true) is distinct from 'on' or to_regclass('pg_temp._clone_map') is null then return new; end if;
+  new.inputs := new.inputs || jsonb_build_object('order', coalesce((select c.new from pg_temp._clone_map c where c.tbl = 'withholding_orders'::regclass and c.old = new.inputs ->> 'order'), new.inputs ->> 'order'));
+  return new;
+end $$;
+create trigger clone_order_ids before insert on pay_run_lines for each row when (new.inputs ? 'order') execute function _clone_order_ids();
+alter table pay_run_lines enable always trigger clone_order_ids;   -- a demo copy is made with triggers off (0730)
+revoke all on function _clone_order_ids() from public, anon, authenticated;
+
 revoke all on function _levy_exempt(date, text, text, int), _order_kind(text), _order_name(text), _order_code(text), _order_due(text, date), _order_taken(uuid), _even_split(numeric, numeric[]), _payroll_orders(text, uuid, date, text, boolean),
   _orders_settle(text), save_withholding_order(jsonb), end_withholding_order(uuid, text), person_orders(uuid) from public, anon, authenticated;
 grant execute on function save_withholding_order(jsonb), end_withholding_order(uuid, text), person_orders(uuid) to authenticated;

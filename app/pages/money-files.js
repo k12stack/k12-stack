@@ -54,10 +54,11 @@ const draw = {
     box().innerHTML = tabs(ys.map(String), String(year), 'data-y') + kpis([{ label: 'People paid', value: num(s.people) }, { label: 'Box 1, wages', value: $(s.wages) }, { label: 'Box 2, federal tax', value: $(s.fit) }, { label: 'Box 5, Medicare wages', value: $(s.med_wages) }]) +
       card('Where each deduction goes on the W-2', table(ded, [{ h: 'Code', k: 'code' }, { h: 'Name', k: 'name' }, { h: 'Paid by', v: d => d.side === 'employer' ? 'The district' : 'The employee' },
         { h: 'W-2 box', html: d => `<select data-w2="${esc(d.code)}" aria-label="W-2 box for ${esc(d.name)}">${BOX.map(([k, l]) => `<option value="${k}" ${k === (d.w2_box || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` }], { search: false, download: false, empty: 'No deduction codes yet.' }) + '<p class="small muted pad">Roth 457(b), box 12 EE, needs a record this file does not make yet. Key those in on Social Security\'s site.</p>') +
-      `<p class="formactions"><button class="primary" id="w2">Make the ${esc(year)} W-2 file</button></p><p class="small muted">Due to Social Security by the end of January. Test it in AccuWage, then upload it to Business Services Online yourself. Copies for employees are printed from Social Security's site or your forms vendor.</p>` + made(o.files.filter(f => f.kind === 'W-2'), 'None yet.');
+      `<p class="formactions"><button class="primary" id="w2">Make the ${esc(year)} W-2 file</button></p><p class="small muted">Due to Social Security by the end of January. Test it in AccuWage, then upload it to Business Services Online yourself. Social Security's site and your forms vendor print the paper copies.</p><div id="w2copies"></div>` + made(o.files.filter(f => f.kind === 'W-2'), 'None yet.');
     bind('[data-y]', 'click', (e, b) => { year = b.dataset.y; draw['W-2'](); });
     bind('[data-w2]', 'change', async e => { const r = await step(() => rpc('set_deduction_w2', { p_code: e.target.dataset.w2, p_box: e.target.value }), 'Saved.'); if (!r) draw['W-2'](); });
     bind('#w2', 'click', () => makeFile('make_w2_file', { p_year: +year }, 'The W-2 file'));
+    (await import('../payroll-law.js')).w2Copies(document.querySelector('#w2copies'), year);
   },
   async '941'() {
     const d = new Date(), q0 = Math.floor(d.getMonth() / 3), qs = [...Array(5)].map((_, i) => { const n = d.getFullYear() * 4 + q0 - i; return `${Math.floor(n / 4)} Q${n % 4 + 1}`; }); quarter ||= qs[1];
