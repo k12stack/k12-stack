@@ -259,18 +259,12 @@ create function _my_name(p_typed text) returns boolean language sql stable secur
   select lower(regexp_replace(trim(coalesce(p_typed, '')), '\s+', ' ', 'g')) = lower(trim(regexp_replace((select full_name from people where id = current_person_id()), '\s*\((synthetic|demo)\)', '', 'g')))
 $$;
 
--- Each paper's own steps for the person: 0871 and Payroll add theirs. {actions, detail, body}
-create function _paper_mine(i onboarding_items, p_how text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+-- Filling in and signing one's own Form W-4: for a new hire's step, and for anyone else any time (the screen below)
+create function _w4_step(w jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare no jsonb := '{"when":{"field":"exempt","is":"No"},"blank":"omit"}';
 begin
-  if i.paper = 'notice' then
-    return case when i.done_at is not null then jsonb_build_object('detail', 'Signed. The signed copy is under Signatures.')
-      when exists (select 1 from sig_envelopes where id = i.envelope and status = 'Sent') then jsonb_build_object('detail', 'Open it to read and sign.', 'open', jsonb_build_object('screen', 'Sign', 'ref', i.envelope))
-      else jsonb_build_object('detail', 'Human Resources is getting this ready for you.') end;
-  elsif i.paper = 'w4' then
-    declare w jsonb := case when i.done_at is null then _w4_mine() end; no jsonb := '{"when":{"field":"exempt","is":"No"},"blank":"omit"}'; begin
-      if i.done_at is not null then return '{"detail":"Signed. You can change it any time with a new one, on My HR."}'; end if;
-      if not coalesce((w ->> 'may_file')::boolean, false) then return jsonb_build_object('detail', coalesce(w ->> 'why_not', 'Ask Payroll for a paper form.')); end if;
-      return jsonb_build_object('detail', 'It tells Payroll how much federal income tax to hold back.', 'actions', jsonb_build_array(_gc_a('w4', 'Fill in and sign', 'file_w4', '{"p_person":null,"p_how":"self","p_form":{}}', jsonb_build_array(
+  if not coalesce((w ->> 'may_file')::boolean, false) then return jsonb_build_object('detail', coalesce(w ->> 'why_not', 'Ask Payroll for a paper form.')); end if;
+  return jsonb_build_object('detail', 'It tells Payroll how much federal income tax to hold back.', 'actions', jsonb_build_array(_gc_a('w4', 'Fill in and sign', 'file_w4', '{"p_person":null,"p_how":"self","p_form":{}}', jsonb_build_array(
         _gc_f('year', 'Form year', 'choice', true, w -> 'form_years' ->> 0, jsonb_build_object('arg', 'p_form.form_year', 'options', (select jsonb_agg(y) from jsonb_array_elements_text(w -> 'form_years') y))),
         _gc_f('exempt', 'Do you claim to be exempt from withholding?', 'yesno', true, 'No', jsonb_build_object('arg', 'p_form.exempt', 'help', 'Most people answer No. Yes is only for someone who meets both of these: ' || coalesce(w ->> 'exempt_conditions', 'ask Payroll.') || coalesce(' Answering Yes and signing says: ' || (w -> 'exempt_statement' ->> (w -> 'form_years' ->> 0)), ''))),
         _gc_f('status', 'Step 1(c). Filing status', 'choice', true, null, no || '{"arg":"p_form.filing_status","options":[{"value":"single","label":"Single"},{"value":"married_separately","label":"Married filing separately"},{"value":"married_jointly","label":"Married filing jointly"},{"value":"qualifying_surviving_spouse","label":"Qualifying surviving spouse"},{"value":"head_of_household","label":"Head of household"}]}'),
@@ -280,7 +274,17 @@ begin
         _gc_f('extra', 'Step 4(c). Extra to hold back each pay period', 'text', false, null, no || '{"arg":"p_form.step4c_extra"}'),
         _gc_f('p_signed_name', 'Sign with your full name', 'text', true, null, jsonb_build_object('help', w ->> 'statement'))),
         jsonb_build_object('title', 'Form W-4', 'submit', 'Sign it', 'done', '{note}', 'style', 'primary', 'link', 'https://www.irs.gov/forms-pubs/about-form-w-4', 'link_label', 'Read the federal form and its worksheets', 'intro', 'These are the answers on the federal form, without your Social Security number, which goes in its own locked place. If you are not sure, read the form''s own directions first. Nobody here may tell you what to claim.'))));
-    end;
+end $$;
+
+-- Each paper's own steps for the person: 0871 and Payroll add theirs. {actions, detail, body}
+create function _paper_mine(i onboarding_items, p_how text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if i.paper = 'notice' then
+    return case when i.done_at is not null then jsonb_build_object('detail', 'Signed. The signed copy is under Signatures.')
+      when exists (select 1 from sig_envelopes where id = i.envelope and status = 'Sent') then jsonb_build_object('detail', 'Open it to read and sign.', 'open', jsonb_build_object('screen', 'Sign', 'ref', i.envelope))
+      else jsonb_build_object('detail', 'Human Resources is getting this ready for you.') end;
+  elsif i.paper = 'w4' then
+    return case when i.done_at is not null then '{"detail":"Signed. You can sign a new one below, any time something changes."}'::jsonb else _w4_step(_w4_mine()) end;
   elsif i.paper = 'numbers' then
     return case when i.done_at is null then jsonb_build_object('detail', case when exists (select 1 from payroll_people where person = i.person and status = 'Active') then 'Typed on My HR, under Where my pay goes. It is sealed when you save.' else 'Payroll adds you to its list first. This opens then, on My HR.' end, 'open', jsonb_build_object('screen', 'My HR')) else '{}'::jsonb end;
   elsif i.paper = 'deposit' then
@@ -292,7 +296,7 @@ begin
 end $$;
 
 create function people_my_papers_screen(p_args jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare me uuid := current_person_id(); how text := case when coalesce((p_args ->> 'web')::boolean, false) then 'website' else 'phone' end; rows_ jsonb; open_ int; late_ int; done_ int; first_ date; secs jsonb := '[]';
+declare me uuid := current_person_id(); how text := case when coalesce((p_args ->> 'web')::boolean, false) then 'website' else 'phone' end; rows_ jsonb; open_ int; late_ int; done_ int; first_ date; secs jsonb := '[]'; w jsonb; one jsonb;
 begin
   if me is null then return null; end if;
   select jsonb_agg(_gc_row(jsonb_build_object('id', x.id, 'title', x.label, 'status', x.st, 'tone', _paper_tone(x.st),
@@ -304,8 +308,16 @@ begin
             from onboarding_items i where i.person = me and (i.done_at is null or i.created_at > now() - interval '1 year')) x;
   select hire_date into first_ from hr_employees where person = me and hire_date >= current_date;
   if rows_ is not null then secs := secs || jsonb_build_array(_gc_sec('Your new hire papers', rows_, null, jsonb_strip_nulls(jsonb_build_object('footer', 'Human Resources sees which steps are done. Only the people it names see your I-9.')))); end if;
+  -- the W-4 is not only for a new hire: anyone paid here may sign a new one
+  if _w4_here() and not exists (select 1 from onboarding_items where person = me and paper = 'w4' and done_at is null) then
+    w := _w4_mine(); one := _w4_step(w);
+    secs := secs || jsonb_build_array(_gc_sec('Your federal Form W-4', jsonb_build_array(_gc_row(jsonb_build_object('id', 'w4', 'title', case when w ? 'current' and w -> 'current' <> 'null' then format('Form W-4 for %s, on file', w #>> '{current,form_year}') else 'No Form W-4 on file' end,
+      'value', _gc_day((w #>> '{current,effective}')::date), 'detail', concat_ws(' ', case when w -> 'coming' <> 'null' then format('A new one is used from %s.', _gc_day((w #>> '{coming,effective}')::date)) end,
+        case when w ? 'current' and w -> 'current' <> 'null' then 'Sign a new one when something changes: a second job, a marriage, a child.' else coalesce(w ->> 'none', 'Sign one so the right amount is held back.') end, case when one ? 'actions' then null else one ->> 'detail' end), 'actions', one -> 'actions'))),
+      null, '{"footer":"The newest one in effect is used. Nobody here may tell you what to claim."}'));
+  end if;
   secs := secs || coalesce(_my_papers_more(), '[]');
-  return _gc_strip(jsonb_build_object('intro', 'What you fill in and sign when you start.', 'private', true,
+  return _gc_strip(jsonb_build_object('intro', 'Papers you fill in, sign and keep with your district.', 'private', true,
     'empty', case when secs = '[]' then 'Nothing is waiting for you here.' end,
     'tiles', case when rows_ is not null then jsonb_build_array(_gc_tile('Left for you', _sc_int(open_), case when late_ > 0 then 'bad' when open_ > 0 then 'warn' else 'ok' end, case when late_ > 0 then _n_words(late_, 'is late', 'are late') end),
       _gc_tile('Done', _sc_int(done_))) || case when first_ is not null then jsonb_build_array(_gc_tile('First day', _gc_day(first_))) else '[]'::jsonb end end,
@@ -377,7 +389,7 @@ select _register_app_screen('campus', 'My papers', 'Employee', 'My papers', 'doc
 update app_screens set sort = case screen when 'Hiring' then 35 when 'Hiring desk' then 36 else 37 end where stack = 'hr' and screen in ('Hiring', 'Hiring desk', 'Job descriptions');   -- room for New hires, I-9 forms and Personnel files
 select _register_app_screen('hr', 'New hires', 'Human Resources', 'New hires', 'person.badge.clock', '_app_menu_may(text,text)', 38);
 
-revoke all on function _real_newhire_open(), _newhire_mode(text), _newhire_off(text), _weekdays_after(date, int), _hire_notice_fits(hire_notices, uuid), _hire_notice_send(uuid), _w4_mine(), _w4_here(), _paper_w4(), _hire_papers(uuid, date), _i9_start(uuid, date), _paper_done(uuid, text, text),
+revoke all on function _w4_step(jsonb), _real_newhire_open(), _newhire_mode(text), _newhire_off(text), _weekdays_after(date, int), _hire_notice_fits(hire_notices, uuid), _hire_notice_send(uuid), _w4_mine(), _w4_here(), _paper_w4(), _hire_papers(uuid, date), _i9_start(uuid, date), _paper_done(uuid, text, text),
   _paper_numbers(), _paper_signed(), start_hire_papers(uuid, date), hire_notice_add(uuid, text, text, text, int), hire_notice_end(uuid), hire_notice_send(uuid), _paper_status(onboarding_items), _paper_tone(text), _my_name(text), _paper_mine(onboarding_items, text),
   people_my_papers_screen(jsonb), _my_papers_more(), _new_hires_more(uuid), people_new_hires_screen(jsonb) from public, anon, authenticated;
 grant execute on function start_hire_papers(uuid, date), hire_notice_add(uuid, text, text, text, int), hire_notice_end(uuid), hire_notice_send(uuid) to authenticated;

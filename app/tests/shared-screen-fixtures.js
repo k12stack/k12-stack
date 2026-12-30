@@ -5354,7 +5354,7 @@ export const SCREENS = {
  },
  "campus/My papers": {
   "ref": null,
-  "intro": "What you fill in and sign when you start.",
+  "intro": "Papers you fill in, sign and keep with your district.",
   "stack": "campus",
   "tiles": [
    {
@@ -5375,7 +5375,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e3fe3630-2635-417f-85cb-a2bb6d73ca3c",
+      "id": "ea9ae26c-5c59-45c3-ae32-47c745cfe708",
       "tone": "bad",
       "title": "Fill in and sign your federal Form W-4",
       "value": "Due Dec 8, 2026",
@@ -5540,7 +5540,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "211298e6-c391-4433-a61b-eda5dcf3015e",
+      "id": "dc2a2369-08e4-4f02-b245-ec9aa3f613ca",
       "open": {
        "screen": "My HR"
       },
@@ -5551,9 +5551,9 @@ export const SCREENS = {
       "status": "Late"
      },
      {
-      "id": "a5929650-6fc2-4ecf-ac2f-a93e30fe13c4",
+      "id": "0106e59d-6ce7-45cc-8d9f-aada67d7dd09",
       "open": {
-       "ref": "ff0e9df4-c4e1-42cb-b140-0bd24985c21f",
+       "ref": "42b02b34-f6ad-4185-b41e-1ee405685bce",
        "screen": "Sign"
       },
       "tone": "bad",
@@ -5582,7 +5582,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "070ed061-95e8-4e91-af19-43d7e142b6a8",
+      "id": "f1b3e7cd-477d-4647-beb1-c027cccacd32",
       "tone": "bad",
       "title": "Say where your pay goes",
       "value": "Due Dec 13, 2026",
@@ -5592,7 +5592,7 @@ export const SCREENS = {
        {
         "id": "check",
         "args": {
-         "p_id": "070ed061-95e8-4e91-af19-43d7e142b6a8",
+         "p_id": "f1b3e7cd-477d-4647-beb1-c027cccacd32",
          "p_note": "Asked for a paycheck"
         },
         "call": "complete_onboarding_item",
@@ -5650,7 +5650,7 @@ export const SCREENS = {
       "status": "Done"
      },
      {
-      "id": "3d524b00-c027-4d6d-b1ae-5984de2c5476",
+      "id": "148143ea-e629-4624-b7cd-1d7d0793f8b2",
       "tone": "ok",
       "facts": [
        [
@@ -5687,7 +5687,7 @@ export const SCREENS = {
       "status": "Done"
      },
      {
-      "id": "37bbc2b3-ee02-4193-9af1-043068b7e8e0",
+      "id": "d1d8e06f-1dcc-4e9a-a0df-665effb29057",
       "tone": "ok",
       "title": "Form I-9: Human Resources sees your documents (section 2)",
       "value": "Dec 9, 2026",
@@ -5707,7 +5707,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "61eab96e-be6e-46ee-919f-ebb4099d3bd9",
+      "id": "d7400a2a-272c-4784-8795-2dff7812b572",
       "title": "College transcript (demo)",
       "value": "Added Dec 17, 2026",
       "detail": "Transcript · Dated May 14, 2016",
@@ -5715,7 +5715,7 @@ export const SCREENS = {
        {
         "id": "open",
         "args": {
-         "p_id": "61eab96e-be6e-46ee-919f-ebb4099d3bd9"
+         "p_id": "d7400a2a-272c-4784-8795-2dff7812b572"
         },
         "call": "personnel_file_open",
         "done": "Opened.",
@@ -8976,9 +8976,9 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "d0b312bb-646b-44b0-a464-ceb9139a5e10",
+      "id": "9a2afc7b-1341-45f5-a87a-305cef18b37c",
       "open": {
-       "ref": "d0b312bb-646b-44b0-a464-ceb9139a5e10",
+       "ref": "9a2afc7b-1341-45f5-a87a-305cef18b37c",
        "screen": "I-9 forms"
       },
       "title": "Elena Vasquez",
@@ -8987,9 +8987,9 @@ export const SCREENS = {
       "status": "Ready for section 2"
      },
      {
-      "id": "086bcd49-ccda-474a-a010-91e0eae82438",
+      "id": "49a43eaf-5b61-4e29-ad12-f6c6995f9e23",
       "open": {
-       "ref": "086bcd49-ccda-474a-a010-91e0eae82438",
+       "ref": "49a43eaf-5b61-4e29-ad12-f6c6995f9e23",
        "screen": "I-9 forms"
       },
       "tone": "ok",
@@ -9005,7 +9005,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "e25cfb68-7989-49b8-bee6-e14d73a23984",
+      "id": "11370d03-594d-47b9-ab74-16990f781852",
       "title": "Demo HR Specialist",
       "detail": "HR Specialist · Named by Demo HR Director on Dec 29, 2026"
      }
@@ -9374,7 +9374,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "5d209368-8a02-45d2-bf0d-7ee4a23f3637",
+      "id": "00980f5a-35a3-44a7-8637-c47e00699f40",
       "facts": [],
       "title": "Elena Vasquez",
       "value": "Due Feb 8, 2027",
@@ -9383,7 +9383,7 @@ export const SCREENS = {
        {
         "id": "told",
         "args": {
-         "p_id": "5d209368-8a02-45d2-bf0d-7ee4a23f3637"
+         "p_id": "00980f5a-35a3-44a7-8637-c47e00699f40"
         },
         "call": "mark_new_hire_reported",
         "done": "Written down.",
@@ -9424,7 +9424,7 @@ export const SCREENS = {
       ]
      },
      {
-      "id": "a971bcfb-1236-4e5b-bc94-5308ba28f4b5",
+      "id": "64fe55e0-3cff-424a-8e52-3ab8710da476",
       "tone": "ok",
       "facts": [
        [
@@ -9453,7 +9453,7 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "efb79f70-bd51-466e-bc62-bd11ff8fc376",
+      "id": "b0962c94-dbc5-4bb9-850b-1011480ba4d8",
       "tone": "bad",
       "title": "Using district devices and accounts",
       "detail": "Everyone · Due 3 days after the first day"
@@ -10018,37 +10018,37 @@ export const SCREENS = {
    {
     "rows": [
      {
-      "id": "8c531579-c92a-4246-bd02-3bd2bd1161ac",
+      "id": "ae40668b-e082-4723-a856-2684750355aa",
       "title": "Application and résumé",
       "value": "No time set",
       "detail": "Seen by the person, Human Resources"
      },
      {
-      "id": "8268c19c-3d2a-44a1-8d48-a960933c16aa",
+      "id": "7f27662e-ec74-41f6-b158-da00158d186b",
       "title": "Letter or award",
       "value": "No time set",
       "detail": "Seen by the person, their supervisors, Human Resources"
      },
      {
-      "id": "28998324-1227-4bf4-a935-8a63afccb9a2",
+      "id": "bbe02c0b-986d-433b-96b0-1efee57d85e8",
       "title": "License or certificate copy",
       "value": "No time set",
       "detail": "Seen by the person, Human Resources"
      },
      {
-      "id": "99c59690-e0fe-4549-9c05-54937ce8d574",
+      "id": "6d811b1b-154d-4379-848a-87fda9d1fd02",
       "title": "Reference",
       "value": "No time set",
       "detail": "Seen by Human Resources managers"
      },
      {
-      "id": "362e6c5e-ecdb-4786-9815-81e920f7bcad",
+      "id": "1af4752d-be19-4442-a845-8fb56d1cc18e",
       "title": "Signed form or notice",
       "value": "No time set",
       "detail": "Seen by the person, Human Resources"
      },
      {
-      "id": "6c5c12bc-c724-4c57-9f7f-b3c25d48bb52",
+      "id": "6db88426-50d1-4a4a-a7f5-15e22d9248c8",
       "title": "Transcript",
       "value": "No time set",
       "detail": "Seen by the person, Human Resources"

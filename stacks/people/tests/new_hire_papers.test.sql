@@ -94,6 +94,11 @@ set role authenticated; select pg_temp.as_(:'NIA');
 select t_ok(jsonb_path_exists(shared_screen('campus', 'My papers'), '$.sections[*].rows[*].actions[*] ? (@.call == "file_w4" && @.args.p_how == "self").fields[*] ? (@.arg == "p_form.filing_status")'), 'The W-4 is filled in on her list and goes to Payroll''s own function');
 select t_ok(t_allowed(file_w4(null, jsonb_build_object('form_year', extract(year from current_date)::int, 'exempt', 'No', 'filing_status', 'single', 'step2_checkbox', 'No'), 'Nia Start', 'self')), 'She signs it');
 reset role; select t_ok((select done_at is not null and done_by = :'NIA' from onboarding_items where person = :'NIA' and paper = 'w4'), 'and the step is done');
+set role authenticated; select pg_temp.as_(:'NIA');
+select t_ok(jsonb_path_exists(shared_screen('campus', 'My papers'), '$.sections[*] ? (@.title == "Your federal Form W-4").rows[*].actions[*] ? (@.call == "file_w4")'), 'She can sign a new one any time');
+select pg_temp.as_(:'TINA');
+select t_ok(jsonb_path_exists(shared_screen('campus', 'My papers'), '$.sections[*] ? (@.title == "Your federal Form W-4").rows[*].actions[*] ? (@.call == "file_w4")') and shared_screen('campus', 'My papers')::text ~ 'No Form W-4 on file', 'and so can someone hired long ago, with no list of papers at all');
+reset role;
 
 -- ===== The numbers close theirs, through the existing way in =====
 insert into payroll_people (person, employee_id, status) values (:'NIA', 'E-41', 'Active') on conflict do nothing; update payroll_people set status = 'Active' where person = :'NIA';
