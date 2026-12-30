@@ -133,7 +133,7 @@ select t_ok(:did = 1 and (select array_agg(person_id) from person_capabilities w
 create table probe (job text, org uuid, seen bigint);
 alter table probe owner to k12_app;
 do $$ declare f text; begin
-  foreach f in array array['_elv_digest', '_gov_morning', '_energy_detect', '_fp_remind', 'sub_sweep', '_daily_rental_notices', '_daily_training_notices', '_daily_planning_notices',
+  foreach f in array array['_elv_digest', '_gov_morning', '_energy_detect', '_fp_remind', 'sub_sweep', '_daily_rental_notices', '_daily_newhire_notices', '_daily_training_notices', '_daily_planning_notices',
                            '_daily_public_information_notices', '_daily_athletics_notices', '_daily_timesheet_notices', '_daily_technology_notices'] loop
     if to_regprocedure(f || '()') is null then raise exception '% is gone: a timer lost its work', f; end if;
     execute format('create or replace function %I() returns int language plpgsql security definer set search_path = public as $f$ begin
