@@ -16,6 +16,7 @@ opening a pull request; a developer writes the migration from the template at th
 | Social Security wage base for next year | October 31 (SSA announces it in October) | SSA, Contribution and Benefit Base, `https://www.ssa.gov/OACT/cola/cbbdet.html` | the next Publication 15, What's New |
 | Federal withholding tables for next year (Pub 15-T) | December 15 (usually posted early December) | IRS, Publication 15-T, `https://www.irs.gov/pub/irs-pdf/p15t.pdf` | the IRS news release on the year's inflation adjustments and its Revenue Procedure |
 | Medicare and Additional Medicare | December 15 | Publication 15, What's New | IRS Tax Topic 560 |
+| What a tax levy leaves, and the limits on orders (`payroll_order_limits`) | December 15 | IRS, Publication 1494, `https://www.irs.gov/pub/irs-pdf/p1494.pdf`; DOL Fact Sheet 30 if the minimum wage changes | 26 U.S.C. 6334(d) worked by hand |
 | Texas state income tax (none) | only if the law changes | Texas.gov, Texas Taxes | Texas Legislative Council |
 
 TEA does not set any of these. Its minimum salary schedule matters only for the TRS statutory minimum, which payroll
