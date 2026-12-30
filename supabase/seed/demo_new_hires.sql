@@ -40,6 +40,9 @@ begin
   delete from onboarding_items where person = elena and item_key = 'i9' and paper is null and done_at is null;   -- the older tick box, on a demo loaded before 0870
   for x in select h.person from hr_employees h where h.person in (teacher, elena) and h.status <> 'Terminated' loop perform pg_temp.nh_ok(start_hire_papers(x.person), 'the papers'); end loop;
 
+  -- Each of today's demos is a copy of this one, and the mark in a signing link belongs to one person only. They sign from My papers, signed in.
+  update sig_recipients set token_hash = null, token_expires_at = null where envelope in (select envelope from onboarding_items where person in (teacher, elena) and envelope is not null);
+
   -- ---------- The I-9 ----------
   if _i9_key() then
     select id, first_day into f, first_ from i9_forms where person = teacher and set_aside_at is null;
