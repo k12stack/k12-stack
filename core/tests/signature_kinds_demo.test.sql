@@ -237,7 +237,7 @@ select r.pay_date, pp.employee_id, l.code, sum(l.amount) from pay_run_lines l jo
 set role authenticated;
 select sk_as('bo_finance_chief');
 select t_ok(sk_has('core.signoffs', 'payroll_cutover:PR-101'), 'The chief over Payroll sees the payroll cut-over once the parallel run matches');
-select t_ok((my_work_review('core.signoffs', 'payroll_cutover:PR-101') -> 'review' -> 'facts' -> 1 ->> 1) = 'The chief over Payroll signs the cut-over.'
+select t_ok((my_work_review('core.signoffs', 'payroll_cutover:PR-101') -> 'review' -> 'facts' -> 1 ->> 1) = 'The chief over Payroll signs it.'
         and (my_work_review('core.signoffs', 'payroll_cutover:PR-101') -> 'review' -> 'rec' -> 'reasons' -> 1 ->> 'text') like 'Payroll''s steps are signed on the K12 Stack website%',
             'Its card says who signs it and why it is on the website');
 select sk_as('bo_ap_manager');
