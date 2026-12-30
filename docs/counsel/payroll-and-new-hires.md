@@ -83,7 +83,7 @@ The starter list is a draft a person accepts. **It has not been checked by couns
 
 ## New hires
 
-Part of the paper for counsel. It joins `payroll-and-new-hires.md`. Everything below was read in December 2026 by the people who built it. **None of it is
+Everything below was read in December 2026 by the people who built it. **None of it is
 confirmed by counsel.** Until a lawyer has read it, the I-9, the W-4 filled in here and the State's list of new hires stay off in every real district
 (`_real_newhire_open()` in migration 0870 says no, and only a new migration can change it). Demo and practice districts have them on, with made-up people.
 
