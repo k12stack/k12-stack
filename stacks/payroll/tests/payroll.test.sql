@@ -286,11 +286,11 @@ select draft_pay_run('MONTHLY', '2026-10-31') ->> 'id' as run2b \gset
 select t_ok(exists (select 1 from pay_run_lines where run = :'run2b' and code = 'ADJ' and amount = 150), 'It lands in the next draft');
 select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2b' and kind = 'code_unset' and message like 'Code ADJ%') is false, 'ADJ''s flags were set');
 
--- ===== PY-07 an order on file stops the run =====
+-- ===== PY-07 an order on file, in a real district: kept, not taken, and never a stop (0861; withholding_orders.test.sql has the rest) =====
 select t_ok(t_allowed(record_withholding_order(:'E1', 'child_support', 200, null, 'State disbursement unit', '2026-10-01')), 'An order is recorded');
 select draft_pay_run('MONTHLY', '2026-10-31') ->> 'id' as run2c \gset
-select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2c' and kind = 'order_on_file' and blocking), 'and blocks the run: Pause and confirm');
-select t_ok(not exists (select 1 from pay_run_lines where run = :'run2c' and code ilike '%child%'), 'It is not deducted');
+select t_ok(exists (select 1 from pay_run_exceptions where run = :'run2c' and kind = 'order_not_taken' and not blocking and message like '%until counsel%'), 'and the run says it is not taken yet, without stopping');
+select t_ok(not exists (select 1 from pay_run_lines where run = :'run2c' and code = 'SUPPORT'), 'It is not deducted');
 
 -- ===== PY-10 totals worksheet =====
 select t_ok((payroll_period_totals('2026-09-01', '2026-09-30') ->> 'label') like '%UNVERIFIED — LEGAL REVIEW REQUIRED%', 'The totals are labelled unverified');

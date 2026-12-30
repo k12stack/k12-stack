@@ -157,7 +157,7 @@ select t_ok(not exists (
                            'notification_topics',
                            -- Universal data: the IRS withholding and FICA tables and the TRS rates, the same for every
                            -- district, loaded only by migration from the official publishers, with their sources (0149, 0257).
-                           'tax_tables', 'trs_rates', 'payroll_rate_sources',
+                           'tax_tables', 'trs_rates', 'payroll_rate_sources', 'payroll_order_limits',
                            -- Universal data: what an invoice, a receipt or a packing slip looks like (0310), and what
                            -- state and federal law ask of a contract, each with its official page and the day it was
                            -- read (0311). The same for every district, written only by migrations. A district's own
