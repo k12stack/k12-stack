@@ -182,11 +182,12 @@ create trigger paper_signed after update of status on sig_envelopes for each row
 -- ---------------------------------------------------------------- where the steps start
 do $do$ begin
   perform pg_temp.swap('hire_employee(uuid,text,date,text,text,text)', $x$then perform _hr_onboard(p_person, 'new_hire', p_starts); end if;$x$, $x$then perform _hr_onboard(p_person, 'new_hire', p_starts); end if;
-  perform _hire_papers(p_person, p_starts);$x$);
+  -- someone long at work, being put in from another system, has done theirs: Human Resources can still start them by hand
+  if p_starts > current_date - 90 then perform _hire_papers(p_person, p_starts); end if;$x$);
   -- a substitute is an employee too: the same federal papers, and no checklist of the district's
   perform pg_temp.swap('hire_applicant(uuid,date,text,text,text,text,text[],boolean)', $x$    perform write_audit('people.sub.save', 'Allowed', ap.app_no || ' hired into the substitute pool');$x$,
     $x$    perform write_audit('people.sub.save', 'Allowed', ap.app_no || ' hired into the substitute pool');
-    perform _hire_papers(pid, p_starts);$x$);
+    if p_starts > current_date - 90 then perform _hire_papers(pid, p_starts); end if;$x$);
   -- where the I-9 is filled in here, the checklist's own tick box for it is not added beside it
   perform pg_temp.swap('_hr_onboard(uuid,text,date)', $x$from jsonb_array_elements(t.items) i
 $x$, $x$from jsonb_array_elements(t.items) i where not (i ->> 'key' = 'i9' and _newhire_mode('hr_i9_here') <> 'off')

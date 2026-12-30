@@ -1,0 +1,48 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /R 5 0 R /B 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 639 >>
+stream
+BT /R 9 Tf 60 750 Td (Demo ISD \(synthetic\)) Tj ET
+BT /B 20 Tf 60 710 Td (Using district devices and accounts) Tj ET
+BT /R 11 Tf 60 670 Td (I use district devices and accounts for school work, and keep my password to myself.) Tj ET
+BT /R 11 Tf 60 650 Td (I tell the Technology help desk the same day if a device is lost, stolen or broken.) Tj ET
+BT /R 11 Tf 60 630 Td (I give everything back when I leave. The district may look at what is on its own devices.) Tj ET
+BT /B 11 Tf 60 560 Td (Employee signature) Tj ET
+0.8 w 60 510 m 320 510 l S
+BT /B 11 Tf 340 560 Td (Date) Tj ET
+BT /R 8 Tf 60 30 Td (SAMPLE - synthetic demo document) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+7 0 obj
+<< /Title (Using district devices \(demo\)) /Producer (K12 Stack demo) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000249 00000 n 
+0000000939 00000 n 
+0000001009 00000 n 
+0000001084 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1173
+%%EOF

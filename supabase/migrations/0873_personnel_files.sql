@@ -224,4 +224,9 @@ select _register_app_screen('hr', 'Personnel files', 'Human Resources', 'Personn
 revoke all on function _kept_apart(text), _personnel_sees(uuid, personnel_kinds), personnel_file_access(text, boolean), personnel_file_path(uuid, text, text), personnel_file_add(uuid, uuid, text, text, text, date, boolean), personnel_file_open(uuid), personnel_file_take_out(uuid, text),
   personnel_kind_save(uuid, text, boolean, boolean, boolean, int, text, boolean), personnel_kinds_start(), _personnel_keep(personnel_documents, personnel_kinds), _personnel_who(personnel_kinds), _personnel_open(uuid), _personnel_rows(uuid, boolean, boolean), people_personnel_files_screen(jsonb) from public, anon, authenticated;
 grant execute on function personnel_file_access(text, boolean), personnel_file_path(uuid, text, text), personnel_file_add(uuid, uuid, text, text, text, date, boolean), personnel_file_open(uuid), personnel_file_take_out(uuid, text), personnel_kind_save(uuid, text, boolean, boolean, boolean, int, text, boolean), personnel_kinds_start() to authenticated;
+-- The made-up papers this demo shows (app/samples, built by scripts/build-new-hire-samples.py)
+insert into made_up_files (sha256, file) values
+  ('883469722c83e6a4d29e63d904ee0cc92c95d228d2a6fd8e381daa745620f8ba', 'device-agreement.pdf'),
+  ('9f844ca18539a81a28d93e707a81a2ba42ae3d1bdb19e061f22d4705069e0246', 'sample-transcript.pdf');
+
 select _hand_functions_to_app();

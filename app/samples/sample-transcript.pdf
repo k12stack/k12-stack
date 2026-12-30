@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /R 5 0 R /B 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 680 >>
+stream
+BT /R 9 Tf 60 750 Td (Sample Valley College \(synthetic\)) Tj ET
+BT /B 20 Tf 60 710 Td (Transcript) Tj ET
+BT /R 11 Tf 60 680 Td (Student: Demo Teacher) Tj ET
+BT /R 11 Tf 60 662 Td (Degree: Bachelor of Arts, Early Childhood Education, May 2016) Tj ET
+BT /R 10 Tf 60 620 Td (EDU 101  Foundations of Teaching          A) Tj ET
+BT /R 10 Tf 60 602 Td (EDU 214  Reading in the Early Grades      A) Tj ET
+BT /R 10 Tf 60 584 Td (EDU 230  Mathematics for Young Learners   B) Tj ET
+BT /R 10 Tf 60 566 Td (EDU 340  Classroom Practice               A) Tj ET
+BT /R 10 Tf 60 548 Td (ENG 102  Composition                      B) Tj ET
+BT /R 8 Tf 60 30 Td (SAMPLE - synthetic demo document) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+7 0 obj
+<< /Title (College transcript \(demo\)) /Producer (K12 Stack demo) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000249 00000 n 
+0000000980 00000 n 
+0000001050 00000 n 
+0000001125 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1210
+%%EOF
