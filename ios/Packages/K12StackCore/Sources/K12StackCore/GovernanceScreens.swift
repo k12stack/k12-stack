@@ -39,6 +39,8 @@ public enum GovernanceScreens {
         "Home", "Grades", "Messages", "Calendar", "Fees and lunch", "Books and devices", "Attendance", "Report cards", "Notices", "Forms",
         "Bus", "Discipline", "Teaching materials", "Registration", "Family", "School news", "Class", "Work",
     ]
+    /// One applicant, opened from My hiring or Hiring (0875), read by hr_app_application.
+    public static let hiring: [String] = ["Applicant"]
     public static let student: [String] = ["To do", "Classes", "Calendar", "Books and devices", "Fees and lunch", "Class", "Work"]
 
     /// Whether a screen name is one this view draws for a stack, so a tile or a row can open it in place.
@@ -48,6 +50,7 @@ public enum GovernanceScreens {
         case "communications": return communications.contains(screen)
         case "portal": return portal.contains(screen)
         case "core": return core.contains(screen)
+        case "hiring": return hiring.contains(screen)
         case "family": return family.contains(screen)
         case "student": return student.contains(screen)
         default: return shared[stack]?.contains(screen) ?? false
@@ -128,6 +131,9 @@ public enum GovernanceScreens {
         .complete_onboarding_item, .file_w4, .i9_name_person, .i9_section1, .i9_section2, .i9_supplement_b, .i9_reopen,
         .start_hire_papers, .hire_notice_add, .hire_notice_end, .hire_notice_send, .mark_new_hire_reported,
         .personnel_file_add, .personnel_file_open, .personnel_file_take_out, .personnel_kind_save, .personnel_kinds_start,
+        // One applicant (0875): what the hiring manager and the interview panel do. Offers, hires and letters stay on the website.
+        .hr_app_application_file, .schedule_interview, .update_interview, .score_interview, .add_application_note,
+        .add_reference, .request_reference, .record_reference,
         // Raises, benefits and the 1095-C (0616 to 0618). Adding a raise to the budget and settling a deduction stay on the website.
         .save_raise_option, .set_raise_for_plan, .take_out_raise_option, .choose_raise_option,
         .share_raise_option, .save_benefit_year, .save_benefit_plan, .take_out_benefit_plan,
@@ -194,6 +200,7 @@ public enum GovernanceScreens {
         case "communications": return .communications_app_screen
         case "portal": return .public_board_screen
         case "core": return .core_app_screen
+        case "hiring": return .hr_app_application
         case "family": return .family_screen
         case "student": return .student_screen
         default: return shared[stack] == nil ? nil : ServerCall.shared_screen

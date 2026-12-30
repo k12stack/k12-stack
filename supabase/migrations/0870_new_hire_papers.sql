@@ -374,7 +374,8 @@ do $do$ begin
   perform pg_temp.swap('_campus_app_may(text,text)', $x$if p_screen in ('My courses', 'Training') then return true; end if;$x$, $x$if p_screen in ('My courses', 'Training', 'My papers') then return true; end if;$x$);
 end $do$;
 select _register_app_screen('campus', 'My papers', 'Employee', 'My papers', 'doc.text', '_campus_app_may(text,text)', 21);
-select _register_app_screen('hr', 'New hires', 'Human Resources', 'New hires', 'person.badge.clock', '_app_menu_may(text,text)', 42);
+update app_screens set sort = case screen when 'Hiring' then 35 when 'Hiring desk' then 36 else 37 end where stack = 'hr' and screen in ('Hiring', 'Hiring desk', 'Job descriptions');   -- room for New hires, I-9 forms and Personnel files
+select _register_app_screen('hr', 'New hires', 'Human Resources', 'New hires', 'person.badge.clock', '_app_menu_may(text,text)', 38);
 
 revoke all on function _real_newhire_open(), _newhire_mode(text), _newhire_off(text), _weekdays_after(date, int), _hire_notice_fits(hire_notices, uuid), _hire_notice_send(uuid), _w4_mine(), _w4_here(), _paper_w4(), _hire_papers(uuid, date), _i9_start(uuid, date), _paper_done(uuid, text, text),
   _paper_numbers(), _paper_signed(), start_hire_papers(uuid, date), hire_notice_add(uuid, text, text, text, int), hire_notice_end(uuid), hire_notice_send(uuid), _paper_status(onboarding_items), _paper_tone(text), _my_name(text), _paper_mine(onboarding_items, text),

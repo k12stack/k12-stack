@@ -479,7 +479,7 @@ end $$;
 select _register_provider('screen', 'people.i9_forms', 'people', 'people_i9_forms_screen(jsonb)', 'hr/I-9 forms');
 insert into app_menu_screens (stack, screen, needs) values
   ('hr', 'I-9 forms', array[]::text[]);
-select _register_app_screen('hr', 'I-9 forms', 'Human Resources', 'I-9 forms', 'checkmark.rectangle', '_app_menu_may(text,text)', 42);
+select _register_app_screen('hr', 'I-9 forms', 'Human Resources', 'I-9 forms', 'checkmark.rectangle', '_app_menu_may(text,text)', 39);
 
 revoke all on function _i9_sealed(), _file_opened(text, uuid, uuid, text), _i9_may(), i9_name_person(uuid, boolean), _i9_docs(), _i9_pick(text[]), _i9_status(text), _i9_words(text), _i9_said(uuid, text), _i9_last4(text), _i9_keep(i9_forms, text, jsonb, text, text), _i9_key(), _i9_stop(), _i9_ssn(jsonb), _i9_date(text),
   _i9_again(jsonb, jsonb), _i9_keep_until(i9_forms), _i9_start(uuid, date), i9_section1(uuid, jsonb, text, text), _i9_paper(jsonb, text, text[]), i9_section2(uuid, jsonb, text, text), i9_supplement_b(uuid, jsonb, text, text), i9_reopen(uuid, text, text), _i9_facts(text, jsonb),

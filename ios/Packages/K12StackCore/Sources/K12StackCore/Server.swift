@@ -1343,6 +1343,16 @@ public enum ServerCall: String, CaseIterable, Sendable {
     case personnel_kind_save
     case personnel_kinds_start
     case personnel_file_path
+    // One applicant (0875)
+    case hr_app_application
+    case hr_app_application_file
+    case schedule_interview
+    case update_interview
+    case score_interview
+    case add_application_note
+    case add_reference
+    case request_reference
+    case record_reference
     case training_sign_in
     case training_mark_here
     case training_session_finish

@@ -143,7 +143,7 @@ do $$ declare f text; begin
   end loop; end $$;
 insert into sub_jobs (org_id, title, starts, ends) values (:'A', 'Room 4', current_date + 1, current_date + 1), (:'B', 'Room 5', current_date + 1, current_date + 1);
 select elevate_digest_all(), governance_morning_all(), energy_detect_all(), federal_reminder_sweep(), sub_sweep_all(), daily_notices_all();
-select t_ok((select count(*) from (select job from probe where org in (:'A', :'B') group by job having count(*) = 2) q) = 11, 'Each job runs once in each district');
+select t_ok((select count(*) from (select job from probe where org in (:'A', :'B') group by job having count(*) = 2) q) = 12, 'Each job runs once in each district');
 select t_ok((select bool_and(seen <= 1) from probe), 'and sees one district''s people at a time');
 select t_ok(not exists (select 1 from probe where job = '_daily_technology_notices'), 'Technology''s reminders keep their own hourly timer');
 select t_ok(not exists (select 1 from probe where org in ('c0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004')), 'No visitor''s copy, suspended or run-out district, or hidden demo is reached');

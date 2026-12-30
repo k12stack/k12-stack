@@ -2664,6 +2664,8 @@ public enum HRScreens {
         public var job: String?
         /// Its day is over and nobody marked it completed.
         public var past: Bool = false
+        /// The application it is for, to open.
+        public var application: String?
 
         public var formatWords: String { [mode, location].compactMap { $0 }.joined(separator: " · ") }
 
@@ -2694,7 +2696,7 @@ public enum HRScreens {
                 return Interview(id: id, startsAt: HRScreens.text(row["starts_at"]), minutes: HRScreens.int(row["minutes"]),
                                  mode: HRScreens.text(row["mode"]), location: HRScreens.text(row["location"]),
                                  candidate: HRScreens.text(row["candidate"]) ?? "Applicant", job: HRScreens.text(row["job"]),
-                                 past: HRScreens.flag(row["past"]))
+                                 past: HRScreens.flag(row["past"]), application: HRScreens.id(row["application"]))
             }
             applicants = (json["applicants"]?.array ?? []).compactMap { Applicant(json: $0) }
             jobs = (json["jobs"]?.array ?? []).compactMap { Posting(json: $0) }

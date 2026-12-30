@@ -18,6 +18,9 @@ public struct StoredFile: Sendable, Equatable {
     /// The most one of those may be; the place itself turns away anything larger.
     public static let mostPersonnelBytes = 10 * 1024 * 1024
 
+    /// What a candidate sent with an application (0047), read by the people working that application.
+    public static let candidateBucket = "candidate-files"
+
     public init(bucket: String, path: String, title: String = "", sha256: String? = nil) {
         self.bucket = bucket
         self.path = path
@@ -41,6 +44,7 @@ public struct StoredFile: Sendable, Equatable {
         case Self.boardBucket: return Self.isBoardPath(path)
         case Self.visitBucket: return Self.isVisitPath(path)
         case Self.personnelBucket: return Self.isPersonnelPath(path)
+        case Self.candidateBucket: return Self.isCandidatePath(path)
         default: return false
         }
     }
@@ -64,6 +68,12 @@ public struct StoredFile: Sendable, Equatable {
     static func isPersonnelPath(_ path: String) -> Bool {
         path.range(of: #"^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f]{64}\.(pdf|png|jpg|jpeg|heic|webp|docx)$"#,
                    options: .regularExpression) != nil
+    }
+
+    /// "<candidate>/<mark>-<file name>", nothing else.
+    static func isCandidatePath(_ path: String) -> Bool {
+        path.range(of: #"^[0-9a-f-]{36}/[0-9a-f-]{36}-[A-Za-z0-9._-]{1,80}\.(pdf|png|jpg|jpeg|doc|docx)$"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil && !path.contains("..")
     }
 
     /// One of the demo's own papers ("sample:board-boundary-study.pdf"), served with the website.

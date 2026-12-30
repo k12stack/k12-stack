@@ -220,7 +220,7 @@ end $$;
 select _register_provider('screen', 'people.personnel_files', 'people', 'people_personnel_files_screen(jsonb)', 'hr/Personnel files');
 insert into app_menu_screens (stack, screen, needs) values
   ('hr', 'Personnel files', array[]::text[]);
-select _register_app_screen('hr', 'Personnel files', 'Human Resources', 'Personnel files', 'folder.badge.person.crop', '_app_menu_may(text,text)', 42);
+select _register_app_screen('hr', 'Personnel files', 'Human Resources', 'Personnel files', 'folder.badge.person.crop', '_app_menu_may(text,text)', 40);
 
 revoke all on function _kept_apart(text), _personnel_sees(uuid, personnel_kinds), personnel_file_access(text, boolean), personnel_file_path(uuid, text, text), personnel_file_add(uuid, uuid, text, text, text, date, boolean), personnel_file_open(uuid), personnel_file_take_out(uuid, text),
   personnel_kind_save(uuid, text, boolean, boolean, boolean, int, text, boolean), personnel_kinds_start(), _personnel_keep(personnel_documents, personnel_kinds), _personnel_who(personnel_kinds), _personnel_open(uuid), _personnel_rows(uuid, boolean, boolean), people_personnel_files_screen(jsonb) from public, anon, authenticated;
