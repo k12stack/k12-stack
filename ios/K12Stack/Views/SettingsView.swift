@@ -115,7 +115,7 @@ struct SettingsView: View {
                     } header: {
                         Text("My room")
                     } footer: {
-                        Text("Kept on this phone only. It lets \"it's cold in my room\" go through without a question. You still check the request before it is sent.")
+                        Text("The room your district has on file for you is used without asking. Fill this in only if it is wrong or missing. It stays on this phone, and you still say yes before a request is sent.")
                     }
                     .onChange(of: campus) { _, _ in saveRoom() }
                     .onChange(of: room) { _, _ in saveRoom() }

@@ -2318,13 +2318,14 @@ final class AppModel {
     }
 
     /// One of the things the server offers this person, pressed on the home screen.
-    func open(_ offer: Offer) async {
+    /// inMyRoom: the button says "my room", so the room is theirs unless the problem names another place.
+    func open(_ offer: Offer, inMyRoom: Bool = false) async {
         guard !busy, pending == nil else { return }
         busy = true
         defer { busy = false }
         entries.append(Entry(body: .said(offer.title)))
         // The title is not the person's own sentence, so no fact is read out of it.
-        take(await assistant.open(offer.kind, key: offer.key, said: ""), afterSend: false)
+        take(await assistant.open(offer.kind, key: offer.key, said: "", inMyRoom: inMyRoom), afterSend: false)
     }
 
     /// A choice pressed under a question.
@@ -2379,7 +2380,8 @@ final class AppModel {
             pending = open
             question = nil
             card = checked
-            cardLead = lead
+            // The stack's own question, as Siri says it, over the card.
+            cardLead = [lead, checked.ready ? checked.question ?? "" : ""].filter { !$0.isEmpty }.joined(separator: " ")
         case let .sent(result):
             clearPending()
             entries.append(Entry(body: .sent(result)))

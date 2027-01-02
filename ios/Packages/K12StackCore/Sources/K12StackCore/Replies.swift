@@ -194,21 +194,27 @@ public struct CheckCard: Sendable, Equatable {
     public var tone: String
     public var summary: String
     public var reasons: [CheckReason]
+    /// The stack's own one question before it is sent (0770): "Would you like me to put in a work order for your room 204?"
+    public var question: String?
 
-    public init(title: String, lines: [CheckLine], verdict: String = "", tone: String = "ok", summary: String = "", reasons: [CheckReason] = []) {
+    public init(title: String, lines: [CheckLine], verdict: String = "", tone: String = "ok", summary: String = "", reasons: [CheckReason] = [],
+                question: String? = nil) {
         self.title = title
         self.lines = lines
         self.verdict = verdict
         self.tone = tone
         self.summary = summary
         self.reasons = reasons
+        self.question = question
     }
 
     /// The stack's checks stop it when the verdict is bad. Nothing is sent then.
     public var ready: Bool { tone != "bad" }
 
-    /// The card as sentences, for reading back before anything is sent.
+    /// The card as sentences, for reading back before anything is sent. Where the stack asks its own one question, that is
+    /// all that is said: it names the place and anything already open there, and the rest is on the card.
     public var readBack: String {
+        if ready, let question { return question }
         var parts = ["Here is what I have."]
         for line in lines where !line.value.isEmpty {
             parts.append("\(line.label): \(Self.closed(line.value))")

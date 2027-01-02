@@ -110,6 +110,174 @@ final class AssistantTests: XCTestCase {
         XCTAssertTrue(server.sent("submit").isEmpty)
     }
 
+    // MARK: The room the district has for them (0770)
+
+    static let room204 = #"[{"value": "Room 204", "label": "Room 204", "location_key": "riverbend-es"}]"#
+    static let twoRooms = #"[{"value": "Room 204", "label": "Room 204", "location_key": "riverbend-es"}, {"value": "Room 210", "label": "Room 210", "location_key": "riverbend-es"}]"#
+
+    /// Owner, 2026-12-29: "Siri should say would you like me to put in the work order your room 204?"
+    func testColdRoomIsOneShortQuestionAndSendsOnlyOnAYes() async {
+        let server = Fixtures.roomServer(Self.room204)
+        let assistant = Fixtures.assistant(server)
+        guard case let .check(card, lead, pending) = await assistant.start("It's cold in my room") else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(lead + " " + card.readBack, "I'm sorry it's cold in there. Would you like me to put in a work order for your Room 204?")
+        XCTAssertEqual(card.lines.map(\.value), ["Room is too cold", "Riverbend Elementary", "Room 204", "Heating and cooling"], "the card still shows all of it")
+        XCTAssertTrue(server.sent("submit").isEmpty, "nothing is sent until the person says yes")
+        guard case .sent = await assistant.send(pending) else { return XCTFail("Expected it to be sent") }
+        XCTAssertEqual(server.sent("submit").first?["facts"]?["room"]?.string, "Room 204")
+        XCTAssertEqual(server.sent("submit").count, 1)
+    }
+
+    func testTheRoomIsLookedUpOnlyWhenTheSentencePointsAtIt() async {
+        for said in ["The toilet is leaking", "It's hot in the hallway outside my room", "It's cold in room 12"] {
+            let server = Fixtures.roomServer(Self.room204)
+            _ = await Fixtures.assistant(server).start(said)
+            XCTAssertFalse(server.sent("choices").contains { $0["fact"]?.string == "room" }, said)
+        }
+        for said in ["My room is cold", "it is hot in here", "I'm so cold", "It\u{2019}s too hot today."] {
+            let server = Fixtures.roomServer(Self.room204)
+            guard case let .check(_, _, pending) = await Fixtures.assistant(server).start(said) else { XCTFail(said); continue }
+            XCTAssertEqual(pending.facts["room"]?.string, "Room 204", said)
+        }
+    }
+
+    func testARoomTheyNameWinsAndSaysWhere() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(Self.room204))
+        guard case let .check(card, _, _) = await assistant.start("It's cold in room 12") else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for room 12 at riverbend-es?")
+        guard case let .check(other, _, _) = await assistant.start("It's cold in room 12 at Oakdale") else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(other.readBack, "Would you like me to put in a work order for room 12 at oakdale-hs?")
+    }
+
+    func testTheirRoomIsNeverPutAtAnotherCampus() async {
+        for mine in [nil, Fixtures.myRoom] {
+            let assistant = Fixtures.assistant(Fixtures.roomServer(Self.room204), myRoom: mine)
+            guard case let .ask(question, pending) = await assistant.start("It's cold in my room at Oakdale") else { return XCTFail("Expected the room question") }
+            XCTAssertEqual(question.fact.key, "room")
+            XCTAssertNil(pending.facts["room"])
+        }
+    }
+
+    func testSeveralRoomsAreOfferedAndNonePicked() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(Self.twoRooms))
+        guard case let .ask(question, pending) = await assistant.start("It's cold in my room") else { return XCTFail("Expected the room question") }
+        XCTAssertEqual(question.choices.map(\.label), ["Room 204", "Room 210"])
+        XCTAssertTrue(question.text.hasSuffix("Which room or area?"), "the campus is known, so only the room is asked")
+        guard case let .check(card, _, _) = await assistant.reply("210", to: pending) else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for your Room 210?")
+    }
+
+    func testNoRoomOnFileAsksOnlyForTheRoom() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer("[]"))
+        guard case let .ask(question, pending) = await assistant.start("It's cold in my room") else { return XCTFail("Expected the room question") }
+        XCTAssertEqual(question.fact.key, "room")
+        guard case let .ask(again, _) = await assistant.reply("my room", to: pending) else { return XCTFail("\"My room\" is not a room a technician can find") }
+        XCTAssertEqual(again.text, "I don't have a room on file for you there. Which room or area?")
+        guard case let .check(card, _, _) = await assistant.reply("Room 7", to: pending) else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for Room 7 at riverbend-es?")
+    }
+
+    func testARoomWithNoCampusOnFileAsksOnlyForTheBuilding() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(#"[{"value": "Office 9", "label": "Office 9"}]"#, campus: nil))
+        guard case let .ask(question, pending) = await assistant.start("My office is cold") else { return XCTFail("Expected the campus question") }
+        XCTAssertEqual(question.fact.key, "location_key")
+        guard case .check = await assistant.reply("Riverbend", to: pending) else { return XCTFail("Expected the one question") }
+    }
+
+    func testTheRoomTypedOnThePhoneComesFirst() async {
+        let server = Fixtures.roomServer(#"[{"value": "Room 9", "label": "Room 9", "location_key": "riverbend-es"}]"#)
+        guard case let .check(card, _, _) = await Fixtures.assistant(server, myRoom: Fixtures.myRoom).start("It's cold in my room") else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for your Room 204?")
+        XCTAssertFalse(server.sent("choices").contains { $0["fact"]?.string == "room" })
+        // A campus that is no longer offered: the room typed there is out of date
+        let old = MyRoom(locationKey: "closed-es", locationLabel: "Closed", room: "Room 1")
+        guard case let .check(now, _, _) = await Fixtures.assistant(server, myRoom: old).start("It's cold in my room") else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(now.readBack, "Would you like me to put in a work order for your Room 9?")
+    }
+
+    func testTheProblemAskedFirstStillFindsTheRoom() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(Self.room204))
+        guard case let .ask(question, pending) = await assistant.open(.process, key: "facilities.request", said: "") else { return XCTFail("Expected a question") }
+        XCTAssertEqual(question.fact.key, "title")
+        guard case let .check(card, _, _) = await assistant.reply("the sink in my room is leaking", to: pending) else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for your Room 204?")
+    }
+
+    /// "Fix something in my room", pressed on Home: the button already says whose room it is.
+    func testFixSomethingInMyRoomKnowsTheRoom() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(Self.room204))
+        for (problem, asked) in [("the sink is leaking", "your Room 204"), ("the lights are out in the gym", "gym at riverbend-es")] {
+            guard case let .ask(_, pending) = await assistant.open(.process, key: "facilities.request", said: "", inMyRoom: true) else { return XCTFail("Expected a question") }
+            guard case let .check(card, _, _) = await assistant.reply(problem, to: pending) else { return XCTFail("Expected the one question") }
+            XCTAssertEqual(card.readBack, "Would you like me to put in a work order for \(asked)?")
+        }
+    }
+
+    func testChangingTheRoomIsNoLongerTheirOwn() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer(Self.room204))
+        guard case let .check(_, _, pending) = await assistant.start("It's cold in my room") else { return XCTFail("Expected the one question") }
+        guard case let .ask(_, open) = assistant.change("room", in: pending) else { return XCTFail("Expected a question") }
+        guard case let .check(card, _, _) = await assistant.reply("Library", to: open) else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(card.readBack, "Would you like me to put in a work order for Library at riverbend-es?")
+    }
+
+    // MARK: The campus on file (0770): "There's a leak in the library ceiling"
+
+    static let leak = "There's a leak in the library ceiling"
+
+    func testAPlaceWithNoCampusUsesTheOneOnFileAndNamesIt() async {
+        let server = Fixtures.roomServer("[]")
+        guard case let .check(card, lead, _) = await Fixtures.assistant(server).start(Self.leak) else { return XCTFail("Expected the one question") }
+        XCTAssertEqual(lead + " " + card.readBack, "I'm sorry about the leak. Would you like me to put in a work order for library at riverbend-es?")
+        XCTAssertTrue(card.lines.contains(CheckLine(label: "Campus", value: "Riverbend Elementary")))
+        XCTAssertTrue(server.sent("submit").isEmpty)
+        // With nothing on file for them, the campus they typed with "My room" is theirs
+        guard case let .check(typed, _, _) = await Fixtures.assistant(Fixtures.roomServer("[]", campus: nil), myRoom: Fixtures.myRoom).start(Self.leak) else { return XCTFail("My room's campus wasn't used") }
+        XCTAssertTrue(typed.readBack.contains("library at riverbend-es"))
+    }
+
+    func testTheCampusIsAskedWhenNoneOrSeveralAreOnFile() async {
+        for (server, mine) in [(Fixtures.roomServer("[]", campus: nil), nil), (Fixtures.roomServer("[]", alsoAt: "oakdale-hs"), nil),
+                               (Fixtures.roomServer("[]", alsoAt: "oakdale-hs"), Fixtures.myRoom)] as [(FakeServer, MyRoom?)] {
+            guard case let .ask(question, pending) = await Fixtures.assistant(server, myRoom: mine).start(Self.leak) else { XCTFail("Expected the campus question"); continue }
+            XCTAssertEqual(question.fact.key, "location_key")
+            guard case let .check(card, _, _) = await Fixtures.assistant(server, myRoom: mine).reply("Oakdale", to: pending) else { XCTFail("Expected the one question"); continue }
+            XCTAssertTrue(card.readBack.contains("library at oakdale-hs"), "and the library isn't asked for again")
+        }
+    }
+
+    func testACampusTheyNameAlwaysWins() async {
+        let assistant = Fixtures.assistant(Fixtures.roomServer("[]"), myRoom: Fixtures.myRoom)
+        guard case let .check(card, _, _) = await assistant.start("There's a leak in the library at Oakdale") else { return XCTFail("Expected the one question") }
+        XCTAssertTrue(card.readBack.contains("library at oakdale-hs"))
+        // Named only when they are asked where
+        guard case let .ask(question, pending) = await assistant.start("The toilet is leaking") else { return XCTFail("Expected the room question") }
+        XCTAssertEqual(question.fact.key, "room", "their campus is on file, so only the place is asked")
+        guard case let .check(later, _, _) = await assistant.reply("the gym at Oakdale", to: pending) else { return XCTFail("Expected the one question") }
+        XCTAssertTrue(later.readBack.contains("gym at oakdale-hs"), later.readBack)
+        // Changed on the card
+        guard case let .check(_, _, open) = await assistant.start(Self.leak), case let .ask(_, asking) = assistant.change("location_key", in: open),
+              case let .check(changed, _, _) = await assistant.reply("Oakdale", to: asking) else { return XCTFail("Expected the one question") }
+        XCTAssertTrue(changed.readBack.contains("library at oakdale-hs"))
+    }
+
+    func testWhichCampusASentenceNames() {
+        let campuses = [Choice("LMS", "Lakeview Middle (demo)"), Choice("OPM", "Oak Park Middle (demo)"), Choice("FHS", "Founders High (demo)"), Choice("IT", "Technology depot (demo)")]
+        func named(_ text: String) -> [String] { Understand.campusesNamed(in: text, among: campuses).map(\.valueText) }
+        XCTAssertEqual(named("a leak in the middle of the library"), [])
+        XCTAssertEqual(named("the shelf is too high and the technology is out"), [])
+        XCTAssertEqual(named("a leak at Lakeview Middle"), ["LMS"])
+        XCTAssertEqual(named("a leak at the high school"), ["FHS"])
+        XCTAssertEqual(named("a leak at the middle school"), ["LMS", "OPM"], "it could be either, so it is asked")
+    }
+
+    func testTheirRoomByAnotherPlaceIsTheirRoom() {
+        XCTAssertNil(Understand.roomNamed(in: "it's cold in my room by the kitchen"))
+        XCTAssertEqual(Understand.roomNamed(in: "a leak in the hallway outside my room"), "hallway")
+        XCTAssertEqual(Understand.roomNamed(in: "the sink in the teachers\u{2019} lounge drips"), "teachers' lounge")
+        XCTAssertEqual(Understand.roomNamed(in: "the parking lot light is out"), "parking lot")
+    }
+
     func testNeverMindDropsItAndSendsNothing() async {
         let server = Fixtures.server()
         let assistant = Fixtures.assistant(server)

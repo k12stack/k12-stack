@@ -931,12 +931,12 @@
         }
       }
     },
-    "Kept on this phone only. It lets \"it's cold in my room\" go through without a question. You still check the request before it is sent.": {
+    "The room your district has on file for you is used without asking. Fill this in only if it is wrong or missing. It stays on this phone, and you still say yes before a request is sent.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se guarda solo en este teléfono. Permite que \"hace frío en mi salón\" se envíe sin preguntas. Igual revisas la solicitud antes de enviarla."
+            "value": "El salón que tu distrito tiene registrado para ti se usa sin preguntar. Llena esto solo si está equivocado o falta. Se queda en este teléfono, y tú dices que sí antes de que se envíe una solicitud."
           }
         }
       }

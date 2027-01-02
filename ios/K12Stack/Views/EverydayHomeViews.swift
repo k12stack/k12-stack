@@ -79,7 +79,7 @@ struct FinderPanel: View {
 /// The few things staff ask for most, while the ask bar is in use and empty. Only what the server offers this person.
 struct QuickRequestChips: View {
     @Environment(AppModel.self) private var model
-    let start: (Offer) -> Void
+    let start: (Offer, Bool) -> Void
 
     var body: some View {
         let ready = QuickAction.ready(offers: model.offers, areas: []).filter { $0.action.chip != nil }
@@ -100,7 +100,7 @@ struct QuickRequestChips: View {
     @ViewBuilder private func chip(_ item: QuickAction.Ready) -> some View {
         if case let .ask(offer) = item.target, let words = item.action.chip {
             Button {
-                start(offer)
+                start(offer, item.action == .fixRoom)
             } label: {
                 Text(LocalizedStringKey(words))
                     .font(.subheadline)
