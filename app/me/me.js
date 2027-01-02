@@ -14,7 +14,7 @@ import { modelRow } from './gemma.js';
 import { dueStatus, dueClass, dueWord, dueStyles } from '../due.js';
 import { SHARED, watch as watchDemo } from '../shared-demo.js';
 import { last, keep as keepDemo, forget, people, demoPeople } from '../demo-keep.js';
-import { everyday, FIVE, split } from '../tiers.js';
+import { everyday, FIVE, mainFirst, split } from '../tiers.js';
 import { grouped, requestCard } from '../progress.js';
 import { quickActions, quickHtml, requestsHtml, wireGroups, lastPlace, ASKS } from './everyday.js';
 
@@ -135,6 +135,8 @@ async function shell(ask = null) {
   const mine = ++drawn;
   const me = state.me, file = state.side === 'file';
   const five = ev(); if (!five && ['requests', 'work', 'tools'].includes(state.tab)) state.tab = 'todo';   // the full menu keeps these together under the to-dos
+  // An address that names another place than the one drawn would make a click on that place do nothing
+  if (PLACES[location.hash.slice(1)] && location.hash !== `#${placeNow()}`) history.replaceState(null, '', `#${placeNow()}`);
   nameTab(five ? NAMES[placeNow()] : file ? 'My employee file' : state.tab === 'dash' ? 'My dashboard' : 'My to-dos');
   // "Working as": the demo district's people, or your own hats. Choosing one is the server's switch, not the App's.
   const hats = isDistrict(me) ? (me.hats || []).filter(h => h.level < 6).map(h => ({ v: 'hat:' + h.person, t: h.label, on: h.person === me.person.id }))
@@ -309,7 +311,7 @@ const OWN = new Set(['campus', 'hr']);   // a person's own pay, leave and help: 
 async function workPage(current) {
   let l; try { l = await areas(); } catch (e) { if (current()) $('#pane').innerHTML = problem(e) + workRow(); return; }
   if (!current()) return;
-  const mine = l.filter(a => a.screens?.length && !a.screens.every(s => OWN.has(s.stack)));
+  const mine = mainFirst(l.filter(a => a.screens?.length && !a.screens.every(s => OWN.has(s.stack))));
   $('#pane').innerHTML = `${mine.length ? mine.map(a => areaHtml(a)).join('') : '<p class="me-empty">Your work is on Today: what needs you, and what you asked for.</p>'}
     <section class="me-area"><h2>How it is going</h2><nav class="me-work" aria-label="How it is going"><a href="#numbers">My numbers</a></nav><p class="small muted">Only you see your own numbers.</p></section>`;
 }

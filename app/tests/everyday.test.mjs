@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyday, EVERYDAY_MENU, FIVE, DAILY, split } from '../tiers.js';
+import { everyday, EVERYDAY_MENU, FIVE, DAILY, mainFirst, split } from '../tiers.js';
 import { MENUS } from '../stacks.js';
 import { index, search, closest } from '../me/places.js';
 import { EVERYDAY } from './everyday-fixtures.js';
@@ -27,6 +27,14 @@ test('a long menu puts the daily screens first and loses none', () => {
   for (const [stack, first] of Object.entries(DAILY)) for (const v of first) assert.ok(MENUS[stack]?.includes(v), `${stack} has no screen called ${v}`);
   for (const [stack, menu] of Object.entries(MENUS)) { const [a, b] = split(stack, menu); assert.deepEqual([...a, ...b].sort(), [...menu].sort(), stack); assert.ok(menu.length <= 8 || !DAILY[stack] || a.length <= 6, stack); }
   assert.deepEqual(split('energy', MENUS.energy), [MENUS.energy, []]);
+});
+test('My work starts with a person\'s main job, and leaves set-up screens to All tools', () => {
+  for (const [key, first] of [['campus_teacher', 'Teaching and Learning'], ['campus_secretary', 'Student Records'], ['transportation_driver', 'Transportation']]) {
+    const all = EVERYDAY[`my_app_areas@${key}`].filter(a => !a.screens.every(s => ['campus', 'hr'].includes(s.stack))), mine = mainFirst(all);
+    assert.equal(mine[0].area, first, key);
+    assert.deepEqual(all.filter(a => !mine.includes(a)).flatMap(a => a.screens.map(s => s.screen)).filter(s => !['Import', 'Settings'].includes(s)), [], `${key} loses no daily screen`);
+  }
+  assert.ok(!mainFirst(EVERYDAY['my_app_areas@campus_secretary']).some(a => a.area === 'Communications'), 'a stack with only Bulk import is not daily work');
 });
 test('the menu is focus only: no code asks who is everyday before it opens or refuses a screen', () => {
   const app = read('app/app.js'); assert.equal((app.match(/everyday\(/g) || []).length, 1, 'once, to draw the menu');
