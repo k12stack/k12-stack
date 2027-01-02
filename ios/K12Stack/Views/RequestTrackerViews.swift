@@ -69,7 +69,7 @@ struct QuickActionsSection: View {
         switch item.target {
         case let .ask(offer):
             Button {
-                Task { await model.open(offer) }
+                Task { await model.open(offer, inMyRoom: item.action == .fixRoom) }
             } label: {
                 tile(item.action)
             }

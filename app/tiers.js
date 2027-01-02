@@ -52,3 +52,10 @@ export function split(stack, menu, most = 8) {
   const first = (DAILY[stack] || []).filter(v => menu.includes(v)).slice(0, 6);
   return menu.length <= most || first.length < 3 ? [menu, []] : [first, menu.filter(v => !first.includes(v))];
 }
+/** My work, main job first: the stack with the most daily screens for this person, then the one with the most screens.
+ *  A stack with nothing here but set-up screens is left to "All tools". areas: the server's my_app_areas(). */
+const SETUP = new Set(['Settings', 'Import']);
+export function mainFirst(areas) {
+  const daily = a => a.screens.filter(s => DAILY[s.stack]?.includes(s.screen)).length, real = a => a.screens.filter(s => !SETUP.has(s.screen)).length;
+  return areas.filter(a => real(a)).sort((a, b) => daily(b) - daily(a) || real(b) - real(a));
+}

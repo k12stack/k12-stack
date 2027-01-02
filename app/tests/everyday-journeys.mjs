@@ -37,6 +37,12 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     await page.locator('.quick-act').first().click(); await page.waitForSelector('#askform');
     ok(await page.locator('#askform select[name=needs_sub]').count() === 1 && await page.locator('#askform input[type=date]').count() === 2, 'Teacher: asking for a day off asks about a sub on the same form');
     await check(page, 'Teacher, the time off form');
+    { // Each question sits above its box and every box starts at the same edge, at a desk as on a phone (live check, Dec 29)
+      const was = page.viewportSize(); for (const [size, where] of [[DESK, 'at a desk'], [PHONE, 'on a phone']]) { await page.setViewportSize(size);
+        const off = await page.evaluate(() => { const rows = [...document.querySelectorAll('#askform > label')].map(l => { const words = document.createRange(); words.selectNodeContents(l.firstChild); return [l.innerText.split('\n')[0], words.getBoundingClientRect(), l.querySelector('input, select').getBoundingClientRect()]; });
+          return rows.filter(([, w, b]) => b.top < w.bottom + 3 || Math.abs(b.left - rows[0][2].left) > 1).map(([t]) => t); });
+        ok(!off.length, `Teacher, the time off form ${where}: each question is above its box, and the boxes line up`, off.join(', ')); }
+      await page.setViewportSize(was); }
     await page.click('#ask-send'); await page.waitForSelector('#ask-said .notice');
     ok((await asked(page, 'submit')).length === 0 && /Still needed/.test(await page.innerText('#ask-said')), 'Teacher: an empty form says what is still needed and sends nothing');
     await page.evaluate(() => { window.__answers = { ...window.__answers, process_step: { failed: { message: 'upstream' }, status: 503 } }; });
@@ -46,6 +52,21 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     await page.evaluate(() => { delete window.__answers.process_step; });
     await page.click('#ask-send'); await page.waitForSelector('.me-sent');
     ok((await asked(page, 'submit')).length === 1 && (await asked(page, 'submit'))[0].p_key === 'people.absence', 'Teacher: pressing Send again sends it once'); await page.click('#ask-done');
+    // Their own room: on the form, and one short question in the ask bar (0770)
+    await page.locator('.quick-act', { hasText: 'Fix something' }).click(); await page.waitForSelector('#askform');
+    ok(await page.inputValue('#askform input[name=room]') === 'Room 204' && await page.inputValue('#askform select[name=location_key]') === 'RBE' && /This is your own room/.test(await page.innerText('#askform')), 'Teacher: "Fix something in my room" already has their room, and says so'); await page.click('#ask-no');
+    await page.evaluate(() => { window.__calls.length = 0; }); await page.locator('#asst-in').fill("it's cold in my room"); await page.click('#asst-form button[type=submit]'); await page.waitForSelector('#asst-send');
+    ok(/I'm sorry it's cold in there\. Would you like me to put in a work order for your room 204\?/.test(await page.innerText('#asst-reply')) && !/Which|Here is what I have/.test(await page.innerText('#asst-reply')), 'Teacher: "it\'s cold in my room" is one short question, with their room in it', (await page.innerText('#asst-reply')).slice(0, 200));
+    ok((await asked(page, 'preview'))[0].p_args.mine === true && (await asked(page, 'preview'))[0].p_args.facts.room === 'Room 204' && (await asked(page, 'submit')).length === 0, 'Teacher: and nothing is sent before a yes');
+    await check(page, 'Teacher, the one question'); await page.locator('#asst-in').fill('yes'); await page.click('#asst-form button[type=submit]'); await page.waitForFunction(() => /Done\./.test(document.querySelector('#asst-reply')?.innerText || ''));
+    ok((await asked(page, 'submit')).length === 1 && (await asked(page, 'submit'))[0].p_args.facts.room === 'Room 204', 'Teacher: one yes sends it, once');
+    // A place with no campus: theirs is on file, so it isn't asked, and one they name wins (0770)
+    const place = async t => { await page.evaluate(() => { window.__calls.length = 0; }); await page.locator('#asst-in').fill(t); await page.click('#asst-form button[type=submit]'); };
+    await place("There's a leak in the library ceiling"); await page.waitForSelector('#asst-send');
+    { const f = (await asked(page, 'preview'))[0].p_args; ok(f.facts.location_key === 'RBE' && f.facts.room === 'library' && !f.mine && (await asked(page, 'submit')).length === 0, 'Teacher: "a leak in the library ceiling" goes to their own campus, unasked and unsent', JSON.stringify(f)); }
+    await place('cancel'); await place('The toilet is leaking'); await page.waitForFunction(() => /Which room or area/.test(document.querySelector('#asst-reply')?.innerText || ''));
+    await place('the gym at Lakeview'); await page.waitForSelector('#asst-send');
+    { const f = (await asked(page, 'preview'))[0].p_args.facts; ok(f.location_key === 'LKM' && f.room === 'gym', 'Teacher: a campus they name wins over the one on file', JSON.stringify(f)); } await place('cancel');
     // Search as they type, only what is theirs
     await page.locator('#asst-in').fill('sick days'); await page.waitForSelector('#asst-find [role=option]');
     ok(/Request time off/.test(await page.locator('#asst-find [role=option]').first().innerText()), 'Teacher: "sick days" finds time off');
@@ -57,6 +78,10 @@ export async function everydayJourneys({ run, ok, fits, base }) {
     for (const [press, now] of [['role', 'role'], ['file', 'file'], ['role', 'role']]) { await page.click(`[data-side="${press}"]`); await page.waitForFunction(n => document.querySelector(`[data-side="${n}"]`)?.getAttribute('aria-pressed') === 'true', now); }
     await go(page, 'requests', 'Waiting on someone else'); await both(page, 'Teacher, Requests');
     await go(page, 'work', 'Teaching and Learning'); await both(page, 'Teacher, My work');
+    ok(/^Teaching and Learning/.test(await page.locator('.me-area h2').first().innerText()), 'Teacher: My work starts with their classes', await page.locator('.me-area h2').first().innerText());
+    // Someone with the full menu has no My work page: the address follows, so the choice still opens after switching back
+    await page.selectOption('#actas', 'persona:transportation_director'); await page.waitForFunction(() => !document.querySelector('.five') && /^My to-dos/.test(document.title)); ok(!/#work$/.test(page.url()), 'Switching people: the address names the page that is drawn', page.url());
+    await page.selectOption('#actas', 'persona:campus_teacher'); await page.waitForSelector('.five'); await go(page, 'work', 'Teaching and Learning'); ok(true, 'Switching people: My work still opens');
     await go(page, 'tools', 'All tools'); await page.click('.me-all > summary'); ok(await page.locator('.me-all a').count() >= 50, 'Teacher: every screen they have is still there, under All tools', String(await page.locator('.me-all a').count())); await both(page, 'Teacher, Directory and tools');
     await page.goBack(); await page.waitForFunction(() => /^My work/.test(document.title)); ok(true, 'Teacher: Back goes to the place before');
     await page.locator('#asst-in').fill('work orders'); await page.waitForSelector('#asst-find [role=option]');

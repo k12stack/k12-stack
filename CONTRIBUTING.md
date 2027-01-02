@@ -1,6 +1,6 @@
 # Contributing to K12 Stack
 
-K12 Stack is free, open-source operations software that school districts own. It gets better when the people who run district operations tell us what's broken, and when districts share what they build. Every district gets every fix.
+K12 Stack is free, open-source custom software solutions for every aspect of K12 education that school districts own. It gets better when the people who run schools tell us what's broken, and when districts share what they build. Every district gets every fix.
 
 You don't need to write code to help.
 

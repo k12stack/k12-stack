@@ -28,8 +28,9 @@ only for what is missing, and gives the server's answer. A request is read back 
 - The address of the district's server and its publishable key. Never a secret key: the app refuses one.
 - The signed-in session, in the Keychain, for this device only. It is what lets a shortcut ask the server while the
   app is closed. Signing out removes it.
-- "My room": a campus and a room the person typed, so "my room" needs no question. It is a convenience on the
-  phone, it grants nothing, and the request it fills in is still checked by the person and by the server.
+- "My room": a campus and a room the person typed, used in place of the room the district has for them (below) when that one
+  is wrong or missing. It is a convenience on the phone, it grants nothing, and the request it fills in is still checked by
+  the person and by the server.
 - Whether amounts may be said aloud.
 - Nothing else. No student, staff or money record is stored, cached or logged on the phone. Replies are not cached.
 
@@ -75,6 +76,15 @@ A spoken answer can be overheard.
 - An ask that changes something is never sent on the first sentence. The stack's own checks run on the server and
   come back as the check card. Siri reads the card back and shows it, and sends only after a yes. A no, a cancel or
   silence sends nothing.
+- **A work order is one short question** (owner, 2026-12-29: "Siri should say would you like me to put in the work order
+  your room 204? The app knows where the teacher is and shouldn't make the process harder than it needs to be"; 0770).
+  Siri says "Would you like me to put in a work order for your room 204?" and the rest is on the card. The stack writes the
+  sentence, so Siri, the app and the website ask it the same way. A request already open for that room is said first.
+- **"My room" is the room they are assigned, never where they are.** The stack that takes the request answers it from the
+  staff directory (0359) and the published class schedule (0155, 0406), and only for the person asking. It is looked up when
+  the sentence points at their room, and is not kept on the phone. Several rooms are offered to pick from, none is picked for
+  them, and a room or campus they name wins. A place named without a campus ("a leak in the library ceiling") goes to the
+  campus on file for them, which the question names. With none on file, or several, Siri asks.
 - A check the stack stops (tone "bad") cannot be sent by voice or by press.
 - If the app cannot tell whether a send arrived, it says so and does not try again by itself.
 - Inside the app, a request goes on a press of Send it, or on a yes typed or dictated into the ask bar while the

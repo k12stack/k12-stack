@@ -27,10 +27,10 @@ export function factsOf(proc, form) {
   return f;
 }
 
-/** Opens the form. known: what is already known (the room from the last request). photo: 'on' when a photo may go with it,
+/** Opens the form. known: what is already known (their own room, or the room from the last request; from: which). photo: 'on' when a photo may go with it,
  *  'off' where it would but the demo takes nobody's files (0548). sent(): after
  *  it was sent, so the page can show it. */
-export async function askForm(proc, { title = proc.title, known = {}, photo = '', sent = () => {} } = {}) {
+export async function askForm(proc, { title = proc.title, known = {}, from = 'last', photo = '', sent = () => {} } = {}) {
   const steps = { d: null };
   openDialog(title, '<p class="loading" role="status">Getting the form…</p>', d => { steps.d = d; });
   const d = steps.d, here = () => d.open && d.querySelector('[data-ask]')?.dataset.ask !== undefined;
@@ -42,16 +42,18 @@ export async function askForm(proc, { title = proc.title, known = {}, photo = ''
   } catch (e) {
     if (!here()) return;
     body.innerHTML = `<span data-ask hidden></span><div class="notice problem" role="alert"><p>${esc(loadWords(e))}</p><button type="button" class="ghost" id="ask-again">Try again</button></div>`;
-    d.querySelector('#ask-again').addEventListener('click', () => askForm(proc, { title, known, photo, sent })); return;
+    d.querySelector('#ask-again').addEventListener('click', () => askForm(proc, { title, known, from, photo, sent })); return;
   }
   if (!here()) return;
+  // Their campus, where they have one and nothing else says the place (0770)
+  if (!known.location_key && proc.facts.some(x => x.key === 'room')) { const c = (choices.location_key || []).filter(c => c.mine); if (c.length === 1) { known = { ...known, location_key: c[0].value }; from = 'campus'; } }
   const must = proc.facts.filter(x => !x.optional), may = proc.facts.filter(x => x.optional && (x.kind !== 'choice' || choices[x.key]?.length));
   const filled = proc.facts.some(x => known[x.key]);
   body.innerHTML = `<span data-ask hidden></span><form class="grid2 me-form" id="askform" novalidate>
     ${must.map(x => field(x, choices[x.key] || [], known)).join('')}
     ${photo === 'on' ? '<label class="full" for="ask-photo">Photo (optional)<input id="ask-photo" name="photo_" type="file" accept="image/*"></label>' : photo === 'off' ? '<p class="full small muted" id="ask-photo-off">You can add a photo in your own district. Photos are off in the demo, because everybody shares it.</p>' : ''}
     ${may.length ? `<details class="full me-more"><summary>Add more (optional)</summary><div class="grid2">${may.map(x => field(x, choices[x.key] || [], known)).join('')}</div></details>` : ''}
-    ${filled ? '<p class="full small muted">The place is from your last request. Change it if this is somewhere else.</p>' : ''}
+    ${filled ? `<p class="full small muted">${from === 'mine' ? 'This is your own room.' : from === 'campus' ? 'This is your campus.' : 'The place is from your last request.'} Change it if this is somewhere else.</p>` : ''}
     <div class="full" id="ask-said" aria-live="polite"></div>
     <div class="full me-cardact"><button type="submit" class="primary" id="ask-send">Send</button><button type="button" class="ghost" id="ask-no">Cancel</button></div></form>`;
   const form = d.querySelector('#askform'), said = d.querySelector('#ask-said'), send = d.querySelector('#ask-send');

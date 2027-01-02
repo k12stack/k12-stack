@@ -610,9 +610,9 @@ struct HomeView: View {
             // Over the field, so the bar itself never moves: the matches as the person types, or a few quick requests.
             if isAskingFresh {
                 if draft.isEmpty {
-                    QuickRequestChips { offer in
+                    QuickRequestChips { offer, inMyRoom in
                         typing = false
-                        Task { await model.open(offer) }
+                        Task { await model.open(offer, inMyRoom: inMyRoom) }
                     }
                 } else if let found = EverydayFinder.found(findable, draft) {
                     FinderPanel(found: found, choose: take)

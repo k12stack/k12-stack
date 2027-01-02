@@ -65,16 +65,42 @@ export function measuresFor(items, text) {
 // Words that tell the kind of maintenance work, and a kind opening for the ones people feel. A model does this better.
 const KINDS = [[/\b(cold|freezing|chilly|hot|warm|stuffy|a\/?c|air|heat|heater|thermostat)\b/i, 'HVAC'], [/leak|toilet|sink|drain|faucet|flood|water/i, 'Plumbing'], [/light|outlet|power|breaker|electric/i, 'Electrical']];
 const sorry = t => /\b(cold|freezing|chilly)\b/i.test(t) ? "I'm sorry it's cold in there. " : /\b(hot|warm|stuffy)\b/i.test(t) ? "I'm sorry it's hot in there. " : /leak|flood/i.test(t) ? "I'm sorry about the leak. " : /sick|not feeling/i.test(t) ? "I'm sorry you're not feeling well. " : '';
+// "My room" (0770, as Understand.swift). A sentence that points at the person's own room without naming one: "it's cold in my
+// room", "in here", or only that they are cold. "The hall outside my room" is somewhere else.
+const MINE = /\b(my (class)?room|my class|my office|in here)\b/i, BESIDE = /\b(next to|across from|outside( of)?|near|by|beside|above|below|behind|under|over)\s+my\s+(classroom|room|class|office)\b/i;
+const FEELS = /^\s*(it'?s|it is|it feels|i'?m|i am|we'?re|we are)\s+((so|too|really|very|way|getting|still|a bit|a little|kind of|pretty)\s+)*(cold|freezing|chilly|hot|warm|stuffy)(\s+(today|again|right now|now|this morning|this afternoon))?\s*[.!]*\s*$/i;
+export const saysMyRoom = text => { const t = String(text || '').replace(/[\u2018\u2019]/g, "'"); return (MINE.test(t) && !BESIDE.test(t)) || FEELS.test(t); };
+/** Puts the person's own room in, where a request still needs one. flow.own: their rooms, as the stack answered. Several leave the
+ *  question open with those to pick from, and a campus they named that holds none of them leaves it open too. */
+export function settleRoom(flow) {
+  if (flow.facts.room || !flow.own.length) return;
+  const at = flow.facts.location_key, fit = flow.own.filter(r => !at || !r.location_key || r.location_key === at), places = [...new Set(fit.map(r => r.location_key))];
+  flow.choices.room = fit.length > 1 ? fit : [];
+  if (fit.length === 1) { flow.facts.room = fit[0].value; flow.mine = true; }
+  if (!at && places.length === 1 && places[0]) { flow.facts.location_key = places[0]; flow.onFile = true; }
+}
+// "Room 204" and "rm B" are rooms; the "room" in "my room is cold" is not, and "in my room by the kitchen" is their room
+const PLACES = "gym|cafeteria|library|front office|main office|restroom|bathroom|hallway|kitchen|auditorium|playground|parking lot|lobby|stairwell|computer lab|science lab|band hall|locker room|weight room|workroom|boiler room|(?:nurse'?s?'?|teachers?'?|staff) (?:office|lounge|room)", IN_MINE = /(^|\b(in|inside|of)\s+)my\s+(classroom|room|office)\b/i;
+const roomIn = s => { const t = s.replace(/\u2019/g, "'"), mine = IN_MINE.test(t); for (const m of t.matchAll(new RegExp(`\\b(?:${PLACES}|(?:room|rm\\.?)\\s*([\\w-]+))\\b`, 'gi'))) if (m[1] ?  /\d/.test(m[1]) || /^[a-hj-z]$/i.test(m[1]) : !mine) return m[0]; return ''; };
+/** The campuses a sentence names: one when it is clear, several when it could be more than one. "The middle of the hall" and "too
+ *  high" name no campus; "the middle school" does. The same as campusesNamed in Understand.swift. */
+export function campusesIn(text, campuses) {
+  const scored = (campuses || []).map(c => { const label = low(c.label).replace(/\s*\((demo|synthetic)\)$/, '');
+    const n = label.split(/[^a-z0-9]+/).filter(w => w.length > 3 && w !== 'school' && w !== 'campus' && (/^(middle|high|central|technology|main|junior|senior)$/.test(w) ? new RegExp(`\\b${w}\\s+(school|campus)\\b`, 'i').test(text) : has(text, w))).length;
+    return { c, n: has(text, label) ? n + 10 : n }; }).filter(x => x.n > 0);
+  const most = Math.max(0, ...scored.map(x => x.n)); return scored.filter(x => x.n === most).map(x => x.c);
+}
 /** The facts already in what the person said, for the facts this process asks for. */
 export function extract(proc, text, choices, today = new Date()) {
   const f = {}, keys = new Set(proc.facts.map(x => x.key)), t = String(text);
   for (const x of proc.facts) {
-    if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || !yesNo(choices[x.key]) && low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
+    if (x.key === 'location_key' && keys.has('room')) { const at = campusesIn(t, choices.location_key); if (at.length === 1) f.location_key = at[0].value; }
+    else if (x.kind === 'choice' && choices[x.key]?.length) { const hit = choices[x.key].filter(c => has(t, low(c.label)) || !yesNo(choices[x.key]) && low(c.label).split(/\s+/).filter(w => w.length > 3).some(w => has(t, w)));
       if (hit.length === 1) f[x.key] = hit[0].value; }
     if (x.kind === 'number') { const m = t.match(/\$\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:dollars|bucks)/i); if (m) f[x.key] = (m[1] || m[2]).replace(/,/g, ''); }
   }
   if (keys.has('starts')) { const ds = datesIn(t, today); if (ds.length) { f.starts = ds[0]; if (ds.length > 1) f.ends = ds[ds.length - 1]; } }
-  if (keys.has('room')) { const m = t.match(/\b(?:(?:room|rm\.?)\s*[\w-]+|gym|cafeteria|library|front office|restroom|hallway)\b/i); if (m) f.room = m[0]; }
+  if (keys.has('room')) { const r = roomIn(t); if (r) f.room = r; }
   if (keys.has('category')) { const k = KINDS.find(([re]) => re.test(t)); if (k && choices.category?.some(c => c.value === k[1])) f.category = k[1]; }
   if (keys.has('leave_type') && !f.leave_type) { const c = pick(choices.leave_type || [], (t.match(/sick|vacation|personal|jury|bereavement/i) || [''])[0]); if (c) f.leave_type = c.value; }
   if (keys.has('title')) {
@@ -110,12 +136,12 @@ export function mountAssistant(root, ctx) {
       <input id="asst-in" type="text" autocomplete="off" placeholder="Say what you need" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asst-find">${mic ? `<button type="button" class="ghost me-mic" id="asst-mic" aria-label="Speak" aria-pressed="false" title="Speak">${MIC}</button>` : ''}<button type="submit" class="primary">Ask</button></form>
     <div class="me-chips" id="asst-chips" role="group" aria-label="Quick requests" hidden></div>`;
   const out = root.querySelector('#asst-reply'), input = root.querySelector('#asst-in');
-  const show = (said, html) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
+  const show = (said, html, aloud) => { out.hidden = false; out.innerHTML = `${said ? `<div class="small muted">You: ${esc(said)}</div>` : ''}<div class="me-said">${html}</div>`;
     out.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => handle(b.dataset.say)));
     out.querySelector('#asst-send')?.addEventListener('click', send);
     out.querySelector('#asst-mic-ok')?.addEventListener('click', () => { agreed = true; out.hidden = true; hear(); });
     out.querySelector('#asst-gemma-get')?.addEventListener('click', get);
-    if (spoken) speak(wordsOf(out.querySelector('.me-said'))); };
+    if (spoken) speak(aloud || wordsOf(out.querySelector('.me-said'))); };
   const fact = k => flow.proc.facts.find(x => x.key === k);
   const buttons = list => `<div class="me-picks">${list.slice(0, 8).map(c => `<button type="button" class="ghost sm" data-say="${esc(c.label)}">${esc(c.label)}</button>`).join('')}</div>`;
 
@@ -141,25 +167,41 @@ export function mountAssistant(root, ctx) {
       show(null, 'The model is on this device now. Say what you need.'); ctx.model?.(); }
     catch { gave = true; show(null, 'The model did not load on this device. I will keep working without it.'); }
   }
+  // The rooms the district has for this person, from the stack itself. None when it doesn't say, and then they are asked
+  async function myRooms(proc) {
+    if (!proc.facts.some(x => x.key === 'room' && x.mine)) return [];
+    try { return (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: 'room' } })).answer || []; } catch { return []; }
+  }
+  // Their own room, where the sentence points at it, and their own campus, where it names none ("a leak in the library ceiling").
+  // The question before it is sent names the campus. Someone assigned to several campuses is asked (0770)
+  async function ownPlace(f, text) {
+    if (!f.proc.facts.some(x => x.key === 'room')) return;
+    const mine = saysMyRoom(text); if (mine && !f.facts.room && !f.own.length) f.own = await myRooms(f.proc);
+    settleRoom(f);
+    if (!f.facts.location_key && !campusesIn(text, f.choices.location_key).length) { const c = (f.choices.location_key || []).filter(c => c.mine); if (c.length === 1) { f.facts.location_key = c[0].value; f.onFile = true; } }
+  }
   async function start(proc, text, guess) {
     const choices = {};
     for (const x of proc.facts.filter(x => x.kind === 'choice')) {
       try { choices[x.key] = (await rpc('process_step', { p_key: proc.key, p_op: 'choices', p_args: { fact: x.key } })).answer || []; } catch { choices[x.key] = []; } }
     const facts = extract(proc, text, choices);
+    const f = { proc, facts, choices, own: [], mine: false }; await ownPlace(f, text);
     // What the words missed, the model may have read: asked only when something needed is still open
     const open = proc.facts.some(x => !x.optional && !facts[x.key] && x.kind !== 'date' && x.key !== 'title');
     const more = settle(proc, guess?.args || (open ? (await model([proc], text, choices))?.args : null), text, choices);
-    flow = { proc, said: text, choices, facts: { ...more, ...facts }, guessed: Object.keys(more).filter(k => !(k in facts)), asking: null,
+    flow = { proc, said: text, choices, facts: { ...more, ...facts }, guessed: Object.keys(more).filter(k => !(k in facts)), asking: null, own: f.own, mine: f.mine, onFile: !!f.onFile,
       lead: guess ? `I think this is what you need: ${low(proc.title)}.` : `${sorry(text)}I can help with that: ${low(proc.title)}.` };
+    flow.short = guess ? flow.lead : sorry(text).trim();   // what goes before the stack's own question
     // One choice only (a person with one department) needs no question
     for (const [k, list] of Object.entries(choices)) if (list.length === 1 && !flow.facts[k] && !fact(k).optional) flow.facts[k] = list[0].value;
     await next(text);
   }
   async function next(said) {
     const lead = flow.lead ? flow.lead + ' ' : ''; flow.lead = '';
+    settleRoom(flow);   // the campus they just named may settle which of their rooms it is
     const need = flow.proc.facts.find(x => !x.optional && !flow.facts[x.key]);
-    if (need) { flow.asking = need.key; return show(said, `${esc(lead + need.ask)}${need.kind === 'choice' ? buttons(flow.choices[need.key] || []) : ''}`); }
-    let p; try { p = (await rpc('process_step', { p_key: flow.proc.key, p_op: 'preview', p_args: { facts: flow.facts } })).answer; } catch (e) { return show(said, esc(e.message)); }
+    if (need) { flow.asking = need.key; const list = flow.choices[need.key] || []; return show(said, `${esc(lead + need.ask)}${need.kind === 'choice' || list.length ? buttons(list) : ''}`); }
+    let p; try { p = (await rpc('process_step', { p_key: flow.proc.key, p_op: 'preview', p_args: { facts: flow.facts, ...(flow.mine ? { mine: true } : {}) } })).answer; } catch (e) { return show(said, esc(e.message)); }
     const miss = (p?.missing || []).filter(k => fact(k) && !fact(k).optional);
     if (miss.length) { flow.facts = { ...p.facts }; flow.asking = miss[0];
       return show(said, `${esc(lead + fact(miss[0]).ask)}${fact(miss[0]).kind === 'choice' ? buttons(flow.choices[miss[0]] || []) : ''}`); }
@@ -167,13 +209,16 @@ export function mountAssistant(root, ctx) {
     const label = k => { const x = fact(k), v = flow.facts[k]; return x ? [x.label, (flow.choices[k] || []).find(c => c.value === v)?.label ?? v] : null; };
     const facts = Object.keys(flow.facts).map(label).filter(Boolean);
     const read = (flow.guessed || []).filter(k => flow.facts[k] != null && fact(k)).map(k => low(fact(k).label));
-    show(said, `${esc(lead)}Here is what I have. Check it, then send it.
+    // The stack's own one question ("Would you like me to put in a work order for your room 204?"), where it has one. That is
+    // all that is said aloud: the rest is on the card
+    const ask = flow.ready && p.ask ? `${lead && flow.short ? flow.short + ' ' : ''}${p.ask}` : '';
+    show(said, `${esc(ask || `${lead}Here is what I have. Check it, then send it.`)}
       <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${read.length ? `<p class="small">The model on this device filled in ${esc(read.join(', '))} from what you said. Check ${read.length > 1 ? 'them' : 'it'}.</p>` : ''}
       <div class="runchecks">${p.review?.rec ? rec(p.review.rec, 'Before you send') : ''}</div>
       <div class="me-cardact">${flow.ready ? '<button type="button" class="primary" id="asst-send">Send it</button>' : ''}
         <button type="button" class="ghost" data-say="change">Change something</button><button type="button" class="ghost" data-say="cancel">Cancel</button></div>
-      <p class="small muted">${flow.ready ? 'Nothing is sent until you press Send it or say yes.' : 'It cannot be sent as it is. Change what stopped it, or cancel.'}</p>`);
+      <p class="small muted">${flow.ready ? 'Nothing is sent until you press Send it or say yes.' : 'It cannot be sent as it is. Change what stopped it, or cancel.'}</p>`, ask);
   }
   async function send() {
     if (!flow?.ready) return;
@@ -217,14 +262,20 @@ export function mountAssistant(root, ctx) {
       if (/^(change|edit|no)\b/i.test(t) && !flow.asking) { flow.asking = '?'; return show(t, `What should I change?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`); }
       if (flow.asking === '?') { const x = flow.proc.facts.find(x => low(x.label) === low(t)) || flow.proc.facts.find(x => has(low(x.label), low(t)));
         if (!x) return show(t, `Which one?${buttons(flow.proc.facts.map(x => ({ label: x.label })))}`);
-        delete flow.facts[x.key]; flow.guessed = (flow.guessed || []).filter(k => k !== x.key); flow.asking = x.key; return show(t, `${esc(x.ask)}${x.kind === 'choice' ? buttons(flow.choices[x.key] || []) : ''}`); }
+        delete flow.facts[x.key]; if (['room', 'location_key'].includes(x.key)) flow.mine = false; flow.guessed = (flow.guessed || []).filter(k => k !== x.key); flow.asking = x.key; return show(t, `${esc(x.ask)}${flow.choices[x.key]?.length ? buttons(flow.choices[x.key]) : ''}`); }
       if (flow.asking) { const x = fact(flow.asking); let v = t;
         if (x.kind === 'choice') { const c = pick(flow.choices[x.key] || [], t); if (!c) return show(t, `I did not find that one. ${esc(x.ask)}${buttons(flow.choices[x.key] || [])}`); v = c.value; }
         if (x.kind === 'number') { const m = t.replace(/,/g, '').match(/\d+(\.\d+)?/); if (!m) return show(t, `I need a number. ${esc(x.ask)}`); v = m[0]; }
         if (x.kind === 'date') { const ds = datesIn(t); if (!ds.length) return show(t, 'I did not catch a date. Try "Friday", "tomorrow" or "December 18".'); v = ds[0]; if (x.key === 'starts' && ds.length > 1) flow.facts.ends = ds[ds.length - 1]; }
+        // A campus they name always wins over the one on file. One that could be several is asked
+        const at = x.key === 'location_key' || !fact('room') ? [] : campusesIn(t, flow.choices.location_key);
+        if (at.length === 1) flow.facts.location_key = at[0].value; else if (at.length && flow.onFile) delete flow.facts.location_key;
+        if (x.key === 'location_key' || at.length) flow.onFile = false;
+        if (x.key === 'room') { let c = pick(flow.choices.room || [], t); if (at.length) { if (c?.location_key !== flow.facts.location_key) c = null; v = roomIn(t) || v; } flow.mine = !!c; if (c) v = c.value;
+          else if (saysMyRoom(t)) { flow.own = await myRooms(flow.proc); settleRoom(flow); return flow.facts.room || flow.choices.room?.length ? next(t) : show(t, `I don't have a room on file for you there. ${esc(x.ask)}`); } }
         // A fuller answer may carry other facts too ("Riverbend, room 204")
         const more = extract(flow.proc, t, flow.choices); delete more.title; flow.facts = { ...more, ...flow.facts, [x.key]: v };
-        return next(t); }
+        await ownPlace(flow, t); return next(t); }
     }
     if (!flow && asksCount(t) && await count(t)) return;
     const proc = understand(procs || [], t); if (proc) return start(proc, t);
