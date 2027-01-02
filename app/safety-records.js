@@ -4,7 +4,7 @@
 // Nothing here says a district meets the law. A finding shows what is still open on it; a count of trained staff is a count,
 // never a list of names; an officer's coverage is a kind and a number, never who. Plans and site plans carry the district's
 // "Security confidential" mark, and a restricted annex shows only to people the district named for it.
-import { esc, day, num, pill, table, card, kpis, head, tabs, notYours } from './ui.js';
+import { esc, day, num, pill, table, card, kpis, head, tabs, notYours, belongsTo } from './ui.js';
 import { SAMPLE, statePill, ruleLine, stampLine, campusPicker } from './safety-screens.js';
 
 const go = (view, text) => `<a href="#/safety/${view}">${esc(text)}</a>`;
@@ -41,7 +41,7 @@ const planCard = (p, topics) => card(`${p.title || p.kind}${p.campus_name && p.k
   p.can?.manage ? `${btn('plan', p.id, 'Change')} ${p.status === 'Adopted' ? btn('review', p.id, 'Record a review') : ''} ${p.kind !== 'Annex' ? btn('annex', p.id, 'Add an annex') : ''}` : '');
 
 export function plansListHtml(x) {
-  if (!x) return notYours('Plans are not yours to see.');
+  if (!x) return notYours(belongsTo('Safety and Security'));
   const plans = x.plans || [], adopted = plans.filter(p => p.status === 'Adopted'), notRev = adopted.filter(p => !p.reviewed_this_year).length;
   const missing = adopted.reduce((a, p) => a + Number(p.missing || 0), 0), without = x.campuses_without_plan || [];
   return kpis([{ label: 'Plans adopted', value: num(adopted.length) }, { label: 'Not reviewed this year', value: num(notRev), tone: notRev ? 'warn' : 'ok' },
@@ -54,9 +54,9 @@ export function plansListHtml(x) {
 }
 
 export function siteHtml(s) {
-  if (!s) return notYours('This campus\'s site plans are not yours to see.');
+  if (!s) return notYours(belongsTo('Safety and Security'));
   const plans = s.plans || [], cur = plans.find(p => p.current);
-  return (s.storage ? '' : '<p class="small">This district keeps site plans outside the stack. A record says where the file is kept, without a link.</p>') +
+  return (s.storage ? '' : '<p class="small">This district keeps site plans outside K12 Stack. A record says where the file is kept, without a link.</p>') +
     (s.storage_counsel ? `<p class="muted small"><i>${esc(s.storage_counsel)}</i></p>` : '') +
     card(`Site plan: ${s.name || 'Campus'}`, !cur ? '<div class="empty">No site plan is recorded for this campus.</div>' :
       `<p>Drawn or last corrected ${esc(day(cur.drawn_on))}${cur.version ? ', version ' + esc(cur.version) : ''}. Oriented to true north ${yesNo(cur.true_north)} Door numbers shown ${
@@ -79,7 +79,7 @@ export function siteHtml(s) {
 }
 
 export function requestsHtml(x) {
-  if (!x) return notYours('Plans are not yours to see.');
+  if (!x) return notYours(belongsTo('Safety and Security'));
   if (!x.can?.requests) return '<div class="empty">Requests from the Texas School Safety Center are kept by Safety and Security staff.</div>';
   return card('Requests from the Texas School Safety Center', table(x.requests || [], [
     { h: 'Came', v: r => day(r.received_on) },
@@ -101,7 +101,7 @@ export function plansHtml({ x = null, tab = 'Plans', body = '', campuses = [], c
 export function committeeHtml(c, { sample = false } = {}) {
   const top = head('Committee', `The district's school safety and security committee: who sits on it, when it meets, and what it heard.${label(sample)}`,
     c?.can?.manage ? '<button class="primary" id="ssmeeting">Schedule a meeting</button> <button id="ssseats">Change the seats</button>' : '');
-  if (!c) return top + notYours('The committee is not yours to see.');
+  if (!c) return top + notYours(belongsTo('Safety and Security'));
   return top +
     kpis([{ label: 'Seats filled', value: num((c.seats || []).length) }, { label: 'Seats the rule names that are empty', value: num((c.vacant || []).length), sub: esc((c.vacant || []).join(', ')), tone: (c.vacant || []).length ? 'bad' : 'ok' },
       ...(c.terms || []).map(t => ({ label: `${t.term} meeting`, value: t.held ? 'Held' : t.scheduled ? 'Scheduled' : 'None yet', tone: t.held ? 'ok' : t.scheduled ? '' : String(t.ends_on) < String(c.today) ? 'bad' : 'warn' }))]) +
@@ -121,7 +121,7 @@ export function committeeHtml(c, { sample = false } = {}) {
 export const AUDIT_TABS = ['Findings', 'Audits', 'Certification'];
 const steps = f => (f.open_steps || []).length ? f.open_steps.map(s => `${pill('Open', 'warn')} ${esc(s)}`).join('<br>') : none('Every step is recorded');
 export function findingsHtml(x, { show = 'Open', withCampus = true } = {}) {
-  if (!x) return notYours('Findings are not yours to see.');
+  if (!x) return notYours(belongsTo('Safety and Security'));
   const can = !!x.can?.work;
   return tabs(['Open', 'Closed', 'All'], show, 'data-show') + table(x.findings || [], [
     { h: 'Finding', html: f => `<b>${esc(f.area || '')}</b>${f.state_finding ? ' ' + pill('State finding', 'warn') : ''} ${tone(f.status)}<br>${esc(f.summary || '')}<br><span class="muted small">${
@@ -135,7 +135,7 @@ export function findingsHtml(x, { show = 'Open', withCampus = true } = {}) {
     { empty: show === 'Open' ? 'No open findings.' : 'Nothing here yet.' }) + ruleLine(x.rule);
 }
 export function auditListHtml(a) {
-  if (!a) return '<div class="empty">Audits are kept by Safety and Security staff. Findings at your campus show on Findings.</div>';
+  if (!a) return notYours('Audits are kept by the Safety and Security office. What was found at your campus is on Findings.');
   return `<p class="small">This audit cycle runs ${esc(day(a.cycle?.starts_on))} to ${esc(day(a.cycle?.ends_on))}. A state finding is followed up within ${count(a.finding_days, 'day', 'days')}.</p>` +
     table(a.audits || [], [
       { h: 'Audit', html: x => `<b>${esc(x.title || x.kind || '')}</b>${x.title ? `<br><span class="muted small">${esc(x.kind)}</span>` : ''}${x.state ? ' ' + pill('By the state', 'warn') : ''}` },
@@ -146,7 +146,7 @@ export function auditListHtml(a) {
       { h: '', html: x => a.can?.manage ? `${btn('audit', x.id, 'Change')} ${btn('finding', x.id, 'Add a finding')}` : '' }], { empty: 'No audit is recorded.' }) + rules(a.rules);
 }
 export function certHtml(a) {
-  if (!a) return '<div class="empty">The yearly certification is kept by Safety and Security staff.</div>';
+  if (!a) return notYours(belongsTo('Safety and Security'));
   return `<p>${a.certified_this_year ? pill('Certified this year', 'ok') : pill('Not certified this year', 'warn')}</p>` +
     table(a.certifications || [], [{ h: 'Year', v: c => c.year }, { h: 'Certified', v: c => day(c.certified_on) }, { h: 'By', v: c => c.certified_by },
       { h: 'Allotment used as the law allows', html: c => yesNo(c.allotment_used_as_allowed) }, { h: 'Kept at', v: c => c.kept_at || '' }], { empty: 'No certification is recorded.', search: false }) +
@@ -162,7 +162,7 @@ export function auditsHtml({ a = null, tab = 'Findings', body = '', sample = fal
 export function peopleHtml(p, { sample = false } = {}) {
   const top = head('People', `An armed officer at each campus or the board's good cause exception, staff mental health training by count, and the officers the law names.${label(sample)} No screen here lists a person who was trained.`,
     p?.can?.manage ? '<button class="primary" id="sstraining">Record a training count</button> <button id="sslogpeople">Record an appointment or meeting</button>' : '');
-  if (!p) return top + '<div class="empty">This is kept by Safety and Security staff.</div>';
+  if (!p) return top + notYours(belongsTo('Safety and Security'));
   const t = p.training || {}, pio = p.pio || {};
   return top +
     kpis([{ label: 'Campuses with an officer or a renewed exception', value: `${num((p.coverage || []).filter(c => ['Officer present', 'Exception renewed'].includes(c.state)).length)} of ${num((p.coverage || []).length)}` },
@@ -188,7 +188,7 @@ export function equipmentHtml(e, { campuses = [], campus = '', sample = false } 
   const any = (e?.campuses || []).some(c => c.can?.manage);
   const top = head('Equipment', `Silent panic alerts, radios, breaching tools and the rest, each with its last test. A failed test opens a report and a repair.${label(sample)}`,
     any ? '<button class="primary" id="ssaddequip">Add equipment</button>' : '');
-  if (!e) return top + notYours('Equipment is not yours to see.');
+  if (!e) return top + notYours(belongsTo('Safety and Security'));
   return top + `<div class="actions">${campusPicker(campuses, campus, 'Every campus')}</div>` +
     (e.campuses || []).map(c => card(c.name || 'Campus', `<p class="small">${count(c.panic_alerts, 'silent panic alert', 'silent panic alerts')} for ${count(c.classrooms, 'classroom', 'classrooms')} on the door register${
         Number(c.panic_alerts || 0) < Number(c.classrooms || 0) ? ' ' + pill('Fewer alerts than classrooms', 'warn') : ''}. Breaching tool ${yesNo(c.has_breaching_tool)} Ballistic shield ${yesNo(c.has_ballistic_shield)}</p>` +

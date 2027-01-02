@@ -1,7 +1,8 @@
 // Elevate Stack, phase 5 (0188): professional growth. The growth plan (a need named in feedback or a goal, the dimension
 // it speaks to, what will be done, and resources the library files under the same dimension or a priority beside it),
 // learning recorded as what it is, and the resource library. Recording learning is never shown as better practice.
-import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, noAccess } from '../ui.js';
+import { main, esc, day, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, noAccess, belongsTo } from '../ui.js';
+import { outLink } from '../parts.js';
 
 // Students are never named in an evaluation (owner decision, 0207): every box someone writes about a teacher says so.
 const NO_NAMES = 'Never name a student. Write "a student".';
@@ -17,7 +18,7 @@ const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const STONE = { Planned: 'warn', 'In progress': '', Done: 'ok', 'Set aside': '' };
 const KINDS = ['Course', 'Workshop', 'Conference', 'Online learning', 'Video', 'Article or guide', 'Coaching cycle', 'PLC protocol', 'Observation of a colleague', 'Other'];
 const AS = { self: 'your own', appraiser: 'as their appraiser', coach: 'as their coach', lead: 'as their campus leader' };
-const link = r => r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title);
+const link = r => r.url ? outLink(r.url, r.title) : esc(r.title);
 const dimOptions = dims => (dims || []).map(d => ({ value: d.code, label: `${d.code} ${d.name}` }));
 
 // Add a need to a plan from anywhere: a shared visit, a goal, or the plan itself. Used by elevate.js too.
@@ -46,7 +47,7 @@ function itemRow(o, mine) {
 const pages = {
   async 'Growth plan'() {
     const who = qp().get('p'), o = await soft(rpc('elevate_plan', who ? { p_employee: who } : {}), null);
-    if (!o || o.allowed === false) { noAccess('Growth plan', 'That growth plan is not available to you.', `<p><a href="${here('growth-plan')}">My growth plan</a></p>`); return; }
+    if (!o || o.allowed === false) { noAccess('Growth plan', belongsTo('Educator Effectiveness'), `<p><a href="${here('growth-plan')}">My growth plan</a></p>`); return; }
     const mine = o.role === 'self', items = o.items || [], open = items.filter(i => ['Planned', 'In progress'].includes(i.status));
     const e = o.employee || {}, ap = o.appraisal;
     main().innerHTML = head(mine ? 'My growth plan' : `Growth plan: ${e.name}`,
@@ -94,7 +95,7 @@ const pages = {
 
   async 'Resources'() {
     const p = qp(), o = await soft(rpc('elevate_resources', { p_search: p.get('q') || null, p_code: p.get('d') || null }), null);
-    if (!o) { main().innerHTML = head('Resources', 'The library is not available.'); return; }
+    if (!o) { noAccess('Resources', belongsTo('Educator Effectiveness')); return; }
     const list = o.resources || [], fws = o.frameworks || [], dimOpts = fws.flatMap(f => (f.dimensions || []).map(d => ({ value: `${f.short}|${d.code}`, label: `${f.short} ${d.code} ${d.name}` })));
     main().innerHTML = head('Resources', 'Professional learning the district offers, filed under the dimensions and priorities it speaks to.', o.can_manage ? '<button class="primary" id="add">Add a resource</button>' : '') +
       `<p class="small muted">${esc(o.says)}</p>` +

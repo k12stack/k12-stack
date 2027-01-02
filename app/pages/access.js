@@ -29,7 +29,7 @@ export async function accessPanel(el, { app, department = null, self = false, me
   me = me || await rpc('whoami');
   if (self) {
     const m = await rpc('capability_matrix', { p_person: me.person?.id, p_app: app });
-    el.innerHTML = `<p class="small muted">What you can do in this stack. Your supervisor or the System Architect can change it.</p>${matrixHtml(m, false)}`;
+    el.innerHTML = `<p class="small muted">What you can do here. Your supervisor or your district admin can change it.</p>${matrixHtml(m, false)}`;
     return;
   }
   const P = await peopleNames();
@@ -44,9 +44,9 @@ export async function accessPanel(el, { app, department = null, self = false, me
   let m;
   try { m = await rpc('capability_matrix', { p_person: who, p_app: app }); }
   catch (e) { el.innerHTML = problem(e); return; }
-  const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/^campus_/, 'campus ').replace(/_/g, ' ')}`).join(', ') || 'No job title in this stack';
+  const roles = (m.roles || []).map(r => `${r.role} in ${r.department.replace(/^campus_/, 'campus ').replace(/_/g, ' ')}`).join(', ') || 'No job title here yet';
   el.innerHTML = `<div class="accbar"><label>Person<select id="accwho">${ids.map(id => `<option value="${id}" ${id === who ? 'selected' : ''}>${esc(P[id] || id)}</option>`).join('')}</select></label>
-      <div class="small muted">${esc(roles)}. Start from the job title's defaults, then allow or block single permissions. Sensitive ones need a reason. Every change is audited.</div>
+      <div class="small muted">${esc(roles)}. Start from the job title's defaults, then allow or block single permissions. Sensitive ones need a reason. Every change is recorded.</div>
       ${department ? '<button class="ghost sm" id="accadd">Add someone to the team</button> <button class="ghost sm" id="accend">End their role here</button>' : ''}</div>
     ${matrixHtml(m, true)}`;
   const redraw = () => accessPanel(el, { app, department, self, me, all });
@@ -88,7 +88,7 @@ export async function accessPage() {
   main().innerHTML = head('Access', 'What each person can do, built from the org chart. A job title gives a set of permissions; you can allow or block single permissions for one person on top of that.') +
     `<div class="toolbar"><label class="inline">Stack <select id="accapp">${apps.map(a => `<option value="${a}" ${a === app ? 'selected' : ''}>${esc(STACK_NAMES[a] || a)}</option>`).join('')}</select></label></div>` +
     card('People', '<div id="accpeople"></div>') +
-    card('Job title defaults', `<p class="small muted">What each base role gets in this stack before any per-person changes.${architect ? ' Only the System Architect changes these.' : ''}</p>` +
+    card('Job title defaults', `<p class="small muted">What each base role gets here before any per-person changes.${architect ? ' Only the System Architect changes these.' : ''}</p>` +
       table(caps.filter(c => c.app_id === app), [{ h: 'Permission', html: c => `<b>${esc(c.label)}</b> <span class="small muted">${esc(c.area)}</span>` },
         ...BASES.map(b => ({ h: b, html: c => architect ? `<input type="checkbox" class="defchk" data-b="${b}" data-k="${esc(c.key)}" ${has(b, c.key) ? 'checked' : ''} aria-label="${esc(b)}: ${esc(c.label)}">`
           : has(b, c.key) ? pill('Yes', 'ok') : '' }))]));

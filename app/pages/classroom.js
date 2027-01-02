@@ -4,6 +4,7 @@
 import { zone, districtIso } from '../today.js';
 import '../class-style.js';
 import { main, esc, rpc, sel, act, pill, table, head, card, day, when, bind, openDialog, closeDialog, toast, opts, problem } from '../ui.js';
+import { unlessRefused } from '../parts.js';
 import { richText, plainWords } from '../rich-text.js';
 import { fileList, linkList, bindFiles, gather, showPages } from '../class-files.js';
 import { doorCard, doorRows, bindDoors } from '../outside.js';
@@ -121,7 +122,7 @@ function postUnit(u) {
     f => act('post_unit', { p_id: u.id, p_with_work: !!f.w?.checked }, r => r.work_waiting ? `Posted. ${n1(r.work_waiting, 'assignment')} still a draft.` : 'Posted'));
 }
 async function itemForm(p, i, unit = '') {
-  const lib = i ? [] : list((await rpc('curriculum_library').catch(() => ({}))).items).filter(m => m.status === 'active' || m.mine);
+  const lib = i ? [] : list((await unlessRefused(rpc('curriculum_library'), {})).items).filter(m => m.status === 'active' || m.mine);
   const loose = list(p.other_work); let got = null;
   const kinds = i ? [[i.kind, '']] : [['page', 'A page to read'], ['heading', 'A heading'], ...(loose.length ? [['work', 'Work or a quiz you already made']] : []), ...(lib.length ? [['material', 'Something from the library']] : [])];
   dialogForm(i ? `Edit ${i.title}` : 'Add to the page', `${i ? '' : `<label>Add<select name="k">${kinds.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`}
@@ -324,7 +325,7 @@ async function rubrics() {
   bind('[data-retire]', 'click', (e, b) => act('retire_rubric', { p_id: b.dataset.retire }, 'Off the list. Work already scored with it keeps its marks.'));
 }
 async function rubricForm(x) {
-  const teks = (await sel('standards', 'id,code,statement,active', q => q.order('code')).catch(() => [])).filter(s => s.active);
+  const teks = (await unlessRefused(sel('standards', 'id,code,statement,active', q => q.order('code')), [])).filter(s => s.active);
   const rows = x ? structuredClone(list(x.criteria)) : [{ title: '', about: '', levels: [{ points: 4, label: 'Masters' }, { points: 3, label: 'Meets' }, { points: 2, label: 'Approaching' }, { points: 1, label: 'Beginning' }] }];
   const read = f => f.querySelectorAll('.rubedit').forEach((box, i) => { rows[i] = { id: rows[i].id, title: box.querySelector('[data-t]').value, about: box.querySelector('[data-a]').value, standard: box.querySelector('[data-k]').value || null,
     levels: [...box.querySelectorAll('.lv')].map(l => { const [p, n, a] = l.querySelectorAll('input'); return { points: p.value, label: n.value, about: a.value }; }) }; });

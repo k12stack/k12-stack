@@ -8,7 +8,7 @@
 // person confirmed; the system reminds and never files (app/transportation-reports.js).
 // Every screen reads a server function; the browser never reads a tr_ table. Design: docs/design/transportation.md.
 // A rider's home and stop are restricted: no list shows them. They open one rider at a time, with a reason that is kept.
-import { main, esc, stackOn, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec, noAccess, whyNot } from '../ui.js';
+import { main, esc, stackOn, day, when, num, rpc, act, head, card, kpis, table, pill, bind, tabs, openDialog, closeDialog, formDialog, toast, checks, rec, noAccess, whyNot, belongsTo } from '../ui.js';
 import { draw, corners, cornersText } from '../maps.js';
 import * as T from '../transportation-trips.js';   // field and activity trips (phase 8)
 import * as S from '../transportation-special.js'; // special transportation and incidents (phase 9)
@@ -19,7 +19,7 @@ const soft = async (p, d) => { try { const v = await p; return v ?? d; } catch {
 const go = (v, n) => `<a href="#/transportation/${v}">${n}</a>`;
 const SAMPLE = pill('Sample data', 'warn');
 const sampleNote = 'These buses, stops, runs and points are made up for the demo. They are sample data.';
-const NOT_YOURS = 'Your role does not include the Transportation office screens.';
+const NOT_YOURS = belongsTo('Transportation');
 const READING = 'This is what was read at the source, shown beside the record. It is a reading aid, not a finding, and no attorney has reviewed it.';
 const blank = v => v === '' || v == null ? null : v;
 const rule = r => r ? `<p class="muted small"><b>${esc(R.citeText(r))}.</b> ${esc(r.asks || '')}${r.confirm ? ' <i>Confirm first: ' + esc(r.confirm) + '</i>' : ''}</p>` : '';
@@ -108,7 +108,7 @@ function confirmForm(r, k) {
 }
 async function checkCard(r) {
   const k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
-  if (!k) { toast(whyNot('Your role does not include recording why a rider rides.'), 'bad'); return; }
+  if (!k) { toast(whyNot('The Transportation office records why a rider rides. Ask them if something needs to change.'), 'bad'); return; }
   const e = k.estimate, c = k.record;
   openDialog(r.name || 'Rider', `<p class="muted">What the record shows, beside what was read. This card is a reading aid: it does not decide anything, and a person confirms.</p>
     ${checks(k.checks)}
@@ -127,7 +127,7 @@ async function checkCard(r) {
 // ---------- trips ----------
 async function openTrip(id) {
   const d = await soft(rpc('tr_trip', { p_id: id }), null);
-  if (!d) { toast('That trip is not one you can see.', 'bad'); return; }
+  if (!d) { toast(whyNot('That trip is open to the people who asked for it, who approve it, and the Transportation office.'), 'bad'); return; }
   const t = d.trip, can = d.can || {};
   openDialog(`${t.purpose}`, `<dl class="facts">${T.tripFacts(t, d.estimate).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
     ${['Requested', 'Approved'].includes(t.status) ? rec(d.rec, 'The trip') : ''}
@@ -262,7 +262,7 @@ const pages = {
       'Only what a ride needs. Never write a health need, an address or a family matter here.'));
     bind('[data-check]', 'click', (e, el) => checkCard(by[el.dataset.check]));
     bind('[data-cat]', 'click', async (e, el) => { const r = by[el.dataset.cat], k = await soft(rpc('tr_eligibility_check', { p_rider: r.id }), null);
-      if (k) recordForm(r, k); else toast(whyNot('Your role does not include recording why a rider rides.'), 'bad'); });
+      if (k) recordForm(r, k); else toast(whyNot('The Transportation office records why a rider rides. Ask them if something needs to change.'), 'bad'); });
     bind('[data-assign]', 'click', (e, el) => { const r = by[el.dataset.assign];
       const choices = runs.filter(n => n.campus === r.campus).flatMap(n => (n.stops || []).map(s => ({ value: n.id + '|' + s.stop, label: `${n.name} (${n.direction}): ${s.name}${s.at ? ' at ' + s.at : ''}` })));
       if (!choices.length) { toast('No run with stops serves this rider\'s campus yet. Add one on Stops and routes.', 'bad'); return; }
@@ -352,7 +352,7 @@ const pages = {
     bind('[data-run]', 'click', (e, el) => runForm(runBy[el.dataset.run].route, runBy[el.dataset.run])); bind('[data-rstops]', 'click', (e, el) => stopsForm(runBy[el.dataset.rstops]));
     bind('[data-stop]', 'click', (e, el) => stopForm(stopBy[el.dataset.stop])); bind('[data-tier]', 'click', (e, el) => tierForm(tierBy[el.dataset.tier]));
     bind('[data-board]', 'click', async (e, el) => { const x = await soft(rpc('tr_run', { p_id: el.dataset.board }), null);
-      if (!x) { toast('That run could not be opened.', 'bad'); return; }
+      if (!x) { toast(whyNot(NOT_YOURS), 'bad'); return; }
       openDialog(x.name, `<p>${esc(x.direction)}, ${esc(x.campus_name || '')}. Vehicle ${esc(x.vehicle_number || 'none yet')}${x.seats != null ? `, ${num(x.seats)} seats` : ''}. Driver: ${esc(x.driver_name || 'none yet')}.
         ${num(x.riders)} rider${x.riders === 1 ? '' : 's'} assigned${x.seats != null && x.riders > x.seats ? ' ' + pill('Over its seats', 'bad') : ''}.</p>${x.seats != null && x.riders > x.seats ? rule(x.capacity_rule) : ''}
         ${table(x.stops || [], [{ h: 'Order', k: 'seq' }, { h: 'Time', k: 'at' }, { h: 'Stop', k: 'name' }, { h: 'Where', k: 'description' }, { h: 'Riders boarding', v: s => num(s.riders), num: true }], { empty: 'No stops yet.', search: false })}
@@ -395,7 +395,7 @@ const pages = {
           { empty: 'No area yet.', search: false })}
         ${W ? `<div class="formactions"><button id="trpol">Add a policy</button>${pols.length ? '<button id="trarea">Add an area</button>' : ''}</div>` : ''}
         ${(H.rules || []).map(rule).join('')}`) +
-      card('Where distance is measured to', `<p class="muted">The built-in estimate runs from a rider's home point to one point at the campus. Transportation can set the landmark it measures to, so every distance is measured to the same place. Where none is set, the point on the campus's own record is used. Each change is kept in the audit log with the point and who made it, because moving it changes every estimate for that campus.</p>
+      card('Where distance is measured to', `<p class="muted">The built-in estimate runs from a rider's home point to one point at the campus. Transportation can set the landmark it measures to, so every distance is measured to the same place. Where none is set, the point on the campus's own record is used. Each change is recorded with the point and who made it, because moving it changes every estimate for that campus.</p>
         ${table(camps, [{ h: 'Campus', k: 'name' }, { h: 'Point', html: point }, { h: 'Landmark', html: x => x.landmark ? esc(x.landmark) : '<span class="muted">None set</span>' },
           { h: 'From', html: x => x.source ? `${esc(x.source === 'Transportation' ? 'Set by Transportation' : 'The campus\'s own record')}${x.set_by ? `<div class="muted small">${esc(x.set_by)}, ${esc(day(x.set_at))}</div>` : ''}` : pill('No point', 'warn') },
           { h: '', html: x => H.can_route ? `<button data-camp="${x.id}">Set</button>` : '' }], { empty: 'No campus is on record.', search: false })}`) : '') +
@@ -523,7 +523,7 @@ const pages = {
 
   async Trips() {
     const o = await soft(rpc('tr_trips'), null);
-    if (!o) { main().innerHTML = head('Trips', 'Trips are for district staff. Sign in with your staff account.'); return; }
+    if (!o) { noAccess('Trips', 'Trips are for district staff. Sign in with your staff account.'); return; }
     const can = o.can || {}, g = T.groups(o.trips || []), byId = Object.fromEntries((o.trips || []).map(t => [t.id, t]));
     const rates = can.office ? await soft(rpc('tr_trip_rates'), null) : null;
     const cols = [{ h: 'Trip', html: t => `<b>${esc(t.purpose)}</b><div class="muted small">${esc(t.id)}, ${esc(t.kind)}${t.sample ? ' ' + SAMPLE : ''}</div>` },
@@ -610,7 +610,7 @@ const pages = {
 
   async 'My bus'() {
     const d = await soft(rpc('tr_my_bus'), null);
-    if (!d || d.allowed === false) { main().innerHTML = head('My bus', 'My bus is for a driver or aide named in Transportation. The office names drivers on the Drivers screen and aides on Special transportation.'); return; }
+    if (!d || d.allowed === false) { noAccess('My bus', 'My bus is for bus drivers and aides. If you drive or ride along, ask the Transportation office to add you.'); return; }
     const list = d.checklist || {}, inc = await soft(rpc('tr_incidents'), {});
     main().innerHTML = head('My bus', esc(S.myBusLine(d) || F.myBusSays(d)), '<button id="myinc">Report an incident</button>') +
       (d.runs || []).map(n => card(n.name, `<p>${num(n.riders)} rider${n.riders === 1 ? '' : 's'} today.${n.needs ? ` ${num(n.needs)} with needs from a plan.` : ''}</p>
@@ -674,7 +674,7 @@ const pages = {
 
   async Incidents() {
     const o = await soft(rpc('tr_incidents'), null);
-    if (!o) { main().innerHTML = head('Incidents', 'Incidents are for district staff. Sign in with your staff account.'); return; }
+    if (!o) { noAccess('Incidents', 'Incidents are for district staff. Sign in with your staff account.'); return; }
     const g = S.incidentGroups(o.incidents || []);
     const cols = [{ h: 'Incident', html: i => `<b>${esc(i.number)}</b><div class="muted small">${esc(i.kind)}${i.sample ? ' ' + SAMPLE : ''}</div>` }, { h: 'When', v: i => when(i.at) },
       { h: 'Run or bus', v: i => [i.run, i.bus && `bus ${i.bus}`].filter(Boolean).join(', ') }, { h: 'Students', v: i => num(i.students), num: true },

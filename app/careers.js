@@ -1,8 +1,9 @@
 // The candidate side of hiring: one K12 Stack profile for every district, the application, My applications, and the
 // reference form a reference opens from a link. Jobs are listed on k12stack.org/jobs; this page shows one job and takes
 // the application. Real districts need a verified sign-in (Google, or a code emailed to the candidate); the sample district
-// runs in your private demo sandbox, and its application is filled in with a made-up person so nobody types real details into it.
-import { sb, $, esc, day, when, money, rpc, toast, pill, problem } from './ui.js';
+// runs in the shared demo, and its application is filled in with a made-up person so nobody types real details into it.
+import './careers-style.js';
+import { sb, $, esc, day, when, money, rpc, toast, pill, problem, trouble } from './ui.js';
 import { providerButtons, wireProviders } from './signin.js';
 
 const BOARD = 'https://www.k12stack.org/jobs';
@@ -59,7 +60,7 @@ function wireSignIn() {
         // a demo visitor's anonymous session would be converted; start a separate, verified account instead
         if ((await session())?.user?.is_anonymous) await sb.auth.signOut();
         const { error } = await sb.auth.signInWithOtp({ email: typed, options: { shouldCreateUser: true } });
-        if (error) { toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : error.message, 'bad'); return; }
+        if (error) { toast(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another code.' : "We couldn't send a code just now. Try again in a moment.", 'bad'); return; }
         email = typed;
         f.innerHTML = `<p>We sent a sign-in code to <b>${esc(email)}</b>. It works for one hour. Check your spam folder if it isn’t there in a minute.</p>
           <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
@@ -71,7 +72,7 @@ function wireSignIn() {
       const token = String(f.code.value || '').replace(/\D/g, '');
       if (token.length < 6) { toast('Enter the code from the email.', 'bad'); return; }
       const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) { toast(/expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Check it, or use a different email to get a new one.' : error.message, 'bad'); return; }
+      if (error) { toast(/expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Check it, or use a different email to get a new one.' : "We couldn't check that code just now. Try again in a moment.", 'bad'); return; }
       toast('Signed in.', 'ok');
       careersRoute(H);
     } finally { const b = f.querySelector('button[type=submit]'); if (b) b.disabled = false; }
@@ -94,12 +95,12 @@ export async function careersRoute(helpers) {
 // ---------- the application ----------
 async function applyPage(slug, jobNo) {
   let s = await session();
-  // The sample district: apply inside your own private copy of it, so the shared demo never changes
+  // The sample district: apply inside the shared demo, as a made-up person
   if (slug === 'demo') {
-    if (!s) { const { data, error } = await sb.auth.signInAnonymously(); if (error) return shell(`<section class="hero"><div class="notice dark">${esc(error.message)}</div></section>`); s = data.session; }
+    if (!s) { const { data, error } = await sb.auth.signInAnonymously(); if (error) return shell(`<section class="hero">${problem(trouble(error))}</section>`); s = data.session; }
   }
   let job;
-  try { job = s ? await rpc('careers_job', { p_district: slug, p_job_no: jobNo }) : { ...(await rpc('public_job', { p_district: slug, p_job_no: jobNo })), signed_in: false, anonymous: true, min_references: 3 }; } catch (e) { return shell(`<section class="hero"><h1>Job not found</h1><div class="notice dark">${esc(e.message)}</div></section>`, identity(s)); }
+  try { job = s ? await rpc('careers_job', { p_district: slug, p_job_no: jobNo }) : { ...(await rpc('public_job', { p_district: slug, p_job_no: jobNo })), signed_in: false, anonymous: true, min_references: 3 }; } catch (e) { return shell(`<section class="hero">${['said', 'denied'].includes(e.kind) ? `<h1>Job not found</h1><div class="notice dark">${esc(e.message)}</div>` : problem(e)}</section>`, identity(s)); }
   if (job.needs_sandbox && s?.user?.is_anonymous) {
     try { await rpc('start_demo', { p_persona: 'hr_director' }); job = await rpc('careers_job', { p_district: slug, p_job_no: jobNo }); }
     catch (e) { return shell(`<section class="hero">${problem(e)}</section>`, identity(s)); }
@@ -189,7 +190,7 @@ async function uploadDoc(f, kind) {
 async function openDoc(path) {
   if (!path) return;
   const { data, error } = await sb.storage.from('candidate-files').createSignedUrl(path, 300);
-  if (error) return toast(error.message, 'bad');
+  if (error) return toast("We couldn't open that file. Try again in a moment.", 'bad');
   window.open(data.signedUrl, '_blank', 'noopener');
 }
 
@@ -245,7 +246,7 @@ function sampleApplication(job) {
     <p class="small">Texas law requires everyone applying to work in a public school to answer these questions (Texas Education Code §22A.055, on the form adopted by the Texas Education Agency). In a real application the affidavit goes to Human Resources only.</p>
     <ol class="aff">${AFFIDAVIT.map((q, i) => `<li><span>${esc(q)}</span><span class="yn"><b>${answers[`q${i + 1}`] ? 'Yes' : 'No'}</b></span></li>`).join('')}</ol>
     <p class="small">Signed: ${esc(a.affidavit?.signed_name || '')}</p></section>
-  <div class="submitbar"><span class="small muted">Goes to your private demo copy only.</span><button class="primary big" type="submit">Send the sample application</button></div></form>`;
+  <div class="submitbar"><span class="small muted">Goes to the demo only.</span><button class="primary big" type="submit">Send the sample application</button></div></form>`;
 }
 function wireSample(job, slug, jobNo) {
   const form = $('#sampleform');
@@ -255,7 +256,7 @@ function wireSample(job, slug, jobNo) {
     try {
       const r = await rpc('submit_application', { p_district: slug, p_job_no: jobNo, p_answers: null, p_files: null, p_letter: null, p_refs: null, p_affidavit: null });
       shell(`<section class="hero"><div class="eyebrow">${esc(job.district)} · ${esc(job.job_no)}</div><h1>Sample application sent</h1>
-        <p>The made-up applicant’s application for <b>${esc(job.title)}</b> (${esc(r.app_no)}) is in your private demo copy. No real school received anything.</p>
+        <p>The made-up applicant’s application for <b>${esc(job.title)}</b> (${esc(r.app_no)}) is in the demo until 3 AM Central. No real school received anything.</p>
         <div class="notice">See the other side: open Hiring as Human Resources to watch it arrive, or switch to “Principal (hiring manager)”.</div>
         <p><a class="cta" href="#/hr/hiring">Open Hiring as HR</a> <a class="btn ghost" href="#/careers/me">What the applicant sees</a> <a class="btn ghost" href="${BOARD}">Back to jobs</a></p></section>`, identity(await session()));
     } catch (err) { btn.disabled = false; toast(err.message, 'bad'); }

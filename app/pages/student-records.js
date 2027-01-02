@@ -3,8 +3,8 @@
 // they are not inside the LMS. This is where the SIS grows: attendance, discipline, fees, scheduling, immunisations,
 // special programs, PEIMS and transcripts are not built. The parent-rights engine (0073) already defines portal
 // areas for several of them and only grades has data behind it, in Teaching and Learning.
-import { $, main, esc, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card,
-         formDialog, closeDialog, openDialog, problem } from '../ui.js';
+import { $, main, esc, day, when, sel, act, rpc, bind, toast, pill, status, table, kpis, head, card, formDialog, closeDialog, openDialog, problem } from '../ui.js';
+import { unlessRefused } from '../parts.js';
 import { reveal } from './sis.js';
 
 const link = (page, html) => `<a href="#/student_records/${page}">${html}</a>`;
@@ -15,7 +15,7 @@ const list = v => Array.isArray(v) ? v : (typeof v === 'string' ? JSON.parse(v |
 // Every student the district holds, with who may see what behind each one.
 async function studentsPage() {
   // The roster comes masked from the server (0152): birth year only, phones as the last four.
-  const kids = list(await soft(rpc('student_roster', {}), []));
+  const kids = list(await unlessRefused(rpc('student_roster', {}), []));
   const adults = kids.flatMap(s => list(s.adults));
   main().innerHTML = head('Students',
       'The district\'s students, and the adults recorded against each one. Dates of birth, phones and addresses are masked. Showing one needs a reason and is logged.') +

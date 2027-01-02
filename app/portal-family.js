@@ -13,7 +13,7 @@ const heading = j => (x, acts) => `<div class="cphead">${x.title || j ? `<h2>${e
 const nav = (label, tabs, now, href) => `<a class="skip" href="#" data-skip>Skip to the page</a><nav class="cptabs" aria-label="${esc(label)}">${tabs.map(t => `<a href="${href(t)}" ${t.screen === now ? 'aria-current="page"' : ''}>${esc(t.screen)}${t.count ? ` <span class="pill warn">${esc(String(t.count))}</span>` : ''}</a>`).join('')}</nav>`;
 /** The page, or what went wrong where it would have been */
 const put = (j, screen, ctx) => { const at = document.querySelector('#cpage'); if (j.failed) at.innerHTML = `<h2>${esc(screen)}</h2>${problem(j.failed)}`; else drawScreen(at, j, ctx); };
-const VISITOR = `You are looking at a made-up person in your own copy of the demo. <a href="#/">Change user</a>`;
+const VISITOR = `You are looking at a made-up person in the shared demo. <a href="#/">Change user</a>`;
 
 // The hash is this page's address, so the link moves the keyboard itself
 if (typeof document !== 'undefined') document.addEventListener('click', e => { if (!e.target.closest?.('[data-skip]')) return; e.preventDefault(); (document.querySelector('#cpage') || document.querySelector('.hero ~ *'))?.focus(); });
@@ -25,7 +25,7 @@ if (typeof document !== 'undefined') document.addEventListener('k12:lang', e => 
 /** A parent's page. Answers false when this address asks for the whole record on one page, or the person has no child here yet. */
 export async function familyPage({ d, s, shell, visitor }) {
   const q = query(); if (q.get('t') === 'all') return false;
-  let a; try { a = await rpc('family_app'); } catch (e) { if (e.kind === 'busy') throw e; return false; }
+  let a; try { a = await rpc('family_app'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; return false; }
   const kids = a?.students || []; if (!a?.allowed || !kids.length) return false;
   keepLanguage(a.language); parentHere = true;
   const here = location.hash, page = here.split('?')[0], again = () => location.hash.split('?')[0] === page ? familyPage({ d, s, shell, visitor }) : undefined;
@@ -52,7 +52,7 @@ export async function familyPage({ d, s, shell, visitor }) {
 
 /** The student's calendar, books and, at 18, money. To do, classes and work keep their own pages (portal.js, student-class.js). */
 export async function studentTabs({ d, s, shell, visitor }) {
-  let a; try { a = await rpc('student_app'); } catch (e) { if (e.kind === 'busy') throw e; return { bar: '', drawn: false }; }
+  let a; try { a = await rpc('student_app'); } catch (e) { if (['busy', 'broken'].includes(e.kind)) throw e; return { bar: '', drawn: false }; }
   if (!a?.allowed || !a.screens?.length) return { bar: '', drawn: false };
   const q = query(), mine = (a.screens || []).filter(x => x.screen !== 'Classes'), screen = mine.map(x => x.screen).find(x => slug(x) === q.get('t')) || 'To do', here = location.hash, page = here.split('?')[0];
   const href = o => o.screen === 'Work' ? `#/d/${d.slug}/student/work/${o.ref}` : o.screen === 'Class' ? `#/d/${d.slug}/student/class/${o.ref}` : `#/d/${d.slug}/student${(o.screen || screen) === 'To do' ? '' : '?t=' + slug(o.screen || screen)}`;

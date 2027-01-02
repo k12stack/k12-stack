@@ -40,8 +40,9 @@ select t_ok(_clone_time(now() - interval '1 day', '21 days') < now() and _clone_
 insert into auth.users (id, is_anonymous) values ('a0000000-0000-0000-0000-0000000000f7', true) on conflict do nothing;
 insert into organizations (id, name, slug, kind, practice, expires_at, terms_accepted_at, created_at) values (:'PRACTICE', 'Practice', 'practice-live-audit', 'sandbox', true, now() + interval '1 day', now(), now() + interval '1 second');
 insert into org_members (org_id, auth_user_id, role) select o, 'a0000000-0000-0000-0000-0000000000f7', 'member' from unnest(array[:'BOX', :'PRACTICE']::uuid[]) o;
+select ops.tend_demo() \g /dev/null
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-0000000000f7', false);
-select t_ok((select count(*) from _hire_orgs('demo')) = 1 and (select id from _hire_orgs('demo')) = :'BOX', 'A visitor with a practice district still sees the demo at the demo''s own address');
+select t_ok((select count(*) from _hire_orgs('demo')) = 1 and (select id from _hire_orgs('demo')) = (select id from organizations where shared), 'A visitor with a practice district still sees the demo at the demo''s own address');
 select set_config('request.jwt.claim.sub', '', false);
 
 -- ===== a parent's first page says the same thing twice =====

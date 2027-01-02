@@ -1,6 +1,6 @@
 // Work Order Stack: work orders with response deadlines, assets and PM, inspections, cleanliness, parts, registers, campus health and FCI.
 import { main, esc, money, num, day, when, sel, rpc, act, bind, pill, status, bar, table, kpis, head, card,
-         records, peopleNames, formDialog, openDialog, formData, problem, share } from '../ui.js';
+         records, peopleNames, formDialog, openDialog, formData, problem, share, say } from '../ui.js';
 import { cleanlinessScreen } from '../facilities-cleanliness.js';
 import { openJob, prioPill } from '../wo-job.js';
 import { listScreen, showOnly } from '../wo-list.js';
@@ -9,6 +9,7 @@ import { registersScreen } from '../wo-registers.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Emergency'];
 const healthTone = h => h >= 80 ? 'ok' : h >= 65 ? 'warn' : 'bad';
+const healthWord = h => { const t = healthTone(h); return say(t, { ok: 'Good', warn: 'Fair', bad: 'Poor' }[t]); };
 
 async function categories() {
   const s = await sel('settings', 'value', q => q.eq('key', 'wo_categories'));
@@ -48,7 +49,7 @@ const pages = {
             ...(o.scope === 'district' ? [{ label: 'Inspections overdue', value: `<a href="#/work_orders/inspections">${num(o.inspections_overdue)}</a>`, tone: 'warn' }, { label: 'PM overdue', value: `<a href="#/work_orders/assets-and-pm">${num(o.pm_overdue)}</a>`, tone: 'bad' }] : []),
             { label: 'Completed', value: go(o.completed, { tab: 'Completed' }), tone: 'ok' }]) +
       (o.campuses.length ? card('Campus health', `<div class="campuses">${o.campuses.map(h => `<div class="campus"><div class="cname">${esc(h.name)}</div>
-          <div class="score ${healthTone(h.health)}">${h.health}</div><div class="small muted">FCI ${h.fci == null ? '—' : (h.fci * 100).toFixed(1) + '%'}</div>
+          <div class="score ${healthTone(h.health)}">${h.health}</div>${healthWord(h.health)}<div class="small muted">FCI ${h.fci == null ? '—' : (h.fci * 100).toFixed(1) + '%'}</div>
           <div class="small">${h.emergency ? pill(`${h.emergency} emergency`, 'bad') + ' ' : ''}${h.late ? pill(`${h.late} late`, 'warn') : ''}</div></div>`).join('')}</div>`) : '') +
       `<div class="cols">` + card('Open by category', table(o.by_category, [{ h: 'Category', html: c => c.category === 'Other' ? 'Other' : `<a href="#/work_orders/work-orders" data-only='${esc(JSON.stringify({ category: c.category }))}'>${esc(c.category)}</a>` }, { h: 'Open', k: 'open', num: true }, { h: 'Share', html: x => share(x.open, o.open, 101) }])) +
       card('Most urgent', table(o.urgent, [{ h: 'Work order', html: w => `<a href="#" data-wo="${w.id}"><b>${esc(w.id)}</b> ${esc(w.title)}</a>` }, { h: 'Campus', k: 'campus' },
@@ -72,7 +73,7 @@ const pages = {
             { label: 'Replacement value', value: money(rows.reduce((a, r) => a + +(r.replacement_cost || 0), 0)) }]) +
       table(rows, [{ h: 'Asset', html: a => `<b>${esc(a.key)}</b> ${esc(a.name)}<div class="small muted">${esc([a.make, a.model].filter(Boolean).join(' '))}</div>` },
         { h: 'Campus', v: a => (a.location || '').replace(' (demo)', '') }, { h: 'Category', k: 'category' },
-        { h: 'Life used', html: a => a.life_used_pct == null ? '' : `${bar(a.life_used_pct, 100, 100)}<span class="small">${a.life_used_pct}% of ${a.life_years} yrs</span>` },
+        { h: 'Life used', html: a => a.life_used_pct == null ? '' : `${bar(a.life_used_pct, 100, 100, 'Past its expected life')}<span class="small">${a.life_used_pct}% of ${a.life_years} yrs</span>` },
         { h: 'Next PM', v: a => day(a.next_pm) }, { h: 'PM', html: a => status(a.pm_state) }, { h: 'Open work', k: 'open_work', num: true },
         { h: 'Replacement', num: true, v: a => money(a.replacement_cost) }]);
     bind('#every', 'click', async () => (await import('../asset-tools.js')).findDialog());   // Finance's tags and Technology's devices too (0369)
@@ -115,7 +116,7 @@ const pages = {
     const rows = await sel('campus_health', '*', q => q.order('health'));
     main().innerHTML = head('Campus health and FCI', 'Health starts from each campus’s condition score and loses points for open emergencies, high-priority and late work, failing inspections and overdue PM. FCI is open repair estimates plus assets past their life, over replacement value.') +
       table(rows.filter(r => r.zone), [{ h: 'Campus', html: h => `<b>${esc(h.name.replace(' (demo)', ''))}</b><div class="small muted">Zone ${esc(h.zone)}</div>` },
-        { h: 'Score', html: h => `<span class="score sm ${healthTone(h.health)}">${h.health}</span>` }, { h: 'Emergency', k: 'open_emergency', num: true }, { h: 'High', k: 'open_high', num: true },
+        { h: 'Score', html: h => `<span class="score sm ${healthTone(h.health)}">${h.health}</span> ${healthWord(h.health)}` }, { h: 'Emergency', k: 'open_emergency', num: true }, { h: 'High', k: 'open_high', num: true },
         { h: 'Medium', k: 'open_medium', num: true }, { h: 'Late', k: 'breached', num: true }, { h: 'Failing inspections', k: 'failing_inspections', num: true },
         { h: 'PM overdue', k: 'pm_overdue', num: true }, { h: 'FCI', num: true, html: h => h.fci == null ? '' : `${(h.fci * 100).toFixed(1)}% ${h.fci > 0.1 ? pill('Poor', 'bad') : h.fci > 0.05 ? pill('Fair', 'warn') : pill('Good', 'ok')}` }]) +
       `<p class="muted small">FCI bands follow common practice: under 5% good, 5–10% fair, over 10% poor.</p>`;

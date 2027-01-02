@@ -4,7 +4,7 @@
 // without being copied; a rating is the assigned appraiser's judgment with its reason; the employee sees and answers.
 // The screens hold no rubric, no day count and no score, and decide nothing. No model is used.
 import { districtIso, nowBox } from '../today.js';
-import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast, noAccess } from '../ui.js';
+import { main, esc, day, when, num, rpc, act, head, card, kpis, table, pill, bind, formDialog as uiFormDialog, toast, noAccess, belongsTo } from '../ui.js';
 import { addNeed } from './elevate-growth.js';
 import { yearCards, bindYear, visitHelp, trackingPage, visitFilesCard, bindVisitFiles } from './elevate-year.js';
 
@@ -33,7 +33,7 @@ const FEEDBACK = [['observed', 'What was observed', 'What the teacher and the st
   ['working', 'What is working well', ''], ['improve', 'What could be improved', ''], ['support', 'The action or support that fits', 'What you or the district will do, not only what the teacher should do.'],
   ['review_plan', 'How progress will be looked at', '']];
 const purpose = o => o.purpose === 'Formal appraisal' ? pill('Formal appraisal', '') : o.in_appraisal ? pill('Coaching, marked as appraisal evidence', 'warn') : pill('Formative coaching', 'ok');
-const notYours = title => noAccess(title, 'Nothing here is yours to see with this role.', `<p><a href="${here('overview')}">Elevate overview</a></p>`);
+const notYours = title => noAccess(title, belongsTo('Educator Effectiveness'), `<p><a href="${here('overview')}">Elevate overview</a></p>`);
 const dimOptions = dims => dims.map(d => ({ value: d.code, label: `${d.code} ${d.name}` }));
 
 // ------------------------------------------------------------------ one appraisal
@@ -345,7 +345,7 @@ const pages = {
     const id = qp().get('e');
     if (id) return evaluationPage(id, here('command-center'));
     const o = await soft(rpc('elevate_command_center'), null);
-    if (!o) { main().innerHTML = head('Command center', 'You are not assigned to appraise anyone, and you do not lead a campus.') + `<p><a href="${here('my-appraisal')}">My appraisal</a></p>`; return; }
+    if (!o) { noAccess('Command center', 'This screen is for people who appraise others or lead a campus. Nobody is assigned to you right now.', `<p><a href="${here('my-appraisal')}">My appraisal</a></p>`); return; }
     const c = o.counts || {}, f = qp().get('f'), all = o.people || [];
     const rows = all.filter(r => f === 'late' ? r.late_drafts > 0 : f === 'drafts' ? r.drafts > 0 : f === 'goals' ? r.goals_to_agree > 0 || r.goals === 0 : f === 'novisit' ? !r.last_visit : f === 'ack' ? r.status === 'Summative shared' : f === 'close' ? r.status === 'Acknowledged' : true);
     const k = (label, n, key, tone, sub) => ({ label, value: `<a href="${here('command-center', key ? { f: key } : {})}">${num(n || 0)}</a>`, tone: n ? tone : '', sub });

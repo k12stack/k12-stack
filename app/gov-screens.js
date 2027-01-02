@@ -3,7 +3,8 @@
 // A step names its function; the server checks again who may. A paper is fetched with the reader's own sign-in, checked
 // against its fingerprint and opened; no link to it is made that someone else could use.
 import './gov-style.js';
-import { sb, esc, rpc, head, card, kpis, table, pill, bind, toast, openDialog, closeDialog, plainError } from './ui.js';
+import { sb, esc, rpc, head, card, kpis, table, pill, bind, toast, openDialog, closeDialog, plainError, problem } from './ui.js';
+import { outLink } from './parts.js';
 import { stepArgs, missing, asked, doneWords, slug } from './gov-steps.js';
 
 const KINDS = ['form', 'paper', 'upload', 'erase'];
@@ -15,7 +16,7 @@ const hex = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256'
 export async function openPaper(f) {
   let blob;
   if (f.path.startsWith('sample:')) { const r = await fetch('/app/samples/' + f.path.slice(7)); if (!r.ok) throw new Error('That sample paper is not here.'); blob = await r.blob(); }
-  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error(/fetch|network|timeout/i.test(error.message) ? plainError(error) : 'The file could not be opened. It may have been removed, or it is not open to you.'); blob = data; }
+  else { const { data, error } = await sb.storage.from(f.bucket).download(f.path); if (error) throw new Error(/fetch|network|timeout/i.test(error.message) ? plainError(error) : 'We couldn\'t open that file. It may have been removed. Try again in a moment, or ask Board Services.'); blob = data; }
   const buf = await blob.arrayBuffer();
   if (f.sha256 && await hex(buf) !== f.sha256.toLowerCase()) throw new Error('The stored file does not match its fingerprint, so it was not opened. Tell Board Services.');
   const type = TYPES[(f.path.split('.').pop() || '').toLowerCase()];
@@ -93,7 +94,7 @@ export function draw(o, { href, again, back = '' }) {
   const rows = s => { const list = s.rows || [];
     if (!list.length) return s.text != null ? '' : s.empty ? `<div class="empty">${esc(s.empty)}</div>` : '';
     return table(list, [
-      { h: 'Name', html: r => `${r.open ? `<a href="${esc(href(r.open.screen || o.screen, r.open.ref))}"><b>${esc(plain(r.title))}</b></a>` : `<b>${esc(plain(r.title))}</b>`}${/^https:\/\//.test(r.link || '') ? ` <a class="small" href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.link_label || 'Open')}</a>` : ''}${r.detail ? `<div class="small muted">${esc(plain(r.detail))}</div>` : ''}${more(r)}` },
+      { h: 'Name', html: r => `${r.open ? `<a href="${esc(href(r.open.screen || o.screen, r.open.ref))}"><b>${esc(plain(r.title))}</b></a>` : `<b>${esc(plain(r.title))}</b>`}${/^https:\/\//.test(r.link || '') ? ' ' + outLink(r.link, r.link_label || 'Open', { cls: 'small' }) : ''}${r.detail ? `<div class="small muted">${esc(plain(r.detail))}</div>` : ''}${more(r)}` },
       ...(list.some(r => r.value) ? [{ h: 'Amount', num: true, v: r => r.value || '' }] : []),
       ...(list.some(r => r.status) ? [{ h: 'Status', html: r => r.status ? pill(plain(r.status), r.tone || '') : '' }] : []),
       ...(list.some(r => (r.actions || []).length) ? [{ h: 'Steps', html: r => btns(r.actions, r.title) }] : [])], { search: list.length > 8 }); };
@@ -125,7 +126,7 @@ export function staffScreen(screen, home = `#/governance/${slug(screen)}`) {
   return async function page() {
     const main = document.querySelector('#main'), ref = param('r');
     let o; try { o = await rpc('governance_app_screen', { p_screen: screen, p_ref: ref, p_q: param('q') }); }
-    catch (e) { main.innerHTML = head(screen, esc(e.message)) + (ref ? `<p><a href="${home}">Back to ${esc(screen.toLowerCase())}</a></p>` : ''); return; }
+    catch (e) { main.innerHTML = head(screen) + problem(e) + (ref ? `<p><a href="${home}">Back to ${esc(screen.toLowerCase())}</a></p>` : ''); return; }
     const v = draw(o, { href, again: page, back: ref ? `<a href="${home}">${esc(screen)}</a>` : '' });
     main.innerHTML = v.html; v.wire(main); wireSearch(main, home, ref);
   };

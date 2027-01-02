@@ -1,6 +1,7 @@
 // Business and Finance: accounts payable and payment runs. Split from money.js so no screen file grows past the size budget (app/tests/budget.test.mjs).
+import '../decide.js';
 import { zone, todayIso } from '../today.js';
-import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast } from '../ui.js';
+import { $, main, esc, money, num, day, when, sel, act, bind, status, pill, table, head, card, tabs, records, peopleNames, formDialog, decide, rpc, openDialog, closeDialog, explainBtn, kpis, byException, fileDocument, toast, problem } from '../ui.js';
 import { addPapers } from '../papers.js';
 import { SOURCES, fromSetting } from '../sources.js';
 import { LOOK, AP_OPEN, rules, amt, reason, soft } from './money.js';
@@ -48,7 +49,8 @@ async function enterBill(R, after, was = {}) {
 const pages = {
   async 'Accounts payable'() {
     // Only what is still open is read here. Everything ever billed is on the All bills tab, read a page at a time (0604).
-    const [rows, R, S] = await Promise.all([sel('invoices', '*', q => q.in('status', UNPAID).order('received', { ascending: false })), records(LOOK), rules()]);
+    const [rows, R, S, inbox] = await Promise.all([sel('invoices', '*', q => q.in('status', UNPAID).order('received', { ascending: false })), records(LOOK), rules(), soft(rpc('inbox_invoices'), [])]);
+    const plain = (inbox || []).filter(x => !x.look), odd = (inbox || []).filter(x => x.look);
     const T = ['Needs action', 'Ready to pay', 'Every month', 'All bills'], ready = rows.filter(r => ['Ready for approval', 'Needs second approval'].includes(r.status));
     const shown = rows.filter(r => r.status === apTab);
     const acts = r => ({
@@ -60,7 +62,7 @@ const pages = {
       'On hold': `<button class="ghost sm" data-rel="${r.id}">Release from hold</button>`,
     }[r.status] || '');
     main().innerHTML = head('Accounts payable', 'Three-way match (PO, receipt, invoice), duplicate detection, and approvals by limit. Invoices at or above the second-approval amount also need a chief.',
-        `${ready.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${ready.length})</button> ` : ''}<button class="primary" id="enter">Enter invoice</button>`) + aging(rows) + tabs(T, apTab) +
+        `${plain.length ? `<button class="ghost" id="inbox">Enter from the inbox (${plain.length})</button> ` : ''}${ready.length > 1 ? `<button class="ghost" id="stack">Approve a stack (${ready.length})</button> ` : ''}<button class="primary" id="enter">Enter invoice</button>`) + aging(rows) + tabs(T, apTab) +
       (apTab === 'All bills' || apTab === 'Every month' ? '<div id="aplist"></div>' : '') +
       (apTab === 'Needs action'   // UX-03: what needs a person expanded, everything settled collapsed below it
         ? byException(rows, r => AP_OPEN.includes(r.status), apCols(R, acts), { settledLabel: 'invoices ready to pay', empty: 'Nothing waiting. Enter an invoice to see the match run.', search: true })
@@ -70,6 +72,10 @@ const pages = {
     if (apTab === 'Every month') (await import('../repeating-bills.js')).repeating($('#aplist'), R, CATS).catch(e => toast(e.message, 'bad'));
     if (apTab === 'All bills') (await import('../report-list.js')).reportList($('#aplist'), { source: 'invoices', screen: 'Accounts payable', sort: { k: 'received', desc: true }, columns: ['id', 'vendor', 'invoice_no', 'invoice_date', 'po', 'account', 'amount', 'status'],
       show: [{ value: 'all', label: 'All' }, { value: 'open', label: 'Not paid', filters: [{ k: 'status', op: 'not', v: 'Paid' }] }, { value: 'paid', label: 'Paid', filters: [{ k: 'status', op: 'is', v: 'Paid' }] }], open: { id: x => look(x.key_) }, empty: 'No bills yet.' });
+    bind('#inbox', 'click', async () => (await import('../stack.js')).stack({ title: 'Enter bills from the inbox', note: `Vendors and staff sent these. Each has its paper, names an open order, and fits what is left on it. Look at the paper before you tick it.${odd.length ? ` ${odd.length} more ${odd.length === 1 ? 'needs' : 'need'} a look by itself, on your to-do list.` : ''}`, rows: plain, amount: r => r.amount, button: 'Enter the ticked bills',
+      cols: [{ h: 'Vendor', html: r => `<b>${esc(r.vendor)}</b><div class="muted small">Invoice ${esc(r.invoice_no)}, from ${esc(r.from)}</div>` }, { h: 'Order', k: 'po' }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.amount, true) }, { h: 'Paper', html: r => `<button type="button" class="ghost sm" data-paper="${esc(r.id)}">Open</button>` }],
+      run: ids => rpc('enter_inbox_invoices', { p_ids: ids }), said: x => `${x.done} entered. ${x.fit ?? 0} ${x.fit === 1 ? 'agrees' : 'agree'} with the order and can be approved.${x.done > (x.fit ?? 0) ? ' The rest are under Needs action.' : ''}`,
+      ready: (d, by) => d.querySelectorAll('[data-paper]').forEach(b => b.addEventListener('click', async () => (await import('../shared-screen.js')).openFile({ path: by[b.dataset.paper].path }))) }));
     bind('#stack', 'click', async () => (await import('../stack.js')).stack({ title: 'Approve a stack of bills', note: 'Every bill here passed its match. Each is still checked by itself: you cannot approve one you entered, and one that was billed sales tax is left for you to open.', rows: ready, amount: r => r.pay_amount ?? r.amount, button: 'Approve the ticked bills', empty: 'Nothing is waiting for approval.',
       cols: [{ h: 'Vendor', html: r => `<b>${esc(R.$name(r.vendor))}</b><div class="muted small">${esc(r.id)} · invoice ${esc(r.invoice_no)}</div>` }, { h: 'For', v: r => r.po || r.category || '' }, { h: 'Account', v: r => R.$name(r.account) }, { h: 'Date', v: r => day(r.invoice_date) }, { h: 'Amount', num: true, v: r => money(r.pay_amount ?? r.amount, true) }, { h: 'Match', html: r => `<span class="small">${esc(r.note || '')}</span>` }],
       run: ids => rpc('approve_invoices', { p_invoices: ids }), said: x => `${x.done} approved.${x.second ? ` ${x.second} also need a second approver.` : ''}` }));
@@ -162,8 +168,8 @@ const pages = {
                 ['Paid', day(p.paid_on)], ['Released by', esc(P[run?.released_by] || '')]],
         rec: { verdict: 'Void only if the payment did not reach the vendor', tone: 'warn',
           summary: 'Voiding reverses the payment in the ledger, puts the invoice back as ready to pay, and reopens its purchase order if the payment closed it.',
-          reasons: [{ ok: null, text: 'Whoever released the payment cannot void it. The server checks.' },
-                    { ok: null, text: 'A payment the bank cleared on a signed reconciliation is not voided. Record a correcting entry instead; the server refuses the void and says so.' },
+          reasons: [{ ok: null, text: 'Whoever released the payment cannot void it. K12 Stack checks.' },
+                    { ok: null, text: 'A payment the bank cleared on a signed reconciliation is not voided. Record a correcting entry instead; K12 Stack stops the void and says so.' },
                     { ok: null, text: 'If this month is closed, the reversal goes into the first open month.' }] },
         basis: [SOURCES.ownwork],
         options: [{ label: 'Void the payment', primary: true, what: 'Reverses the payment and keeps its number on the record. The invoice can be paid again.', when: 'the check was lost, stopped or returned, or the ACH came back.',
@@ -194,7 +200,7 @@ const pages = {
           ['Bank details', banks.length ? esc(banks.map(v => `${v.name}: ${v.why}`).join('; ')) : 'Every ACH vendor\'s details are verified']],
         rec: held ? { verdict: 'Not yet', tone: 'bad', summary: banks.length ? 'A vendor in this run has bank details nobody has verified. A second person in Purchasing confirms them with the vendor first.' : 'The district holds payments to vendors with missing paperwork, and this run has some. Fix the paperwork or take the invoice out of the run.',
             reasons: [...banks.map(v => ({ ok: false, text: `${v.name}: ${v.why}` })), ...(vc.holds ? vc.vendors.map(v => ({ ok: false, text: `${v.name}: ${v.gaps.join(' ')}` })) : [])] } : { verdict: 'Release if you did not build it', tone: 'ok', summary: 'Every invoice in the run was matched and approved before it got here. Your job is to be the second person.',
-          reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. The server checks all three.' }] },
+          reasons: [{ ok: null, text: 'You cannot release a run you built, pay an invoice you approved, or pay a vendor you created. K12 Stack checks all three.' }] },
         basis: [SOURCES.ownwork, SOURCES.gc2251021],
         options: held ? [] : [{ label: 'Release', primary: true, what: 'Payments go out and the ledger posts. This cannot be undone here.', when: 'the total and the run date are what you expect.',
           run: () => act('release_payment_run', { p_run: r.id }, 'Released: payments go out and the ledger posts') }],
@@ -206,7 +212,7 @@ const pages = {
   async 'Payments by year'() {
     const yrs = [0, 1, 2].map(n => +todayIso().slice(0, 4) - n); payYear = payYear || yrs[0];
     const { paged } = await import('../paged.js'), N = await import('../numbers.js');
-    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year', esc(e.message)); return; }
+    let v; try { v = await rpc('vendor_tax_forms', { p_year: payYear }); } catch (e) { main().innerHTML = head('Payments by year') + problem(e); return; }
     const S = v.states, order = ['Needs a tax number', 'Ready', 'Not reported', 'Left out', 'No limit loaded'].filter(k => S[k]), tone = { Ready: 'ok', 'Needs a tax number': 'warn' };
     main().innerHTML = head('Payments to vendors by calendar year', 'Released payments that were not voided, by the date paid. Services, rents, legal and medical payments are counted toward a 1099; goods and card payments are not.',
         v.limit ? '<button class="primary" id="nec">Make the 1099-NEC file</button> <button id="misc">1099-MISC file</button> <button class="ghost" id="objs">What counts</button>' : '') +

@@ -44,7 +44,14 @@ async function open(name) {
 }
 const drawn = page => page.waitForFunction(() => document.querySelector('main h1') && !document.querySelector('main .skel') && !/Loading/.test(document.querySelector('main').textContent));
 const words = page => page.evaluate(() => document.querySelector('main').innerText);
-const WRONG = /You don't have access|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
+// What follows a table (its Download, Show all, a folded list, a form's buttons) can be seen whole and pressed at its very top
+const covered = page => page.evaluate(() => { document.querySelectorAll('main details').forEach(d => { if (d.querySelector('.tablewrap')) d.open = true; });
+  return [...document.querySelectorAll('main :is(button, summary, a[href], input, select)')].filter(b => {
+    if (!document.querySelector('main .tablewrap') || !b.checkVisibility({ visibilityProperty: true })) return false;
+    b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getClientRects()[0], over = r && document.elementFromPoint(r.left + r.width / 2, r.top + 2)?.closest('.tablewrap');
+    return over && !over.contains(b);
+  }).map(b => (b.textContent.trim() || b.getAttribute('aria-label') || b.tagName).slice(0, 30)); });
+const WRONG = /You don't have access|having trouble loading|took too long to answer|can't be reached|Something went wrong|isn't ready yet|undefined|\[object Object\]|\bNaN\b/;
 const fits = page => page.evaluate(() => { const over = document.documentElement.scrollWidth - innerWidth; if (over <= 1) return ''; const el = [...document.querySelectorAll('main *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.tablewrap')).at(0) || [...document.querySelectorAll('main .tablewrap *')].find(e => getComputedStyle(e).position === 'absolute'); return `${over}px too wide${el ? ` at ${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}` : ''}`; });
 async function run(name, fn) {
   if (only && !name.includes(only)) return;
@@ -59,7 +66,7 @@ const as = async (page, key, stack) => { await page.goto(`${base}/#/${stack}`); 
 const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
   await as(page, key, stack);
   const menu = await page.locator('#nav a').evaluateAll(as => as.map(a => ({ name: a.textContent.trim(), href: a.getAttribute('href') })));
-  const stuck = [], tabs = [], said = [], wide = [], slow = [];
+  const stuck = [], tabs = [], said = [], wide = [], slow = [], under = [];
   for (const v of [...menu.slice(1), menu[0]]) {   // the first is open already
     const was = await words(page);
     await page.click(`#nav a[href="${v.href}"]`);
@@ -70,6 +77,7 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
     if (now === was) stuck.push(v.name);
     if (![part[0], h1].includes(title.split(` · ${part[1]} · `)[0]) || !title.endsWith(' · K12 Stack')) tabs.push(`${v.name}: "${title}"`);
     if (WRONG.test(now)) said.push(`${v.name}: ${now.match(WRONG)[0]}`);
+    const c = await covered(page); if (c.length) under.push(`${v.name}: ${c.join(', ')}`);
   }
   await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
   for (const v of menu) { await page.evaluate(h => { location.hash = h; }, v.href); await page.waitForTimeout(20); await drawn(page); const w = await fits(page); if (w) wide.push(`${v.name}: ${w}`); }
@@ -77,6 +85,7 @@ const walk = ([who, key, stack]) => run(`${who} (${key})`, async page => {
   ok(!slow.length, `${who}: the menu marks what was pressed at once`, slow.join(', '));
   ok(!tabs.length, `${who}: the tab is named for the screen`, tabs.slice(0, 8).join('; '));
   ok(!said.length, `${who}: no screen says the role is wrong, that something broke, or a word no person wrote`, said.slice(0, 8).join('; '));
+  ok(!under.length, `${who}: no button is covered by the table above it`, under.slice(0, 10).join('; '));
   ok(!wide.length, `${who}: every screen fits a phone 390 wide, in dark`, wide.slice(0, 40).join('; '));
 });
 // Three at a time
@@ -94,7 +103,7 @@ await run('Server busy', async page => {
   await page.evaluate(b => { window.__answers = { wo_app_overview: b }; }, busy);
   await page.click('#nav a >> nth=1'); await drawn(page); await page.click('#nav a >> nth=0'); await page.waitForSelector('main [data-retry]');
   const t = await words(page);
-  ok(/took too long to answer/.test(t) && !/access|role/i.test(t), 'Server busy: a screen says the server was slow, never that the role is wrong');
+  ok(/We're having trouble loading this right now\. Your access hasn't changed\./.test(t) && !/belongs to the|don't have access|your role/i.test(t), 'Server busy: a screen says it is having trouble, never that the role is wrong');
   ok(await page.locator('#nav a').count() > 3 && await page.locator('#role').count() === 1, 'Server busy: the person and their menu stay');
   await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await page.waitForSelector('#new');
   ok(true, 'Server busy: Try again draws the screen');
@@ -102,7 +111,7 @@ await run('Server busy', async page => {
   ok(/#\/work_orders\//.test(page.url()) && /still/.test(await words(page)) && await page.locator('.role').count() === 0, 'Server busy: nobody is sent back to choose a role');
   await page.evaluate(() => { window.__answers = {}; }); await page.click('main [data-retry]'); await drawn(page);
   await page.evaluate(() => { window.__answers = { wo_app_overview: { failed: { code: '42501', message: 'permission denied for function wo_app_overview' }, status: 403 } }; });
-  await page.click('#nav a >> nth=0'); await page.waitForFunction(() => /You don't have access/.test(document.querySelector('main').textContent));
+  await page.click('#nav a >> nth=0'); await page.waitForFunction(() => /This screen belongs to the Maintenance office\. Contact Maintenance if you need access\./.test(document.querySelector('main').textContent));
   ok(await page.locator('main [data-retry]').count() === 0, 'A refusal says so, and offers no second try');
   page.wrong.length = 0;
 });
@@ -113,7 +122,9 @@ await run('Scan a document', async page => {
   ok(papers.length === 6 && !bad.length, 'Scan a document: each of the six made-up papers is read and recognized', bad.join(', '));
   await page.evaluate(() => { document.querySelector('#dlg').close(); window.__answers = { recognize_document: { failed: { code: 'XX000', message: 'boom' }, status: 500 } }; });
   await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 });
-  ok(/Something went wrong/.test(await page.locator('#dlg').innerText()) && !await page.locator('#dlg .docwait').isVisible(), 'Scan a document: a failure is said in the window, and nothing goes on turning');
+  ok(/Couldn't read that file automatically\. Try again or attach it manually\./.test(await page.locator('#dlg').innerText()) && !await page.locator('#dlg .docwait').isVisible(), 'Scan a document: a failure is said in the window, and nothing goes on turning');
+  await page.evaluate(() => { window.__answers = {}; }); await page.click('#dlg [data-byhand]'); await page.waitForSelector('#dlg .doccard'); ok(/Choose what this is/.test(await page.locator('#dlg').innerText()) && await page.locator('#dlg #dockind').count() === 1, 'Scan a document: attaching it by hand asks what it is');
+  await page.evaluate(() => { document.querySelector('#dlg').close(); window.__answers = { recognize_document: { failed: { code: 'XX000', message: 'boom' }, status: 500 } }; }); await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 });
   await page.click('#dlg [data-other]'); ok(await page.locator('#dlg .docpick').isVisible(), 'Scan a document: another file can be chosen');
   await page.click('#dlg [data-sample="sample-invoice.pdf"]'); await page.waitForSelector('#dlg [data-again-read]', { timeout: 60000 }); await page.evaluate(() => { window.__answers = {}; });
   await page.click('#dlg [data-again-read]'); await page.waitForSelector('#dlg .doccard', { timeout: 60000 }); ok(true, 'Scan a document: Try again reads the same file');
@@ -121,7 +132,25 @@ await run('Scan a document', async page => {
   await page.clock.install(); await page.click('#scandoc'); await page.click('#dlg [data-sample="sample-invoice.pdf"]');
   await page.waitForFunction(() => /Working out what it is/.test(document.querySelector('#dlg .docwait')?.textContent || ''), null, { timeout: 60000 });
   await page.clock.fastForward(50000); await page.waitForSelector('#dlg [data-again-read]');
-  ok(/did not answer in time/.test(await page.locator('#dlg').innerText()), 'Scan a document: with no answer at all, it stops waiting and says so');
+  ok(/Couldn't read that file automatically/.test(await page.locator('#dlg').innerText()), 'Scan a document: with no answer at all, it stops waiting and says so');
+});
+await run('Scan a document in a visitor\'s copy', async page => {   // its orders have numbers of their own; the papers name the demo district's
+  await page.route('**/app/tests/snapshot.json', async route => { const t = JSON.parse(await readFile(join(root, 'app/tests/snapshot.json'), 'utf8')); t.purchase_orders.forEach(o => { o.id = o.id.replace('PO-23', 'PO-30'); }); await route.fulfill({ json: t }); });
+  await as(page, 'bo_ap_manager', 'business_office');
+  for (const [f, amount] of [['sample-invoice.pdf', '3004'], ['sample-packing-slip.xlsx', '3005']]) {
+    await page.click('#scandoc'); await page.click(`#dlg [data-sample="${f}"]`); await page.waitForSelector('#dlg .doccard', { timeout: 60000 });
+    const said = await page.evaluate(() => window.__calls.filter(c => c.fn === 'recognize_document').at(-1).params.p_text);
+    ok(said.includes('PO-' + amount) && !said.includes('PO-23'), `Scan a document: ${f} names the order as this copy numbers it`, said.match(/PO-\d+/g)?.join(', ')); await page.evaluate(() => document.querySelector('#dlg').close());
+  }
+});
+await run('Slow to leave a front page', async page => {
+  for (const [from, grid] of [['#/', '.rolegrid'], ['#/all', '.stackgrid']]) {
+    await page.goto(`${base}/${from}`); await page.waitForSelector(grid);
+    await page.evaluate(() => { window.__answers = { whoami: { never: true } }; location.hash = '#/work_orders'; });
+    const soon = await page.waitForSelector('main .skel', { timeout: 2000 }).then(() => true, () => false);
+    ok(soon && await page.locator(grid).count() === 0, `Slow to leave a front page: ${from} gives way to a page that says it is coming`);
+    await page.reload();
+  }
 });
 await run('Start your district', async page => {
   await page.goto(`${base}/#/setup/new`); await page.waitForFunction(() => /district/i.test(document.querySelector('#app')?.innerText || ''));
@@ -149,12 +178,14 @@ await run('The App', async page => {
   const under = await page.evaluate(() => { scrollTo(0, document.body.scrollHeight); const last = [...document.querySelectorAll('.me-todo')].at(-1).getBoundingClientRect(), ask = document.querySelector('.me-ask').getBoundingClientRect(); return last.bottom <= ask.top + 1 || getComputedStyle(document.querySelector('.me-ask')).position === 'static'; });
   ok(under, 'The App: the ask bar never covers the last to-do');
 });
+await (await import('./everyday-journeys.mjs')).everydayJourneys({ run, ok, fits, base });
 await run('Parent of two', async page => {
   await page.goto(`${base}/#/`); await page.click('[data-role="family_parent"]'); await page.waitForSelector('.kidpick a');
   const at = i => page.waitForFunction(i => { const k = [...document.querySelectorAll('.kidpick a')]; return k.length === 2 && k[i].getAttribute('aria-current') === 'true' && k[1 - i].getAttribute('aria-current') !== 'true'; }, i), names = [];
   for (const i of [1, 0, 1, 0]) { await page.locator('.kidpick a').nth(i).click(); await at(i); await page.waitForFunction(() => (document.querySelector('#cpage')?.innerText || '').length > 20); names.push(await page.locator('.cptabs').getAttribute('aria-label')); }
   ok(names[0] !== names[1] && names[0] === names[2] && names[1] === names[3], 'Parent of two: the child marked is the child shown', names.join(', '));
   const [on, off] = await page.locator('.kidpick a').evaluateAll(as => as.map(a => getComputedStyle(a).backgroundColor)); ok(on !== off, 'Parent of two: and it is the one that looks chosen', `${on} ${off}`);
+  const c = await covered(page); ok(!c.length, 'Parent of two: no button is covered by the table above it', c.join(', '));
 });
 await run('Student in grade 10', async page => {
   await page.goto(`${base}/#/`); await page.click('[data-role="student_high"]'); await page.waitForSelector('.cptabs a'); const seen = new Set();

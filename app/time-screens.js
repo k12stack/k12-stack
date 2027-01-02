@@ -3,6 +3,7 @@
 // Every write is a server function that checks who you are; this file only shows and asks.
 import { zone, districtIso } from './today.js';
 import { main, esc, money, day, rpc, act, bind, pill, table, kpis, head, card, tabs, sel, formDialog, openDialog, toast, stackOn, problem } from './ui.js';
+import { partFailed } from './parts.js';
 const told = () => stackOn('business_office') ? 'Payroll was told.' : 'Tell your payroll office.';   // payroll hears of it only when it is on here
 import { code39Svg } from './code39.js';
 import { keepPunch, keptCount, sendKept } from './kiosk-keep.js';
@@ -124,7 +125,7 @@ export function bindMyTime(Tm, person) {
 // ------------------------------------------------------------------ a substitute's days, above every sub job
 export async function subDays(el) {
   let r;
-  try { r = await rpc('sub_days_app'); } catch { return; }
+  try { r = await rpc('sub_days_app'); } catch (e) { return partFailed(el, e, () => subDays(el), 'Days to confirm for pay'); }
   if (!r?.allowed || !el) return;
   const w = list(r.waiting), done = list(r.confirmed);
   el.innerHTML = card(`Days to confirm for pay (${w.length})`, `${table(w, [{ h: 'Day', v: x => day(x.day) }, { h: 'Substitute', html: x => `<b>${esc(x.name)}</b><div class="small muted">${esc(x.job_no || '')} · ${esc(x.title)}</div>` }, { h: 'Campus', k: 'campus' },

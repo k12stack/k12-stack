@@ -1,5 +1,6 @@
 // Attendance follow-up (0366): who reached one of the district's counts, what was done, letters and the referral file.
 // Shown on Student Records › Attendance and loaded with it. The server decides who may, and never sends a file anywhere.
+import './decide.js';
 import { $, esc, day, when, rpc, bind, toast, pill, table, card, openDialog, closeDialog, formDialog, problem } from './ui.js';
 import { list, today, send, limitsCard, bindLimits, UNVERIFIED } from './student-limits.js';
 

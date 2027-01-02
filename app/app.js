@@ -1,7 +1,7 @@
 // K12 Stack demo app. No build step: plain ES modules.
 // Opens on the demo's people: choose a role and work as that person (app/front.js). The server decides everything.
 import { sb, $, main, esc, rpc, sel, toast, onRerender, closeDialog, head, loading, district,
-  begin, latest, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
+  begin, latest, waiting, drawn, always, missed, problem, onAgain, SKELETON } from './ui.js';
 import { titleFor, nameTab } from './titles.js';
 import { fiscal, zone } from './today.js';
 import { bellButton, wireBell } from './notifications.js';
@@ -9,6 +9,7 @@ import { CORE, OPERATIONS, STACK_NAMES, MENUS, MENU_NEEDS, ALIASES } from './sta
 import { logo, themeBtn, settingsBtn } from './brand.js';
 import { stacksOf } from './roles.js';
 import { demoPeople } from './demo-keep.js';
+import { SHARED, watch as watchDemo } from './shared-demo.js';
 
 export { esc, table, rangeStart } from './ui.js';
 // A stack's screens load when it is opened, not before (work order task 7). stacks/manifest.js lists each stack's
@@ -52,7 +53,7 @@ async function ensureSession() {
   if ((await sb.auth.getSession()).data.session) return;
   const { error } = await sb.auth.signInAnonymously();
   if (error && (!error.status || error.status >= 429 || /fetch|network|timeout/i.test(error.message))) throw Object.assign(new Error("K12 Stack isn't answering right now. Try again in a moment."), { kind: 'busy' });
-  if (error) throw new Error(`Demo logins need anonymous sign-ins. In Supabase, open Authentication › Sign In / Providers and turn on “Allow anonymous sign-ins”. (${error.message})`);
+  if (error) throw new Error("The demo isn't set up on this site yet. Tell your technology office.");
 }
 
 // Session storage, if there is any
@@ -66,7 +67,7 @@ async function signOut() {
   state.me = null;
   if (location.hash && location.hash !== '#/') location.hash = '#/'; else boot();
 }
-// Leaving the demo keeps the visitor's private copy, so choosing a person again finds their changes
+// Leaving the demo changes nothing in it: it is everybody's until 3 AM (0730)
 async function leaveDemo() {
   try { await rpc('end_demo'); } catch (e) { return toast(e.message, 'bad'); }
   state.me = null; if (location.hash !== '#/') location.hash = '#/'; else boot();
@@ -80,24 +81,28 @@ const account = me => me?.signed_in
   : `<a href="#/start" class="signin">${signupOpen() ? 'Sign in · Start your district' : 'Sign in'}</a>`;
 function bindAccount() { $('#signout')?.addEventListener('click', signOut); }
 
-// A change of person is one at a time and always finishes, so two quick choices end on the second one, not on whichever
-// the server answered last
+// A change of person is one at a time and always finishes, so two quick choices end on the second one
 let changing = Promise.resolve();
 const becoming = ask => { const next = changing.then(() => always(ask)); changing = next.catch(() => {}); return next; };
 
-// Every change of address comes through here. It takes the next number (ui.js, begin): the tab and the page say so at once,
-// and an older change that is still waiting for an answer stops there and never draws over this one.
+// Every change of address comes through here and takes the next number (ui.js, begin): the tab and the page say so at once,
+// and an older change still waiting for an answer never draws over this one.
 async function boot() {
   closeDialog();
   const first = door; door = false;
   const my = begin();
   nameTab(titleFor(location.hash));
   if (!sb) { $('#app').innerHTML = `<div class="launch-wrap"><div class="notice dark">Not connected. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel, then redeploy.</div></div>`; return; }
-  onTheWay();
+  onTheWay(my);
   try { await openAddress(my, first); } catch (e) { if (latest(my)) notNow(e); } finally { drawn(my); }
 }
 // What shows while the next screen is on its way: the menu already on the new screen, and an empty page under it
-function onTheWay() {
+const front = () => document.querySelector('#app .launch-wrap :is(.rolegrid, .stackgrid)');
+const frame = (more = '') => {
+  document.body.className = 'work opening'; state.at = null;
+  $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${more}</div><main id="main" tabindex="-1"></main></div>`;
+};
+function onTheWay(my) {
   if (scrollY) scrollTo({ top: 0, behavior: 'instant' });
   const want = route(), side = $('#nav'), at = location.hash, was = state.path, page = at.split('?')[0]; state.path = page;
   // A district's own pages keep their header. Another child or another tab is marked at once, and the last one's page goes
@@ -108,20 +113,18 @@ function onTheWay() {
     const w = $('.launch-wrap'); if (w) { [...w.children].forEach(x => x.matches('header, footer') || x.remove()); w.querySelector('header')?.insertAdjacentHTML('afterend', `<div id="cwait">${wait}</div>`); return; }
   }
   if (side && want.stack && state.at === want.stack) {
-    side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a === side.querySelector('a');
+    side.querySelectorAll('a').forEach(a => { const on = a.getAttribute('href') === `#/${want.stack}/${want.view}` || !want.view && a.getAttribute('href') === `#/${want.stack}/${slug(state.menu?.[0] || '')}`;
       a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     loading(want.stack);
-  } else if (side || !document.querySelector('#app .launch-wrap .rolegrid, #app .launch-wrap .stackgrid')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a></div><main id="main" tabindex="-1"></main></div>`; loading(want.stack);
+  } else {
+    const wait = () => { frame(); loading(want.stack); };
+    // A front page stays half a second for a quick answer, and longer when what was pressed says it is opening
+    side || !front() ? wait() : setTimeout(() => waiting(my) && front() && !$('#app [aria-busy]') && wait(), 500);
   }
 }
 // No answer just now. The person stays who they are and where they are: nothing is signed out and no role is picked again.
 function notNow(e) {
-  if (!main() || !document.querySelector('#nav')) {
-    document.body.className = 'work opening'; state.at = null;
-    $('#app').innerHTML = `<div class="workarea"><div class="topbar"><a class="logo" href="#/">${logo()}</a>${themeBtn}</div><main id="main" tabindex="-1"></main></div>`;
-  }
+  if (!main() || !document.querySelector('#nav')) frame(themeBtn);
   const who = state.me?.person?.name || state.me?.role_label;
   main().innerHTML = head(titleFor(location.hash).split(' · ')[0]) + problem(e) + (e.kind !== 'busy' ? '' : `<p class="muted">${who ? `You are still ${esc(who)}, and your changes are kept.` : 'Your place in the demo is kept.'}</p>`);
 }
@@ -147,7 +150,7 @@ async function openAddress(my, first) {
   // No answer is not "nobody": it goes to notNow, with the person kept as they were
   const me = await asked;
   if (!live()) { followedLink ||= viaLink; return; }
-  state.me = me || {};
+  state.me = me || {}; watchDemo(me);
   // The district's sign-in rules (ID-02): a staff sign-in outside them is refused on the server; say why and sign out.
   // A second sign-in step it still owes (0288, mfa) is a code or set-up screen instead, never a sign-out (app/mfa.js).
   if (state.me.signed_in) {
@@ -195,10 +198,9 @@ async function openAddress(my, first) {
     }
     const p = same || state.personas.find(x => x.stack === want.stack && x.is_default);
     if (!p) return launcher(STACK_NAMES[want.stack] ? `${STACK_NAMES[want.stack]} isn't in this demo yet.` : null);
-    let r; try { r = await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
-    if (r?.new_sandbox) toast('Your private copy of the demo district is ready. Change anything: only you can see it.', 'ok');
+    try { await becoming(() => rpc('start_demo', { p_persona: p.key })); } catch (e) { if (e.kind !== 'denied') throw e; return live() && launcher(e.message); }
     if (!live()) return;
-    state.me = await rpc('whoami');
+    state.me = await rpc('whoami'); watchDemo(state.me);
   }
   // In the HR stack, someone without an HR role (an employee) sees only their own records
   const hrSelf = want.stack === 'hr' && (state.me.persona ? ['hr_employee', 'hr_hourly', 'hr_hiring_manager'].includes(state.me.persona)
@@ -233,6 +235,13 @@ async function launcher(problem = null) {
   (await import('./front.js')).front({ state, go, pagesFor, account, bindAccount, stacks: route().stack === 'all', signupOpen: signupOpen(), COMMUNITY, WIKI }, problem);
 }
 // ---------- inside a stack ----------
+// The menu on a phone: it opens over the screen and closes by its ×, a tap beside it, or Escape
+function sideMenu(open, back = false) {
+  document.body.classList.toggle('navopen', open); $('#menu')?.setAttribute('aria-expanded', String(open));
+  const s = $('.side-scrim'); if (s) s.hidden = !open;
+  if (open) $('.side-close')?.focus(); else if (back) $('#menu')?.focus();
+}
+if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('navopen') && !document.querySelector('dialog[open]')) sideMenu(false, true); });
 function renderShell(stack, menu) {
   state.at = stack;
   document.body.className = 'work';
@@ -243,25 +252,29 @@ function renderShell(stack, menu) {
                             : state.personas.filter(p => p.stack === stack);
   const demo = !hats.length && !!me.persona;
   // The demo: every stack this person works in, one tap apart, as the same person
-  const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : [];
+  const T = ntk?.tiers, five = !!T?.everyday(me);   // loaded with the stack (app/tiers.js), not with the first page
+  const mine = demo ? stacksOf(state.personas, state.personas.find(p => p.key === me.persona)) : five ? (me.apps || []).filter(id => STACK_NAMES[id] && id !== 'core') : [];
+  // Everyday staff start on five choices; every stack they have is under All tools (app/tiers.js)
+  const folded = five || mine.length > 8, [daily, rest] = T ? T.split(stack, menu) : [menu, []];
   const acting = isDistrict(me) ? me.person?.id : me.persona;
-  $('#app').innerHTML = `<a class="skip" href="#main" id="skip">Skip to the screen</a><aside class="side">
-      <a class="logo" href="#/" title="${demo ? 'Change user' : 'All stacks'}">${logo()}</a>
-      <a class="back" href="#/">← ${demo ? 'Change user' : 'All stacks'}</a>
-      ${demo && me.person?.level < 6 ? `<nav class="mine" aria-label="Your work"><a href="/me">My to-dos</a>${mine.length > 1 ? (mine.length > 8 ? '<details><summary>Stacks</summary>' : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}"${id === stack ? ' aria-current="true"' : ''}>${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (mine.length > 8 ? '</details>' : '') : ''}</nav>` : ''}
+  const item = v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}"${v === state.view ? ' aria-current="page"' : ''}>${esc(v)}</a>`;
+  $('#app').innerHTML = `<a class="skip" href="#main" id="skip">Skip to the screen</a><aside class="side" id="side"><button type="button" class="side-close" aria-label="Close menu">×</button>
+      <a class="logo" href="#/" title="${demo ? 'Change user' : five ? 'All tools' : 'All stacks'}">${logo()}</a>
+      <a class="back" href="#/"><span aria-hidden="true">←</span> ${demo ? 'Change user' : five ? 'All tools' : 'All stacks'}</a>
+      ${me.person?.level < 6 && (demo || five) ? `<nav class="mine" aria-label="Your work">${five ? T.FIVE.map(p => `<a href="/me#${p.id}">${esc(p.name)}</a>`).join('') : '<a href="/me">My to-dos</a>'}${mine.length > (five ? 0 : 1) ? (folded ? `<details><summary>${five ? 'All tools' : 'Stacks'}</summary>` : '') + mine.map(id => `<a href="#/${id}" class="${id === stack ? 'on' : ''}"${id === stack ? ' aria-current="true"' : ''}>${esc(STACK_NAMES[id].replace(/ Stack$/, ''))}</a>`).join('') + (folded ? '</details>' : '') : ''}</nav>` : ''}
       <div class="stackname">${esc(STACK_NAMES[stack] || '')}</div>
-      <nav id="nav" aria-label="Screens">${menu.map(v => `<a href="#/${stack}/${slug(v)}" class="${v === state.view ? 'on' : ''}"${v === state.view ? ' aria-current="page"' : ''}>${esc(v)}</a>`).join('')}</nav>
+      <nav id="nav" aria-label="Screens">${daily.map(item).join('')}${rest.length ? `<div class="navmore">More screens</div>${rest.map(item).join('')}` : ''}</nav>
       ${ntk?.allScreens(state.shown) || ''}
       <div class="actas">${me.architect_until ? '<small>System Architect. Sets up Core. Never approves.</small>' : `<label>Acting as<select id="role">${roles.map(r => `<option value="${esc(r.key)}" ${r.key === acting ? 'selected' : ''}>${esc(r.role_label)}</option>`).join('')}</select></label>
         <small class="asfull">${esc(roles.find(r => r.key === acting)?.role_label || '')}</small><small>${esc(roles.find(r => r.key === acting)?.description || '')}</small>`}
         <small class="who">${esc(me.person?.name || me.renter_org?.name || '')}</small></div>
-    </aside>
-    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
+    </aside><div class="side-scrim" hidden></div>
+    <div class="workarea"><div class="topbar"><button class="ghost menu" id="menu" aria-label="Menu" aria-controls="side" aria-expanded="false">☰</button><span class="crumb">${esc(me.district || '')} · ${esc(STACK_NAMES[stack] || '')}</span>
       ${stack === 'business_office' ? `<form class="topsearch" id="fsearch" role="search"><input type="search" id="fq" placeholder="Search vendors, orders, invoices, checks, accounts or an amount" aria-label="Search Business and Finance"></form>` : ''}
-      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.kind === 'sandbox'
-        ? `<span class="demo" title="Only you can see this copy. It is deleted after 7 days${me.org.expires_at ? ` (${new Date(me.org.expires_at).toLocaleDateString('en-US', { timeZone: zone.tz })})` : ''}.">Your private sandbox</span><button class="ghost small" id="resetbox" title="Throw away your changes and start from a fresh copy">Start over</button>`
+      ${me.org?.practice ? `<span class="demo">Practice district, made-up data only</span>` : me.org?.shared
+        ? `<span class="demo" title="${esc(SHARED)}">Shared demo · starts over at 3 AM Central</span>`
         : isDistrict(me) ? `<span class="demo" title="The cloud pilot is for operations data. Don't load student records.">Pilot · no student records</span>`
-        : `<span class="demo">Synthetic demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
+        : `<span class="demo">Made-up demo data</span>`}${me.person ? `<button class="ghost small" id="scandoc" aria-label="Scan a document">Scan<span class="wide"> a document</span></button>${bellButton()}` : ''}${themeBtn}${settingsBtn}</div><main id="main" tabindex="-1"></main></div>`;
   if (me.architect_until) import('./architect.js').then(m => m.architectBand(me.architect_until));
   $('#role')?.addEventListener('change', async e => {
     const to = e.target.value, text = e.target.selectedOptions[0].text; e.target.disabled = true; loading(stack);
@@ -269,7 +282,8 @@ function renderShell(stack, menu) {
     catch (err) { toast(err.message, 'bad'); }
     await boot();   // whoever the server says this is now, and their screen
   });
-  $('#menu').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', String(document.body.classList.toggle('navopen'))));
+  $('#menu').addEventListener('click', () => sideMenu(!document.body.classList.contains('navopen')));
+  for (const x of ['.side-close', '.side-scrim']) $(x).addEventListener('click', () => sideMenu(false, true));
   $('#skip').addEventListener('click', e => { e.preventDefault(); main().focus(); });   // the hash is the address of a screen, so the link moves focus itself
   ntk?.wireAllScreens(state.shown, boot);
   always(() => wireBell());   // CM-01
@@ -279,16 +293,13 @@ function renderShell(stack, menu) {
     e.preventDefault(); const q = $('#fq').value.trim(); if (!q) return;
     (await import('./finance-search.js')).financeSearch(q);
   });
-  $('#resetbox')?.addEventListener('click', async () => {
-    if (await (await import('./settings.js')).startOver()) { state.me = {}; location.hash = '#/'; }
-  });
 }
 
 let lastScreen = '';
 /** Draw the screen again, after something was saved or a choice on it changed. */
 async function render() { const my = begin(); try { await draw(my); } finally { drawn(my); } }
 async function draw(my) {
-  document.body.classList.remove('navopen'); $('#menu')?.setAttribute('aria-expanded', 'false');
+  sideMenu(false);
   district.apps = isDistrict(state.me) ? state.me.apps || [] : null; district.who = state.me.person?.id; fiscal.month = state.me.fiscal_start || 7; zone.tz = state.me.time_zone || 'America/Chicago';
   const ctx = { me: state.me, stack: state.at || route().stack, menu: state.menu || [] }, view = state.view, live = () => latest(my) && !!main();
   const screen = `${ctx.stack}/${view}`;
@@ -303,7 +314,7 @@ async function draw(my) {
     if (!live()) return;
     if (view === 'Settings') { const { demoLine } = await import('./settings.js'); if (live()) main().insertAdjacentHTML('afterbegin', demoLine(state.me, state.me.role_label)); }
     // Part of the screen had no answer: the rest is there, and it says what is not
-    if (missed()?.kind === 'busy' && !main().querySelector('.problem')) main().insertAdjacentHTML('afterbegin', problem(Object.assign(new Error('Part of this screen did not load. What you see may be incomplete.'), { kind: 'busy' })));
+    if (missed() && !main().querySelector('.problem')) main().insertAdjacentHTML('afterbegin', problem(Object.assign(new Error("Part of this screen didn't load, so what you see may be incomplete. Your access hasn't changed. Try again in a moment."), { kind: 'busy' })));
   } catch (e) { if (!live()) return; console.warn(`${screen}: ${e.message}`); main().innerHTML = head(view) + problem(e); }
   import('./setup.js').then(m => latest(my) && m.onScreen(ctx, view, isDistrict(state.me))).catch(() => {});
   // The tab and a screen reader say which screen this is, and the keyboard starts at its top (WCAG 2.4.2, 2.4.3)
