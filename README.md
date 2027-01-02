@@ -1,8 +1,8 @@
 # K12 Stack
 
-Free, open-source operations software that school districts own: one sign-in, shared records, and modules ("stacks") that hand work to each other instead of creating silos. It's built for Texas districts and runs on a district's own server.
+Free, open-source custom software solutions for every aspect of K12 education that school districts own: one sign-in, shared records, and modules ("stacks") that hand work to each other instead of creating silos. It's built for Texas districts and runs on a district's own server.
 
-- **Get your copy:** fork this repository or download it (**Code › Download ZIP**), then run it on your own servers or cloud account. It comes with a made-up district to test with. It isn't ready for real records yet.
+- **Get your copy:** fork this repository or download it (**Code › Download ZIP**), then run it on your own servers or cloud account. It comes with a made-up district to test with. K12 Stack is a seed — the heart of something great, a system that will continue to grow. Download it and customize it for your own use. Sign-ups for real districts are closed for now; see the wiki's "Is it ready for my district?" for what to wait on.
 - **What's in it:** Core and 17 live stacks (December 2026). The stacks, their status and what belongs to each are in `stacks/manifest.js` and the table in `docs/stack-map.md`. The original prototype is at `prototype/index.html`.
 - **Website and news:** [k12stack.org](https://www.k12stack.org) and K12 Stack on [LinkedIn](https://www.linkedin.com/company/k12stack) and [Facebook](https://www.facebook.com/k12stack).
 - **Guide:** the [wiki](https://github.com/k12stack/k12-stack/wiki), for district staff.
